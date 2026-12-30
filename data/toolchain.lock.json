@@ -1,0 +1,16 @@
+{
+ "char-vc110": {
+  "family": "msvc",
+  "version": "17.00.61219",
+  "machine": "x86",
+  "image": "rodecomp/compiler:vc110-wibo",
+  "clSha256": "aa9299701d6a95bee015fcba8fc24d18e83a05353c015db7e280f4dad3aba3f2",
+  "compilerFiles": {
+   "c1.dll": "4c85fe043cdf40bf3a4bc5f4e22a8f698942121dbe38186c10cd37ab38d92923",
+   "c1xx.dll": "1dc871e8160b00e4037fc88e89c6c91bd6ebcecf339da9471f4147508865f11a",
+   "c2.dll": "c616d8d4adc9974bdec2ebe24ae3e3d9bf85ee1871a57145bff064c3e5bc9de4"
+  },
+  "sdkVersion": "7.1A",
+  "packageSha256": "ddf8d0a2fdc7c0f2c711a5398671311b6961a68e86e3293df5238221ebd80eb4"
+ }
+}

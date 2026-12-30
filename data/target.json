@@ -1,0 +1,15 @@
+{
+ "image": {
+  "id": "2020-02-05-ep171",
+  "sha256": "bea7ca786be03fe04d4b2198dc2a9468a23dd202de7fdf8c613d45998d6cbdf9",
+  "bytes": 806912,
+  "what": "CharacterServer.exe, CHR Release Overseas, EPISODE171_Indoor, linked 2020-02-05: the linker's own output."
+ },
+ "sections": [
+  {
+   "name": ".rsrc",
+   "class": "resources",
+   "note": "built from resource files, not from this tree"
+  }
+ ]
+}

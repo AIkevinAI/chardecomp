@@ -24,5 +24,7 @@
    "/I${SRC}/Source"
   ]
  ],
- "units": {}
+ "units": {
+  "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 0
+ }
 }

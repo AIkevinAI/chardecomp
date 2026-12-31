@@ -2,6 +2,7 @@
 
 #include <vector>
 
+class NAsyncWorkPtr;
 class NAsyncWorkRequestQueue;
 class NAsyncWorkResponseQueue;
 class NAsyncWorkThread;
@@ -18,5 +19,7 @@ public:
   virtual ~NAsyncWorkMgr();
 
   NAsyncWorkMgr(const unsigned int in_ThreadCnt);
+  void Request(NAsyncWorkPtr&& in_Work);
   bool Start();
+  void Stop();
 };

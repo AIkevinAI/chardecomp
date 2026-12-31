@@ -40,3 +40,16 @@ void CForbiddenWord::AddForbiddenWord(const char* pWord) {
   m_vecForbiddenWord.push_back(pCopy);
 }
 
+// OFFSET: 0x0040E51F
+// FUNCTION: fn_00436
+int Tokenize(const std::string& in_str, std::vector<std::string>& out_tokens, const std::string& in_delimiters) {
+  const int nOldCount = out_tokens.size();
+  std::string::size_type begin = in_str.find_first_not_of(in_delimiters, 0);
+  std::string::size_type end = in_str.find_first_of(in_delimiters, begin);
+  while (end != std::string::npos || begin != std::string::npos) {
+    out_tokens.push_back(in_str.substr(begin, end - begin));
+    begin = in_str.find_first_not_of(in_delimiters, end);
+    end = in_str.find_first_of(in_delimiters, begin);
+  }
+  return out_tokens.size() - nOldCount;
+}

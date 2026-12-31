@@ -454,7 +454,7 @@ void fn_00617(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   }
   lcSortCharSlotData* next = in_pFirst;
   while (++next != in_pLast) {
-    lcSortCharSlotData val(next->m_CharNum, next->m_GID);
+    lcSortCharSlotData val = *next;
     if (val.m_CharNum < in_pFirst->m_CharNum) {
       fn_00621(in_pFirst, next, next + 1);
       *in_pFirst = val;
@@ -519,7 +519,7 @@ void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSor
 // OFFSET: 0x00413F7C
 // FUNCTION: fn_00623
 void fn_00623(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
-  lcSortCharSlotData val((in_pLast - 1)->m_CharNum, (in_pLast - 1)->m_GID);
+  lcSortCharSlotData val = *(in_pLast - 1);
   fn_00622(in_pFirst, in_pLast - 1, in_pLast - 1, val);
 }
 

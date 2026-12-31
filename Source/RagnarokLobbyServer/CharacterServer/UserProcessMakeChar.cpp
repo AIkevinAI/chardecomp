@@ -117,7 +117,8 @@ std::pair<bool, bool> CheckMakeCharSlot(
       "UserProcessMakeChar.cpp", 305, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d >= %d", in_UserInfo.AID, in_nCharNum, g_nMaxUserSlot
     );
     SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
-    return std::pair<bool, bool>(false, true);
+    volatile bool bResult = false;
+    return std::pair<bool, bool>(bResult, true);
   }
 
   return std::pair<bool, bool>(true, true);

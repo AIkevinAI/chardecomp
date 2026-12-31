@@ -1,7 +1,9 @@
+#include "RagnarokLobbyServer/common/Network.h"
 #include "SecondPasswdMgr.h"
 
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCHandler.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -36,6 +38,39 @@ public:
 // GLOBAL: gl_00034
 CSecondPasswdMgr* CSecondPasswdMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x0041BF32
+// FUNCTION: fn_00743
+CSecondPasswdMgr::CSecondPasswdMgr() : m_bEnableSecondPW(false), m_bUsedSecondPWNotAvail(false) {
+  m_bOK = false;
+  InitializeCriticalSection(&m_CS);
+  m_bOK = true;
+}
+
+// OFFSET: 0x0041C020
+// FUNCTION: fn_00747
+CSecondPasswdMgr::~CSecondPasswdMgr() {
+  DeleteCriticalSection(&m_CS);
+}
+
+// OFFSET: 0x0041C0C4
+// FUNCTION: fn_00750
+std::pair<bool, int> CSecondPasswdMgr::AvailSecondPW(DWORD in_dwAID) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_avail_secondpw( ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 662, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
+}
+
 // OFFSET: 0x0041C1DB
 // FUNCTION: fn_00751
 bool CSecondPasswdMgr::CheckFailCount(const DWORD in_dwAID) {
@@ -51,6 +86,27 @@ bool CSecondPasswdMgr::CheckFailCount(const DWORD in_dwAID) {
     return true;
   }
   return false;
+}
+
+// OFFSET: 0x0041C23B
+// FUNCTION: fn_00752
+std::pair<bool, int> CSecondPasswdMgr::ConfirmSecondPW(DWORD in_dwAID, char* in_pszSecondPW) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+  SQLINTEGER length = SQL_NTS;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+  db.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_CHAR, strlen(in_pszSecondPW), 0, in_pszSecondPW, 0, &length);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_secondpw_confirm( ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 513, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
 }
 
 // OFFSET: 0x0041C386
@@ -70,6 +126,27 @@ bool CSecondPasswdMgr::CreateInstance() {
   return true;
 }
 
+// OFFSET: 0x0041C3DA
+// FUNCTION: fn_00754
+std::pair<bool, int> CSecondPasswdMgr::DeleteSecondPW(DWORD in_dwAID, char* in_pszSecondPW) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+  SQLINTEGER length = SQL_NTS;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+  db.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_CHAR, strlen(in_pszSecondPW), 0, in_pszSecondPW, 0, &length);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_delete_secondpw( ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 592, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
+}
+
 // OFFSET: 0x0041C525
 // FUNCTION: fn_00755
 void CSecondPasswdMgr::DestroyInstance() {
@@ -77,6 +154,27 @@ void CSecondPasswdMgr::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = NULL;
   }
+}
+
+// OFFSET: 0x0041C547
+// FUNCTION: fn_00756
+std::pair<bool, int> CSecondPasswdMgr::EditSecondPW(DWORD in_dwAID, char* in_pszSecondPW) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+  SQLINTEGER length = SQL_NTS;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+  db.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_CHAR, strlen(in_pszSecondPW), 0, in_pszSecondPW, 0, &length);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_edit_secondpw( ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 628, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
 }
 
 // OFFSET: 0x0041C692
@@ -149,6 +247,28 @@ DWORD CSecondPasswdMgr::GetUserSeed(const DWORD in_dwAID, const bool in_bDelete)
   return dwSeed;
 }
 
+// OFFSET: 0x0041C844
+// FUNCTION: fn_00763
+std::pair<bool, int> CSecondPasswdMgr::GetUserStatusInfo(DWORD in_dwAID) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_get_user_status_info(?) }");
+  if (SQL_NO_DATA == ret) {
+    return std::make_pair(true, -1);
+  }
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 476, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
+}
+
 // OFFSET: 0x0041CB3F
 // FUNCTION: fn_00766
 std::string MakeFormatString(const char* in_pFmt, ...) {
@@ -158,6 +278,48 @@ std::string MakeFormatString(const char* in_pFmt, ...) {
   _vsnprintf_s(Buffer, 2048, _TRUNCATE, in_pFmt, va);
   va_end(va);
   return Buffer;
+}
+
+// OFFSET: 0x0041CBB4
+// FUNCTION: fn_00767
+std::pair<bool, int> CSecondPasswdMgr::MakeSecondPW(DWORD in_dwAID, char* in_pszSecondPW, bool in_bEnable) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+  SQLINTEGER length = SQL_NTS;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+  db.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_CHAR, strlen(in_pszSecondPW), 0, in_pszSecondPW, 0, &length);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_make_secondpw( ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 555, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
+}
+
+// OFFSET: 0x0041CCFF
+// FUNCTION: fn_00768
+std::pair<bool, int> CSecondPasswdMgr::NotAvailSecondPW(DWORD in_dwAID, char* in_pszSecondPW) {
+  NSyncObject sync(m_CS);
+  NODBCHandler db(*this);
+  SQLINTEGER indicator = 0;
+  int result = 0;
+  SQLINTEGER length = SQL_NTS;
+
+  db.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &result, 0, &indicator);
+  db.BindParameter(2, SQL_PARAM_INPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &in_dwAID, 0, &indicator);
+  db.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_CHAR, strlen(in_pszSecondPW), 0, in_pszSecondPW, 0, &length);
+
+  SQLRETURN ret = db.ExecDirect("{ ? = call usp_not_avail_secondpw( ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 699, "%s", db.GetErrorString().c_str());
+    return std::make_pair(false, 0);
+  }
+  return std::make_pair(true, result);
 }
 
 // OFFSET: 0x0041CE4A
@@ -207,6 +369,13 @@ bool CSecondPasswdMgr::SetMoveServerUser(const DWORD in_dwAID) {
 // FUNCTION: fn_00771
 bool CSecondPasswdMgr::SetRestrictSecondPW(const char* in_pszSecondPW) {
   m_RestrictSecondPWList.push_back(std::string(in_pszSecondPW));
+  return true;
+}
+
+// OFFSET: 0x0041CFE9
+// FUNCTION: fn_00772
+bool CSecondPasswdMgr::SetSecondPWNoCheckIP(const char* in_pszIP) {
+  m_NoCheckIPList.push_back(CNetwork::m_cpSelf->GetDWORDIP(in_pszIP));
   return true;
 }
 

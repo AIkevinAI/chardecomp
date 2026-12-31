@@ -1,23 +1,12 @@
 #pragma once
 
-#include <windows.h>
-#include <sql.h>
-#include <sqlext.h>
+#include "RagnarokLobbyServer/common/Database.h"
 
 #include <list>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
-
-class CDatabase {
-public:
-  /* 0000 */ SQLHENV m_henv;
-  /* 0004 */ SQLHDBC m_hdbc;
-  /* 0008 */ std::string m_strFileDSN;
-
-  CDatabase();
-  ~CDatabase();
-};
 
 class CSecondPasswdMgr : public CDatabase {
 public:
@@ -44,6 +33,13 @@ public:
     return m_bOK;
   }
 
+  std::pair<bool, int> AvailSecondPW(DWORD in_dwAID);
+  std::pair<bool, int> ConfirmSecondPW(DWORD in_dwAID, char* in_pszSecondPW);
+  std::pair<bool, int> DeleteSecondPW(DWORD in_dwAID, char* in_pszSecondPW);
+  std::pair<bool, int> EditSecondPW(DWORD in_dwAID, char* in_pszSecondPW);
+  std::pair<bool, int> GetUserStatusInfo(DWORD in_dwAID);
+  std::pair<bool, int> MakeSecondPW(DWORD in_dwAID, char* in_pszSecondPW, bool);
+  std::pair<bool, int> NotAvailSecondPW(DWORD in_dwAID, char* in_pszSecondPW);
   bool CheckFailCount(const DWORD in_dwAID);
   bool GetEnableSecondPW();
   bool GetMoveServerUser(const DWORD in_dwAID);
@@ -54,6 +50,7 @@ public:
   bool RandNumSeq(char* out_pBuffer, const int in_nBufSize, const DWORD in_dwSeed, const char* in_pKeyIdx, const int in_nIdxSize);
   bool SetMoveServerUser(const DWORD in_dwAID);
   bool SetRestrictSecondPW(const char* in_pszSecondPW);
+  bool SetSecondPWNoCheckIP(const char* in_pszIP);
   DWORD SetUserSeed(const DWORD in_dwAID);
 };
 

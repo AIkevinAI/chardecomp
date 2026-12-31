@@ -47,6 +47,35 @@ void CZoneSessionObject::Reset() {
   m_pStreamObject = NULL;
 }
 
+// OFFSET: 0x00424CBD
+// FUNCTION: fn_01144
+template <>
+void NScheduler<CZoneSessionObject>::Insert(std::shared_ptr<NSchedulerTask<CZoneSessionObject> >& in_Task) {
+  if (in_Task.get() != NULL) {
+    m_TaskContainer.insert(in_Task);
+  }
+}
+
+// OFFSET: 0x00424D67
+// FUNCTION: fn_01146
+template <>
+bool NScheduler<CZoneSessionObject>::Process(CZoneSessionObject* in_pOwner) {
+  TASK_CONTAINER_ITER iter = m_TaskContainer.begin();
+  if (iter == m_TaskContainer.end()) {
+    return false;
+  }
+
+  std::shared_ptr<NSchedulerTask<CZoneSessionObject> > task = *iter;
+  if (task->GetTime() > timeGetTime()) {
+    return false;
+  }
+
+  m_TaskContainer.erase(iter);
+  if (!(*task)(in_pOwner)) {
+    this->Insert(task);
+  }
+  return true;
+}
 
 // OFFSET: 0x00424F74
 // FUNCTION: fn_01149

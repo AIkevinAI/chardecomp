@@ -50,6 +50,8 @@ public:
   virtual ~NScheduler();
 
   NScheduler();
+  void Insert(std::shared_ptr<NSchedulerTask<T> >& in_Task);
+  bool Process(T* in_pOwner);
 
   // INLINED
   void Init() {

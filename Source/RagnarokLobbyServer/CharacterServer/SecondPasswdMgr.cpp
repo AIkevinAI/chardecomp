@@ -20,7 +20,8 @@ public:
   /* 0008 */ unsigned int m_Multiplier;
   /* 000C */ unsigned int m_Increment;
 
-  // INLINED
+  // OFFSET: 0x0041C09D
+  // FUNCTION: fn_00748
   virtual ~CSecondPwdRandom() {}
 
   // INLINED

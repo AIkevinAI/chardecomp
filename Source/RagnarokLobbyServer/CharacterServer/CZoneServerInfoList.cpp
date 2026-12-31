@@ -25,6 +25,10 @@ public:
 // GLOBAL: gl_00150
 lcUpdateSeqGenerator InstancelcUpdateSeqGenerator;
 
+// OFFSET: 0x00412049
+// FUNCTION: fn_00571
+lcUpdateSeqGenerator::lcUpdateSeqGenerator() : m_Seq(0) {}
+
 // OFFSET: 0x004120BE
 // FUNCTION: fn_00573
 unsigned int lcUpdateSeqGenerator::operator()() {
@@ -32,6 +36,17 @@ unsigned int lcUpdateSeqGenerator::operator()() {
   return ++m_Seq;
 }
 }
+
+// GLOBAL: gl_00149
+CZoneServerInfoList g_ZoneServerInfoList;
+
+// OFFSET: 0x00412006
+// FUNCTION: fn_00570
+CZoneServerInfoList::CZoneServerInfoList() {}
+
+// OFFSET: 0x00412080
+// FUNCTION: fn_00572
+CZoneServerInfoList::~CZoneServerInfoList() {}
 
 // OFFSET: 0x004120F5
 // FUNCTION: fn_00574

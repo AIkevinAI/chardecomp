@@ -37,6 +37,9 @@ public:
   /* 0000 */ std::vector<SZONESERVERINFO> m_List;
   /* 000C */ CCriticalSection m_cs;
 
+  CZoneServerInfoList();
+  ~CZoneServerInfoList();
+
   void AddZoneServerInfo(SSERVERINFO* in_pServerInfo);
   SZONESERVERINFO* Find(int nZSID);
   int GetSID(unsigned long in_IP, int in_Port);

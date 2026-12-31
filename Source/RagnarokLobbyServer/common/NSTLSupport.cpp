@@ -1,6 +1,12 @@
+#define _ALLOW_KEYWORD_MACROS
+#define private public
 #include <regex>
+#undef private
+#undef _ALLOW_KEYWORD_MACROS
 #include <string>
 #include <vector>
+#include <map>
+#include <array>
 #include <new>
 #include <string.h>
 
@@ -367,3 +373,437 @@ void NSTL_Uninitialized_default_fill_n_s(_FwdIt _First, _Diff _Count, _Alloc& _A
 
 template void NSTL_Uninitialized_default_fill_n_s<sub_match<const char*>*, unsigned int, _Wrap_alloc<allocator<sub_match<const char*> > > >(
   sub_match<const char*>*, unsigned int, _Wrap_alloc<allocator<sub_match<const char*> > >&);
+
+typedef back_insert_iterator<basic_string<char> > NSTLBackInsert;
+
+// OFFSET: 0x0042916C
+// FUNCTION: fn_01346
+template<class _BidIt, class _Alloc, class _InIt, class _OutIt>
+_OutIt NSTL_Format_default(const match_results<_BidIt, _Alloc>& _Match, _OutIt _Out, _InIt _First, _InIt _Last, regex_constants::match_flag_type) {
+  while (_First != _Last) {
+    if (*_First != '$')
+      *_Out++ = *_First++;
+    else if (++_First == _Last)
+      ;
+    else if (*_First == '$') {
+      *_Out++ = '$';
+      ++_First;
+    } else if (*_First == '`') {
+      _Out = _Copy_impl(_Match.prefix().first, _Match.prefix().second, _Out);
+      ++_First;
+    } else if (*_First == '\'') {
+      _Out = _Copy_impl(_Match.suffix().first, _Match.suffix().second, _Out);
+      ++_First;
+    } else {
+      int n = -1;
+      if (*_First == '&') {
+        n = 0;
+        ++_First;
+      } else if ('0' <= *_First && *_First <= '9') {
+        n = *_First++ - '0';
+        if (_First != _Last && '0' <= *_First && *_First <= '9') {
+          n *= 10;
+          n += *_First++ - '0';
+        }
+      } else {
+        *_Out++ = '$';
+        *_Out++ = *_First++;
+      }
+      if (0 <= n && n < (int)_Match.size())
+        _Out = _Copy_impl(_Match._At(n).first, _Match._At(n).second, _Out);
+    }
+  }
+  return (_Out);
+}
+
+template NSTLBackInsert NSTL_Format_default<const char*, allocator<sub_match<const char*> >, const char*, NSTLBackInsert>(
+  const match_results<const char*, allocator<sub_match<const char*> > >&, NSTLBackInsert, const char*, const char*, regex_constants::match_flag_type);
+
+// OFFSET: 0x004292C8
+// FUNCTION: fn_01347
+template<class _BidIt, class _Alloc, class _InIt, class _OutIt>
+_OutIt NSTL_Format_sed(const match_results<_BidIt, _Alloc>& _Match, _OutIt _Out, _InIt _First, _InIt _Last, regex_constants::match_flag_type) {
+  while (_First != _Last) {
+    if (*_First == '&') {
+      _Out = _Copy_impl(_Match._At(0).first, _Match._At(0).second, _Out);
+      ++_First;
+    } else if (*_First != '\\')
+      *_Out++ = *_First++;
+    else if (++_First == _Last)
+      ;
+    else if ('0' <= *_First && *_First <= '9') {
+      int n = *_First++ - '0';
+      _Out = _Copy_impl(_Match._At(n).first, _Match._At(n).second, _Out);
+    } else
+      *_Out++ = *_First++;
+  }
+  return (_Out);
+}
+
+template NSTLBackInsert NSTL_Format_sed<const char*, allocator<sub_match<const char*> >, const char*, NSTLBackInsert>(
+  const match_results<const char*, allocator<sub_match<const char*> > >&, NSTLBackInsert, const char*, const char*, regex_constants::match_flag_type);
+
+struct NSTLMatchResults {
+  NSTLBackInsert Format(NSTLBackInsert _Out, const char* _First, const char* _Last, regex_constants::match_flag_type _Flags);
+};
+
+// OFFSET: 0x00429131
+// FUNCTION: fn_01345
+NSTLBackInsert NSTLMatchResults::Format(NSTLBackInsert _Out, const char* _First, const char* _Last, regex_constants::match_flag_type _Flags) {
+  if (_Flags & regex_constants::format_sed)
+    return NSTL_Format_sed(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags);
+  return NSTL_Format_default(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags);
+}
+
+// OFFSET: 0x00429AF9
+// FUNCTION: fn_01358
+template<class _OutIt, class _BidIt, class _RxTraits, class _Elem, class _Traits, class _Alloc>
+_OutIt NSTL_Regex_replace(_OutIt _Result, _BidIt _First, _BidIt _Last, const basic_regex<_Elem, _RxTraits>& _Re, const basic_string<_Elem, _Traits, _Alloc>& _Fmt, regex_constants::match_flag_type _Flgs) {
+  match_results<_BidIt> _Matches;
+  _BidIt _Pos = _First;
+  regex_constants::match_flag_type _Flags = _Flgs;
+  regex_constants::match_flag_type _Not_null = (regex_constants::match_flag_type)0;
+  while (regex_search(_Pos, _Last, _Matches, _Re, _Flags | _Not_null)) {
+    if (!(_Flgs & regex_constants::format_no_copy))
+      _Result = _Copy_impl(_Matches.prefix().first, _Matches.prefix().second, _Result);
+    _Result = _Matches._Format(_Result, _Unchecked(_Fmt.begin()), _Unchecked(_Fmt.end()), _Flags);
+    _Pos = _Matches[0].second;
+    if (_Pos == _Last || _Flgs & regex_constants::format_first_only)
+      break;
+    if (_Matches[0].first == _Matches[0].second)
+      _Not_null = regex_constants::_Match_not_null;
+    else {
+      _Not_null = (regex_constants::match_flag_type)0;
+      _Flags |= regex_constants::match_prev_avail;
+    }
+  }
+  return (_Flgs & regex_constants::format_no_copy ? _Result : _Copy_impl(_Pos, _Last, _Result));
+}
+
+template NSTLBackInsert NSTL_Regex_replace<NSTLBackInsert, const char*, regex_traits<char>, char, char_traits<char>, allocator<char> >(
+  NSTLBackInsert, const char*, const char*, const regex&, const string&, regex_constants::match_flag_type);
+
+// OFFSET: 0x00429C38
+// FUNCTION: fn_01359
+template<class _BidIt, class _Alloc, class _Elem, class _RxTraits, class _It>
+bool NSTL_Regex_search(_It _First, _It _Last, match_results<_BidIt, _Alloc>* _Matches, const basic_regex<_Elem, _RxTraits>& _Re, regex_constants::match_flag_type _Flgs, _It _Org) {
+  if (_Re._Empty())
+    return (false);
+  bool _Found = false;
+  _It _Begin = _First;
+  _Matcher<_BidIt, _Elem, _RxTraits, _It> _Mx(_First, _Last, _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs);
+  if (_Mx._Match(_Matches, false))
+    _Found = true;
+  else if (_First == _Last || _Flgs & regex_constants::match_continuous)
+    ;
+  else {
+    _Mx._Setf(regex_constants::match_prev_avail);
+    _Mx._Clearf(regex_constants::_Match_not_null);
+    while ((_First = _Mx._Skip(++_First, _Last)) != _Last)
+      if (_Mx._Match(_First, _Matches, false)) {
+        _Found = true;
+        break;
+      }
+    if (!_Found && _Mx._Match(_Last, _Matches, false))
+      _Found = true;
+  }
+  if (_Found && _Matches) {
+    _Matches->_Org = _Org;
+    _Matches->_Pfx().first = _Begin;
+  }
+  return (_Found);
+}
+
+template bool NSTL_Regex_search<const char*, allocator<sub_match<const char*> >, char, regex_traits<char>, const char*>(
+  const char*, const char*, match_results<const char*, allocator<sub_match<const char*> > >*, const regex&, regex_constants::match_flag_type, const char*);
+
+// OFFSET: 0x0042A1E1
+// FUNCTION: fn_01383
+template<class _OutIt, class _BidIt, class _RxTraits, class _Elem, class _Traits, class _Alloc>
+_OutIt NSTL_regex_replace_iter(_OutIt _Result, _BidIt _First, _BidIt _Last, const basic_regex<_Elem, _RxTraits>& _Re, const basic_string<_Elem, _Traits, _Alloc>& _Fmt, regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
+  return (_Rechecked(_Result,
+    _Regex_replace(_Unchecked(_Result),
+      _Unchecked(_First), _Unchecked(_Last),
+      _Re, _Fmt, _Flgs)));
+}
+
+template NSTLBackInsert NSTL_regex_replace_iter<NSTLBackInsert, _String_const_iterator<_String_val<_Simple_types<char> > >, regex_traits<char>, char, char_traits<char>, allocator<char> >(
+  NSTLBackInsert, _String_const_iterator<_String_val<_Simple_types<char> > >, _String_const_iterator<_String_val<_Simple_types<char> > >, const regex&, const string&, regex_constants::match_flag_type);
+
+// OFFSET: 0x0042A0BE
+// FUNCTION: fn_01378
+template<class _InIt, class _OutIt>
+_OutIt NSTL_copy1(_InIt _First, _InIt _Last, _OutIt _Dest) {
+  return (_Rechecked(_Dest, _Copy_impl(_Unchecked(_First), _Unchecked(_Last), _Unchecked(_Dest))));
+}
+
+template NSTLVbIter NSTL_copy1<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, NSTLVbIter);
+
+// OFFSET: 0x0042A0F2
+// FUNCTION: fn_01379
+template<class _InIt, class _OutIt>
+_OutIt NSTL_copy2(_InIt _First, _InIt _Last, _OutIt _Dest) {
+  return (_Rechecked(_Dest, _Copy_impl(_Unchecked(_First), _Unchecked(_Last), _Unchecked(_Dest))));
+}
+
+template NSTLVbIter NSTL_copy2<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, NSTLVbIter);
+
+// OFFSET: 0x0042A126
+// FUNCTION: fn_01380
+template<class _FwdIt, class _Ty>
+void NSTL_fill(_FwdIt _First, _FwdIt _Last, const _Ty& _Val) {
+  _Fill(_Unchecked(_First), _Unchecked(_Last), _Val);
+}
+
+template void NSTL_fill<NSTLVbIter, bool>(NSTLVbIter, NSTLVbIter, const bool&);
+
+// OFFSET: 0x0042A3E2
+// FUNCTION: fn_01387
+template<class _Facet>
+const _Facet& NSTL_use_facet(const locale& _Loc) {
+  _BEGIN_LOCK(_LOCK_LOCALE)
+  const locale::facet* _Psave = _Facetptr<_Facet>::_Psave;
+  size_t _Id = _Facet::id;
+  const locale::facet* _Pf = _Loc._Getfacet(_Id);
+  if (_Pf != 0)
+    ;
+  else if (_Psave != 0)
+    _Pf = _Psave;
+  else if (_Facet::_Getcat(&_Psave, &_Loc) == (size_t)(-1))
+    _THROW_NCEE(_XSTD bad_cast, _EMPTY_ARGUMENT);
+  else {
+    _Pf = _Psave;
+    _Facetptr<_Facet>::_Psave = _Psave;
+    locale::facet* _Pfmod = (_Facet*)_Psave;
+    _Pfmod->_Incref();
+    _Facet_Register(_Pfmod);
+  }
+  return ((const _Facet&)(*_Pf));
+  _END_LOCK()
+}
+
+template const ctype<char>& NSTL_use_facet<ctype<char> >(const locale&);
+
+struct NSTLMapCtor {
+  std::map<int, std::array<char, 2048> > _M;
+  NSTLMapCtor();
+};
+
+// OFFSET: 0x0042A8C7
+// FUNCTION: fn_01401
+NSTLMapCtor::NSTLMapCtor() {}
+
+struct NSTLVbVal {
+  /* 0000 */ std::vector<unsigned int> _Myvec;
+  /* 000C */ unsigned int _Mysize;
+  NSTLVbVal(const NSTLVbVal& _Right);
+  NSTLVbVal(unsigned int _Count, const bool& _Val);
+};
+
+// OFFSET: 0x0042A7A7
+// FUNCTION: fn_01397
+NSTLVbVal::NSTLVbVal(const NSTLVbVal& _Right) : _Myvec(_Right._Myvec), _Mysize(_Right._Mysize) {}
+
+// OFFSET: 0x0042A7D9
+// FUNCTION: fn_01398
+NSTLVbVal::NSTLVbVal(unsigned int _Count, const bool& _Val) : _Myvec((_Count + 31) >> 5, _Val ? 0xFFFFFFFFu : 0), _Mysize(0) {}
+
+struct NSTLBtState {
+  /* 0000 */ const char* _Ptr;
+  /* 0004 */ NSTLVbVal _Vb;
+  NSTLBtState() : _Vb(0, false) {}
+  NSTLBtState(const NSTLBtState& _Right);
+};
+
+// OFFSET: 0x0042A47F
+// FUNCTION: fn_01388
+NSTLBtState::NSTLBtState(const NSTLBtState& _Right) : _Ptr(_Right._Ptr), _Vb(_Right._Vb) {}
+
+struct NSTLTgtState {
+  /* 0000 */ NSTLBtState _Base;
+  /* 0014 */ std::vector<NSTLGrp> _Loop;
+  NSTLTgtState();
+  NSTLTgtState(const NSTLTgtState& _Right);
+};
+
+// OFFSET: 0x0042A770
+// FUNCTION: fn_01396
+NSTLTgtState::NSTLTgtState() : _Base(), _Loop() {}
+
+// OFFSET: 0x0042A738
+// FUNCTION: fn_01395
+NSTLTgtState::NSTLTgtState(const NSTLTgtState& _Right) : _Base(_Right._Base), _Loop(_Right._Loop) {}
+
+struct NSTLBuilder {
+  _Root_node* _Root;
+  _Node_base* _Current;
+  regex_constants::syntax_option_type _Flags;
+  const regex_traits<char>& _Traits;
+  const int _Bmax;
+  const int _Tmax;
+  NSTLBuilder(const regex_traits<char>& _Tr, regex_constants::syntax_option_type _Fx);
+};
+
+// OFFSET: 0x0042A4B4
+// FUNCTION: fn_01389
+NSTLBuilder::NSTLBuilder(const regex_traits<char>& _Tr, regex_constants::syntax_option_type _Fx)
+  : _Root(new _Root_node),
+    _Current(_Root),
+    _Flags(_Fx),
+    _Traits(_Tr),
+    _Bmax(_Fx & regex_constants::collate ? 0 : _Bmp_max),
+    _Tmax(_Fx & regex_constants::collate ? 0 : _ARRAY_THRESHOLD) {}
+
+struct NSTLBasicRegex {
+  /* 0000 */ _Root_node* _Rep;
+  /* 0004 */ regex_traits<char> _Traits;
+  NSTLBasicRegex(const char* _Ptr);
+  void Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags);
+};
+
+// OFFSET: 0x00429D16
+// FUNCTION: fn_01360
+void NSTLBasicRegex::Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags) {
+  _Parser<const char*, char, regex_traits<char> > _Prs(_Traits, _First, _Last, _Flags);
+  _Root_node* _Rx = _Prs._Compile();
+  if (_Rx != 0)
+    ++_Rx->_Refs;
+  if (_Rep != 0 && --_Rep->_Refs == 0)
+    _Destroy_node(_Rep);
+  _Rep = 0;
+  _Rep = _Rx;
+}
+
+// OFFSET: 0x0042A829
+// FUNCTION: fn_01399
+NSTLBasicRegex::NSTLBasicRegex(const char* _Ptr) : _Rep(0), _Traits() {
+  Reset(_Ptr, _Ptr + regex_traits<char>::length(_Ptr), regex_constants::ECMAScript);
+}
+
+struct NSTLNodeBase {
+  // INLINED
+  virtual ~NSTLNodeBase() {}
+  NSTLNodeBase(int _K, int _F) : _Kind(_K), _Flags(_F), _Next(0), _Prev(0) {}
+  /* 0004 */ int _Kind;
+  /* 0008 */ int _Flags;
+  /* 000C */ NSTLNodeBase* _Next;
+  /* 0010 */ NSTLNodeBase* _Prev;
+};
+
+struct NSTLNodeClass : NSTLNodeBase {
+  NSTLNodeClass(int _Ty, int _Fl);
+  /* 0014 */ void* _Coll;
+  /* 0018 */ void* _Small;
+  /* 001C */ void* _Large;
+  /* 0020 */ void* _Ranges;
+  /* 0024 */ unsigned short _Classes;
+  /* 0028 */ void* _Equiv;
+};
+
+// OFFSET: 0x0042A5A3
+// FUNCTION: fn_01391
+NSTLNodeClass::NSTLNodeClass(int _Ty, int _Fl)
+  : NSTLNodeBase(_Ty, _Fl), _Coll(0), _Small(0), _Large(0), _Ranges(0), _Classes(0), _Equiv(0) {}
+
+struct NSTLNodeStr : NSTLNodeBase {
+  NSTLNodeStr(int _Fl);
+  /* 0014 */ void* _Str;
+  /* 0018 */ int _Size;
+  /* 001C */ int _Unknown;
+};
+
+// OFFSET: 0x0042A5F8
+// FUNCTION: fn_01392
+NSTLNodeStr::NSTLNodeStr(int _Fl) : NSTLNodeBase(6, _Fl), _Str(0), _Size(0), _Unknown(0) {}
+
+// OFFSET: 0x0042A03D
+// FUNCTION: fn_01375
+template<class _Uty, class _Other>
+void NSTL_construct_map(_Uty* _Ptr, _Other&& _Val) {
+  ::new ((void*)_Ptr) _Uty((_Other&&)_Val);
+}
+
+template void NSTL_construct_map<pair<const int, array<char, 2048> >, pair<int, array<char, 2048> > >(
+  pair<const int, array<char, 2048> >*, pair<int, array<char, 2048> >&&);
+
+// OFFSET: 0x0042A092
+// FUNCTION: fn_01377
+template<class _Uty, class _Other>
+void NSTL_construct_sub(_Uty* _Ptr, _Other&& _Val) {
+  ::new ((void*)_Ptr) _Uty((_Other&&)_Val);
+}
+
+template void NSTL_construct_sub<sub_match<const char*>, sub_match<const char*> >(
+  sub_match<const char*>*, sub_match<const char*>&&);
+
+struct NSTLRegexTraitsOps : _Regex_traits<char> {
+  char_class_type Lookup(const char* _First, const char* _Last, bool _Icase) const;
+  basic_string<char> TransformPtr(const char* _First, const char* _Last) const;
+  basic_string<char> TransformIter(_String_iterator<_String_val<_Simple_types<char> > > _First, _String_iterator<_String_val<_Simple_types<char> > > _Last) const;
+};
+
+// OFFSET: 0x0042A16E
+// FUNCTION: fn_01382
+NSTLRegexTraitsOps::char_class_type NSTLRegexTraitsOps::Lookup(const char* _First, const char* _Last, bool _Icase) const {
+  int _Ix = 0;
+  for (; _Regex_traits<char>::_Names[_Ix]._Ptr; ++_Ix)
+    if (NSTL_Same(_First, _Last,
+        _Regex_traits<char>::_Names[_Ix]._Ptr,
+        _Regex_traits<char>::_Names[_Ix]._Ptr + _Regex_traits<char>::_Names[_Ix]._Len,
+        _Cmp_icase<_Regex_traits<char> >(*this)))
+      break;
+  char_class_type _Mask = (char_class_type)0;
+  if (_Regex_traits<char>::_Names[_Ix]._Ptr != 0)
+    _Mask = _Regex_traits<char>::_Names[_Ix]._Ctype;
+  if (_Icase && (_Mask & (_Ch_lower | _Ch_upper)))
+    _Mask |= _Ch_lower | _Ch_upper;
+  return _Mask;
+}
+
+// OFFSET: 0x0042A275
+// FUNCTION: fn_01385
+basic_string<char> NSTLRegexTraitsOps::TransformPtr(const char* _First, const char* _Last) const {
+  basic_string<char> _Res;
+  if (_First != _Last) {
+    vector<char> _Temp(_First, _Last);
+    _Getctype()->tolower(&*_Temp.begin(), &*_Temp.begin() + _Temp.size());
+    _Res = _Getcoll()->transform(&*_Temp.begin(), &*_Temp.begin() + _Temp.size());
+  }
+  return _Res;
+}
+
+// OFFSET: 0x0042A329
+// FUNCTION: fn_01386
+basic_string<char> NSTLRegexTraitsOps::TransformIter(_String_iterator<_String_val<_Simple_types<char> > > _First, _String_iterator<_String_val<_Simple_types<char> > > _Last) const {
+  basic_string<char> _Res;
+  if (_First != _Last) {
+    vector<char> _Temp(_First, _Last);
+    _Getctype()->tolower(&*_Temp.begin(), &*_Temp.begin() + _Temp.size());
+    _Res = _Getcoll()->transform(&*_Temp.begin(), &*_Temp.begin() + _Temp.size());
+  }
+  return _Res;
+}
+
+typedef pair<const int, array<char, 2048> > NSTLMapPair;
+typedef _Tree_buy<NSTLMapPair, allocator<NSTLMapPair> >::_Nodeptr NSTLMapNodePtr;
+
+struct NSTLTreeBuy : _Tree_buy<NSTLMapPair, allocator<NSTLMapPair> > {
+  NSTLMapNodePtr Buy(pair<int, array<char, 2048> >&& _Val);
+};
+
+// OFFSET: 0x00428DAB
+// FUNCTION: fn_01332
+NSTLMapNodePtr NSTLTreeBuy::Buy(pair<int, array<char, 2048> >&& _Val) {
+  NSTLMapNodePtr _Pnode = this->_Buynode0();
+  this->_Color(_Pnode) = this->_Red;
+  this->_Isnil(_Pnode) = false;
+  _TRY_BEGIN
+  this->_Getal().construct(_STD addressof(this->_Myval(_Pnode)), _STD forward<pair<int, array<char, 2048> > >(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+

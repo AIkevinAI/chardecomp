@@ -668,14 +668,12 @@ struct NSTLBasicRegex {
 // OFFSET: 0x00429D16
 // FUNCTION: fn_01360
 void NSTLBasicRegex::Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags, forward_iterator_tag) {
+  static_assert(sizeof(NSTLBasicRegex) == sizeof(std::regex), "");
+  static_assert(offsetof(NSTLBasicRegex, _Rep) == offsetof(std::regex, _Rep), "");
+  static_assert(offsetof(NSTLBasicRegex, _Traits) == offsetof(std::regex, _Traits), "");
+
   _Parser<const char*, char, regex_traits<char> > _Prs(_Traits, _First, _Last, _Flags);
-  _Root_node* _Rx = _Prs._Compile();
-  if (_Rx != 0)
-    ++_Rx->_Refs;
-  if (_Rep != 0 && --_Rep->_Refs == 0)
-    _Destroy_node(_Rep);
-  _Rep = 0;
-  _Rep = _Rx;
+  reinterpret_cast<std::regex*>(this)->_Reset(_Prs._Compile());
 }
 
 // OFFSET: 0x0042A829

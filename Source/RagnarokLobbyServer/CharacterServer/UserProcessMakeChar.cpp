@@ -38,6 +38,12 @@ CHARINFO& CCharInfoList::operator[](size_t in_Index) {
   return std::vector<CHARINFO>::operator[](in_Index);
 }
 
+// OFFSET: 0x004115CE
+// FUNCTION: fn_00552
+NIPAddr CUserProcess::GetIPAddr() {
+  return NIPAddr(unknown_002C);
+}
+
 // OFFSET: 0x00411619
 // FUNCTION: fn_00554
 std::pair<bool, bool> CheckMakeCharSlot(

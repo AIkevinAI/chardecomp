@@ -3,6 +3,7 @@
 #include "CharInfo.h"
 #include "RagnarokLobbyServer/Network3/AsyncProcessMgr.h"
 #include "RagnarokLobbyServer/Network3/Process.h"
+#include "RagnarokLobbyServer/common/NIPAddr.h"
 
 class CUserSessionObject;
 
@@ -38,6 +39,7 @@ public:
 
   void Open(unsigned int in_0030, unsigned int in_002C);
   void SetSession(CUserSessionObject* in_pSession);
+  NIPAddr GetIPAddr();
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

@@ -58,6 +58,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CharacterLogDB.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClientPacketLengthMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Client/CClientConnectThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServer.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServerMgr.cpp": 1,

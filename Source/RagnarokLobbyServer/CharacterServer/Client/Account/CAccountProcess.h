@@ -25,6 +25,7 @@ public:
   bool ProcessPacket_Disconnect(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_LivingAccount(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_LimitLevel(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_RemainTime(DWORD dwSessionID, char* pPacket);
 };

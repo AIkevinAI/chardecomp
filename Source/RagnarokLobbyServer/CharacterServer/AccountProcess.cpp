@@ -80,6 +80,12 @@ struct PACKET_REQ_LIMIT_INFO {
   /* 0010 */ int unknown_0010;
 };
 
+struct PACKET_ACK_LIMIT_INFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ unsigned int unknown_0006;
+};
+
 struct PACKET_LIMIT_LEVEL {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
@@ -94,6 +100,7 @@ C_ASSERT(sizeof(PACKET_REMAINTIME) == 0x12);
 C_ASSERT(sizeof(PACKET_LIVING_ACCOUNT) == 0x0E);
 C_ASSERT(sizeof(PACKET_LIMIT_INFO) == 0x36);
 C_ASSERT(sizeof(PACKET_REQ_LIMIT_INFO) == 0x14);
+C_ASSERT(sizeof(PACKET_ACK_LIMIT_INFO) == 0x0A);
 C_ASSERT(sizeof(PACKET_LIMIT_LEVEL) == 0x0A);
 
 // GLOBAL: gl_00089
@@ -281,6 +288,106 @@ bool CAccountProcess::ProcessPacket_LivingAccount(DWORD dwSessionID, char* pPack
   PACKET_LIVING_ACCOUNT* p = reinterpret_cast<PACKET_LIVING_ACCOUNT*>(pPacket);
   p->PacketType = 0x2983;
   CZoneServer::m_cpSelf->SendAll(pPacket, sizeof(PACKET_LIVING_ACCOUNT));
+  return true;
+}
+
+// OFFSET: 0x0041388E
+// FUNCTION: fn_00608
+bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPacket) {
+  PACKET_ACK_LIMIT_INFO* p = reinterpret_cast<PACKET_ACK_LIMIT_INFO*>(pPacket);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 442, "Recv - ACC ProcessPacket_ack_LimitInfo\n");
+
+  PACKET_LIMIT_INFO packet;
+  memset(&packet, 0, sizeof(packet));
+  switch (g_nLimitLevel) {
+  case 4:
+  case 7:
+  case 26: {
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    const float rate = static_cast<float>(1.0 - static_cast<float>(p->unknown_0006 - 1) * 0.5);
+    packet.unknown_0022 = rate;
+    packet.unknown_002A = rate;
+    packet.unknown_0026 = 1.0f;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  }
+  case 5:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_002A = 1.0f;
+    packet.unknown_0022 = 1.0f;
+    packet.unknown_002E = 3;
+    packet.unknown_0026 = 1.0f;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  case 15:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_002A = 1.5f;
+    packet.unknown_0026 = 0.5f;
+    packet.unknown_0022 = 1.5f;
+    packet.unknown_002E = 4;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  case 22:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_000A = 1;
+    packet.unknown_0026 = 1.0f;
+    packet.unknown_0022 = 1.0f;
+    packet.unknown_002A = 1.0f;
+    if (p->unknown_0006 != 0) {
+      if (p->unknown_0006 & 4) {
+        packet.unknown_002A = 1.0f;
+        packet.unknown_0022 = 1.168f;
+        packet.unknown_0026 = 0.4f;
+      }
+      packet.unknown_002E = 1;
+    }
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  case 25:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_002A = 1.5f;
+    packet.unknown_0026 = 0.5f;
+    packet.unknown_0022 = 1.5f;
+    packet.unknown_002E = 3;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  case 31:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_000A = 1;
+    if (p->unknown_0006 != 0) {
+      packet.unknown_002A = 1.5f;
+      packet.unknown_0022 = 1.5f;
+      packet.unknown_0026 = 0.2f;
+      packet.unknown_002E = 3;
+    } else {
+      packet.unknown_002A = 1.0f;
+      packet.unknown_0022 = 1.0f;
+      packet.unknown_0026 = 1.0f;
+      packet.unknown_002E = 0;
+    }
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  case 35:
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    packet.unknown_002E = 3;
+    packet.unknown_002A = 2.0f;
+    packet.unknown_0026 = 0.2f;
+    packet.unknown_0022 = 1.5f;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  }
   return true;
 }
 

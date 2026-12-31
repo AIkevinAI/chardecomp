@@ -6,6 +6,7 @@
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/Network.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "SecondPasswdMgr.h"
@@ -96,6 +97,23 @@ CZoneSvrProcess::CZoneSvrProcess() {
 // OFFSET: 0x004193CF
 // FUNCTION: fn_00701
 CZoneSvrProcess::~CZoneSvrProcess() {}
+
+// OFFSET: 0x00419419
+// FUNCTION: fn_00703
+void CZoneSvrProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum) {
+  CCriticalErrorLog::m_cpSelf->WriteFmt(in_pSourceFileName, in_SourceLineNum, "Zone server %s disconnected.", NIPAddrc(m_dwIP));
+  NOutputTextMgr::m_cpSelf->InsertFmt("Zone server %s disconnected.", CNetwork::m_cpSelf->GetTextIP(m_dwIP).c_str());
+
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+  CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 0);
+
+  PACKET_2A24 packet;
+  packet.PacketType = 0x2A24;
+  packet.ServerID = nServerID;
+  packet.bConnected = false;
+  packet.bFull = false;
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+}
 
 // OFFSET: 0x004194E9
 // FUNCTION: fn_00704

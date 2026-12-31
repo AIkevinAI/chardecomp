@@ -655,9 +655,14 @@ void fn_00626(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int i
   }
 }
 
+struct CVectorUcopy {
+  SACCESSIBLEMAPINFO* fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest);
+  lcSortCharSlotData* fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest);
+};
+
 // OFFSET: 0x00414343
 // FUNCTION: fn_00631
-SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
+SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest, void* in_pAlloc, SACCESSIBLEMAPINFO* in_pTag) {
   try {
     for (; in_pFirst != in_pLast; ++in_pFirst, ++in_pDest) {
       if (in_pDest != NULL) {
@@ -672,8 +677,9 @@ SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* 
 
 // OFFSET: 0x004141A5
 // FUNCTION: fn_00628
-SACCESSIBLEMAPINFO* fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
-  return fn_00631(in_pFirst, in_pLast, in_pDest);
+SACCESSIBLEMAPINFO* CVectorUcopy::fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
+  char alloc;
+  return fn_00631(in_pFirst, in_pLast, in_pDest, &alloc, in_pDest);
 }
 
 // OFFSET: 0x0041440B
@@ -686,7 +692,7 @@ void fn_00634(lcSortCharSlotData* in_pDest, const lcSortCharSlotData* in_pSrc) {
 
 // OFFSET: 0x00414390
 // FUNCTION: fn_00632
-lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
+lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, void* in_pAlloc, int in_Tag, lcSortCharSlotData* in_pTag2) {
   lcSortCharSlotData* next = in_pDest;
   try {
     for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
@@ -703,8 +709,9 @@ lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* 
 
 // OFFSET: 0x004141C5
 // FUNCTION: fn_00629
-lcSortCharSlotData* fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
-  return fn_00632(in_pFirst, in_pLast, in_pDest);
+lcSortCharSlotData* CVectorUcopy::fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
+  char alloc;
+  return fn_00632(in_pFirst, in_pLast, in_pDest, &alloc, 0, in_pDest);
 }
 
 // OFFSET: 0x004143EF

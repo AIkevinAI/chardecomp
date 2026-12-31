@@ -98,6 +98,23 @@ void CClientMgr::OnConnect(const unsigned int in_ClientID, const SOCKET in_hSock
   pClient->Slot18(in_hSocket);
 }
 
+// OFFSET: 0x00421490
+// FUNCTION: fn_00975
+void CClientMgr::OnRequestConnect(const unsigned int in_ClientID) {
+  CClient* pClient = this->GetClient(in_ClientID);
+  if (pClient == NULL) {
+    return;
+  }
+
+  pClient->Reset();
+  NOutputTextMgr::m_cpSelf->InsertFmt("[%s] scheduler connect %s(%d)",
+                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 204, "[acc connection] [%s] scheduler connect %s(%d)",
+                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+
+  std::shared_ptr<NSchedulerTask<CClientMgr> > task(new (std::nothrow) lCRequestConnectTask(pClient->GetMyID(), 3000));
+  m_Scheduler.Insert(task);
+}
 
 // OFFSET: 0x004216B0
 // FUNCTION: fn_00978

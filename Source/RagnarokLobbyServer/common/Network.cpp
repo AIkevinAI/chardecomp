@@ -90,10 +90,59 @@ DWORD CNetwork::GetDWORDIP(const char* lpszIP) {
   return MAKELONG(MAKEWORD(a, b), MAKEWORD(c, d));
 }
 
+// OFFSET: 0x0042EEF0
+// FUNCTION: fn_01571
+DWORD CNetwork::GetLocalIP(bool bPublic) {
+  std::tuple<bool, DWORD, DWORD> myIP = GetMyIP();
+  if (std::get<0>(myIP) == true) {
+    return bPublic == true ? std::get<1>(myIP) : std::get<2>(myIP);
+  }
+
+  char hostName[255];
+  memset(hostName, 0, sizeof(hostName));
+  if (gethostname(hostName, sizeof(hostName)) == SOCKET_ERROR) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Network.cpp", 221, "Failed to get host name. GLE: %d", WSAGetLastError());
+    return 0;
+  }
+
+  PHOSTENT h = gethostbyname(hostName);
+  if (h == NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Network.cpp", 230, "Failed to get PHOSTENT. GLE: %d", WSAGetLastError());
+    return 0;
+  }
+
+  DWORD dwIP = 0;
+  for (int i = 0; h->h_addr_list[i] != NULL; ++i) {
+    dwIP = ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+    if (this->IsPrivateIP(dwIP)) {
+      if (bPublic == false) {
+        return ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+      }
+    } else {
+      if (bPublic == true) {
+        return ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+      }
+    }
+  }
+
+  CCriticalErrorLog::m_cpSelf->WriteFmt(
+    "Network.cpp", 280, "Can't get requested IP. request: %d(%s)", bPublic, bPublic == true ? "public" : "private"
+  );
+  return dwIP;
+}
+
 // OFFSET: 0x0042F054
 // FUNCTION: fn_01572
 void CNetwork::GetTextIP(DWORD dwIP, char* lpszIP) {
   sprintf(lpszIP, "%d.%d.%d.%d", LOBYTE(LOWORD(dwIP)), HIBYTE(LOWORD(dwIP)), LOBYTE(HIWORD(dwIP)), HIBYTE(HIWORD(dwIP)));
+}
+
+// OFFSET: 0x0042F08D
+// FUNCTION: fn_01573
+std::string CNetwork::GetTextIP(DWORD dwIP) {
+  char buf[20] = {0};
+  sprintf_s(buf, sizeof(buf), "%d.%d.%d.%d", LOBYTE(LOWORD(dwIP)), HIBYTE(LOWORD(dwIP)), LOBYTE(HIWORD(dwIP)), HIBYTE(HIWORD(dwIP)));
+  return buf;
 }
 
 // OFFSET: 0x0042F108

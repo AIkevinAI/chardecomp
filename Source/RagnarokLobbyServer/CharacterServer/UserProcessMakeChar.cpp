@@ -235,6 +235,68 @@ std::pair<bool, bool> CheckMakeCharRateType(
   return std::pair<bool, bool>(true, true);
 }
 
+// OFFSET: 0x00411AC5
+// FUNCTION: fn_00560
+bool CUserProcess::MakeChar(
+  DWORD in_dwSessionID, char* in_pCharName, int in_nCharNum, short in_Head, unsigned char in_HeadPalette, int in_nJob, unsigned char in_Sex
+) {
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return true;
+  }
+
+  if (!CheckMakeCharJob(in_nJob)) {
+    return false;
+  }
+
+  switch (in_Sex) {
+  case 0:
+  case 1:
+    break;
+  default:
+    return false;
+  }
+
+  std::pair<bool, bool> result = CheckMakeCharEnable(in_dwSessionID, userInfo, this);
+  if (!result.first) {
+    return result.second;
+  }
+
+  result = CheckMakeCharRateType(in_dwSessionID, userInfo, this, in_nCharNum, in_pCharName);
+  if (!result.first) {
+    return result.second;
+  }
+
+  result = CheckMakeCharName(in_dwSessionID, userInfo, this, in_pCharName);
+  if (!result.first) {
+    return result.second;
+  }
+
+  result = CheckMakeCharSlot(in_dwSessionID, userInfo, this, m_CharInfoList, m_CharInfoList.size(), in_nCharNum);
+  if (!result.first) {
+    return result.second;
+  }
+
+  result = InsertMakeChar(in_dwSessionID, userInfo, this, in_nCharNum, in_pCharName, in_Head, in_HeadPalette, in_nJob, in_Sex);
+  if (!result.first) {
+    return result.second;
+  }
+
+  if (!LoadCharInfo(m_dwAID)) {
+    return false;
+  }
+
+  std::tuple<bool, bool, CHARINFO*> charInfo = AddMakeCharInfo(in_dwSessionID, userInfo, in_nCharNum);
+  if (!std::get<0>(charInfo)) {
+    return std::get<1>(charInfo);
+  }
+  if (std::get<2>(charInfo) == NULL) {
+    return false;
+  }
+
+  LogMakeChar(m_dwIP, userInfo, std::get<2>(charInfo));
+  return true;
+}
 
 // OFFSET: 0x00411CBD
 // FUNCTION: fn_00561

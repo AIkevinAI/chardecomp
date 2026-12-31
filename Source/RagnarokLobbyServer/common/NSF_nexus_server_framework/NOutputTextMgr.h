@@ -22,6 +22,7 @@ public:
   virtual ~NOutputTextMgr();
 
   unsigned int GetMaxLineCnt();
+  std::string GetText(const unsigned int in_LineCnt);
   void Insert(std::string in_Text);
   void InsertFmt(const char* in_pFmt, ...);
 };

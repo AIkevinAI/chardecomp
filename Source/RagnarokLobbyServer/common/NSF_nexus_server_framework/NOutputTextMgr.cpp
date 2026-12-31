@@ -60,6 +60,17 @@ unsigned int NOutputTextMgr::GetMaxLineCnt() {
   return m_LineCnt;
 }
 
+// OFFSET: 0x00432229
+// FUNCTION: fn_01647
+std::string NOutputTextMgr::GetText(const unsigned int in_LineCnt) {
+  NSyncObject sync(m_CS);
+  std::map<unsigned int, std::vector<char> >::const_iterator iter = m_Note.find(in_LineCnt);
+  if (iter == m_Note.end()) {
+    return "";
+  }
+  return std::string(iter->second.begin(), iter->second.end());
+}
+
 // OFFSET: 0x00432299
 // FUNCTION: fn_01648
 void NOutputTextMgr::Insert(std::string in_Text) {

@@ -14,6 +14,7 @@ public:
 
   static CServerMgr* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
@@ -23,6 +24,8 @@ public:
   /* 0010 */ NMessageQueue m_MessageQueue;
   /* 0048 */ SERVERCONTAINER m_ServerContainer;
 
+  CServerMgr();
+  bool Create();
   bool Insert(CServer* in_pServer);
   void Process();
   void Destroy();

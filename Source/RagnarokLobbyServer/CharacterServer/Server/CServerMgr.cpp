@@ -6,8 +6,57 @@
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
+#include <new>
+
 // GLOBAL: gl_00113
 CServerMgr* CServerMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x00421B9A
+// FUNCTION: fn_00993
+CServerMgr::CServerMgr() {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+  if (this->Create()) {
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x00421CB4
+// FUNCTION: fn_00996
+bool CServerMgr::Create() {
+  if (!CZoneServer::CreateInstance()) {
+    return false;
+  }
+  if (!this->Insert(CZoneServer::m_cpSelf)) {
+    return false;
+  }
+  if (!CUserServer::CreateInstance()) {
+    return false;
+  }
+  if (!this->Insert(CUserServer::m_cpSelf)) {
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00421CF2
+// FUNCTION: fn_00997
+bool CServerMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CServerMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->m_bOK) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x00421D95
 // FUNCTION: fn_01000

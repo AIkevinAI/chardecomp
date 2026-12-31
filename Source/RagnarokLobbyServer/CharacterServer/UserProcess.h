@@ -36,6 +36,7 @@ public:
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
+  void Open(unsigned int in_0030, unsigned int in_002C);
   void SetSession(CUserSessionObject* in_pSession);
 };
 

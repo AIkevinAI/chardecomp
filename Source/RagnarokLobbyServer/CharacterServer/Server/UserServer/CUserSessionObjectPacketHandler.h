@@ -17,6 +17,7 @@ public:
   virtual int Slot04();
   virtual void Slot14(int, int);
 
+  void Close();
   void OnOpen();
   void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);
 };

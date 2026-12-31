@@ -37,6 +37,14 @@ unsigned int CUserSessionObjectPacketHandler::GetOwnerID() {
   return 0;
 }
 
+// OFFSET: 0x00423B08
+// FUNCTION: fn_01092
+void CUserSessionObjectPacketHandler::Close() {
+  m_pSession = NULL;
+  m_Process.Open(0, 0);
+  m_Process.SetSession(NULL);
+}
+
 // OFFSET: 0x00423B26
 // FUNCTION: fn_01093
 void CUserSessionObjectPacketHandler::OnOpen() {

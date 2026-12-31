@@ -11,6 +11,13 @@ struct PACKET_HC_REFUSE_ENTER {
   /* 0002 */ unsigned char ErrorCode;
 };
 
+// OFFSET: 0x00414B15
+// FUNCTION: fn_00659
+void CUserProcess::Open(unsigned int in_0030, unsigned int in_002C) {
+  m_pSession = NULL;
+  CProcess::Open(in_0030, in_002C);
+}
+
 // OFFSET: 0x00414E09
 // FUNCTION: fn_00664
 void SendRefuseEnterAndClose(CUserProcess* in_pProcess, DWORD in_dwSessionID) {

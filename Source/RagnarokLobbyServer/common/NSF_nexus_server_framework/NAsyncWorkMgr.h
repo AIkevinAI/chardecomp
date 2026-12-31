@@ -19,6 +19,8 @@ public:
   virtual ~NAsyncWorkMgr();
 
   NAsyncWorkMgr(const unsigned int in_ThreadCnt);
+  bool Create(const unsigned int in_ThreadCnt);
+  void Destroy();
   void Request(NAsyncWorkPtr&& in_Work);
   bool Start();
   void Stop();

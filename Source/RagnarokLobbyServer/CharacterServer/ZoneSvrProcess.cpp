@@ -266,7 +266,7 @@ bool CZoneSvrProcess::OnRecv(char* buffer, int* len) {
       break;
     }
 
-    if (wPacketType == 0x211) {
+    if (static_cast<WORD>(wPacketType) == 0x211) {
       ASYNCPACKET* pAsyncPacket = g_AsyncProcessMgr.m_async_packet_pool.Allocate();
       if (pAsyncPacket != NULL) {
         memset(pAsyncPacket, 0, sizeof(ASYNCPACKET));

@@ -65,6 +65,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CSyncInfo.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CUnknown_00509C54.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CUnknown_00509C7C.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CUnknown_0054AC88.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CUserVerify.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CZoneServerInfoList.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharSlotChange.cpp": 1,

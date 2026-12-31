@@ -10,7 +10,7 @@
 // FUNCTION: fn_01826
 NODBCSessionHandler::NODBCSessionHandler(const std::string in_Name) : m_cpODBCSessionObject(NULL), m_hStmt(SQL_NULL_HSTMT) {
   m_bOK = false;
-  m_cpODBCSessionObject = NODBCSessionMgr::m_cpSelf->GetSession(in_Name);
+  m_cpODBCSessionObject = InstanceNODBCSessionMgr()->GetSession(in_Name);
   if (m_cpODBCSessionObject != NULL) {
     SQLRETURN ret = SQLAllocHandle(SQL_HANDLE_STMT, m_cpODBCSessionObject->m_hDbc, &m_hStmt);
     if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {

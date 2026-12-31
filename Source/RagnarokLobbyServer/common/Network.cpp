@@ -11,7 +11,7 @@
 // GLOBAL: gl_00032
 CNetwork* CNetwork::m_cpSelf = NULL;
 
-static std::tuple<bool, DWORD, DWORD> GetMyIP();
+std::tuple<bool, DWORD, DWORD> GetMyIP();
 
 // OFFSET: 0x0042ED30
 // FUNCTION: fn_01564
@@ -90,13 +90,11 @@ DWORD CNetwork::GetDWORDIP(const char* lpszIP) {
   return MAKELONG(MAKEWORD(a, b), MAKEWORD(c, d));
 }
 
-
 // OFFSET: 0x0042F054
 // FUNCTION: fn_01572
 void CNetwork::GetTextIP(DWORD dwIP, char* lpszIP) {
   sprintf(lpszIP, "%d.%d.%d.%d", LOBYTE(LOWORD(dwIP)), HIBYTE(LOWORD(dwIP)), LOBYTE(HIWORD(dwIP)), HIBYTE(HIWORD(dwIP)));
 }
-
 
 // OFFSET: 0x0042F108
 // FUNCTION: fn_01574
@@ -132,5 +130,29 @@ bool CNetwork::IsPrivateIP(DWORD dwIP) {
   }
 
   return false;
+}
+
+// OFFSET: 0x0042F1C4
+// FUNCTION: fn_01576
+std::tuple<bool, DWORD, DWORD> GetMyIP() {
+  char szCurrentDir[MAX_PATH] = {0};
+  GetCurrentDirectoryA(sizeof(szCurrentDir), szCurrentDir);
+
+  char szFileName[MAX_PATH] = "myversion.ini";
+  _snprintf(szFileName, sizeof(szFileName), "%s\\myip.ini", szCurrentDir);
+
+  char szPublicIP[MAX_PATH] = {0};
+  GetPrivateProfileStringA("ip", "public", "xxx.xxx.xxx.xxx", szPublicIP, sizeof(szPublicIP), szFileName);
+
+  char szPrivateIP[MAX_PATH] = {0};
+  GetPrivateProfileStringA("ip", "private", "xxx.xxx.xxx.xxx", szPrivateIP, sizeof(szPrivateIP), szFileName);
+
+  if (strcmp(szPublicIP, "xxx.xxx.xxx.xxx") == 0 || strcmp(szPrivateIP, "xxx.xxx.xxx.xxx") == 0) {
+    return std::tuple<bool, DWORD, DWORD>(false, 0, 0);
+  }
+
+  return std::tuple<bool, DWORD, DWORD>(
+    true, CNetwork::m_cpSelf->GetDWORDIP(szPublicIP), CNetwork::m_cpSelf->GetDWORDIP(szPrivateIP)
+  );
 }
 

@@ -365,7 +365,7 @@ _OutIt NSTL_Format_default(const match_results<_BidIt, _Alloc>& _Match, _OutIt _
     if (*_First != '$')
       *_Out++ = *_First++;
     else if (++_First == _Last)
-      ;
+      break;
     else if (*_First == '$') {
       *_Out++ = '$';
       ++_First;
@@ -376,22 +376,21 @@ _OutIt NSTL_Format_default(const match_results<_BidIt, _Alloc>& _Match, _OutIt _
       _Out = _Copy_impl(_Match.suffix().first, _Match.suffix().second, _Out);
       ++_First;
     } else {
-      int n = -1;
+      int capture = -1;
       if (*_First == '&') {
-        n = 0;
+        capture = 0;
         ++_First;
       } else if ('0' <= *_First && *_First <= '9') {
-        n = *_First++ - '0';
+        capture = *_First++ - '0';
         if (_First != _Last && '0' <= *_First && *_First <= '9') {
-          n *= 10;
-          n += *_First++ - '0';
+          capture = 10 * capture + (*_First++ - '0');
         }
       } else {
         *_Out++ = '$';
         *_Out++ = *_First++;
       }
-      if (0 <= n && n < (int)_Match.size())
-        _Out = _Copy_impl(_Match._At(n).first, _Match._At(n).second, _Out);
+      if (0 <= capture && capture < static_cast<int>(_Match.size()))
+        _Out = _Copy_impl(_Match._At(capture).first, _Match._At(capture).second, _Out);
     }
   }
   return (_Out);
@@ -411,10 +410,10 @@ _OutIt NSTL_Format_sed(const match_results<_BidIt, _Alloc>& _Match, _OutIt _Out,
     } else if (*_First != '\\')
       *_Out++ = *_First++;
     else if (++_First == _Last)
-      ;
+      break;
     else if ('0' <= *_First && *_First <= '9') {
-      int n = *_First++ - '0';
-      _Out = _Copy_impl(_Match._At(n).first, _Match._At(n).second, _Out);
+      const int capture = *_First++ - '0';
+      _Out = _Copy_impl(_Match._At(capture).first, _Match._At(capture).second, _Out);
     } else
       *_Out++ = *_First++;
   }
@@ -443,18 +442,18 @@ _OutIt NSTL_Regex_replace(_OutIt _Result, _BidIt _First, _BidIt _Last, const bas
   match_results<_BidIt> _Matches;
   _BidIt _Pos = _First;
   regex_constants::match_flag_type _Flags = _Flgs;
-  regex_constants::match_flag_type _Not_null = (regex_constants::match_flag_type)0;
+  regex_constants::match_flag_type _Not_null = regex_constants::match_default;
   while (regex_search(_Pos, _Last, _Matches, _Re, _Flags | _Not_null)) {
     if (!(_Flgs & regex_constants::format_no_copy))
       _Result = _Copy_impl(_Matches.prefix().first, _Matches.prefix().second, _Result);
     _Result = _Matches._Format(_Result, _Unchecked(_Fmt.begin()), _Unchecked(_Fmt.end()), _Flags);
     _Pos = _Matches[0].second;
-    if (_Pos == _Last || _Flgs & regex_constants::format_first_only)
+    if (_Pos == _Last || (_Flgs & regex_constants::format_first_only))
       break;
     if (_Matches[0].first == _Matches[0].second)
       _Not_null = regex_constants::_Match_not_null;
     else {
-      _Not_null = (regex_constants::match_flag_type)0;
+      _Not_null = regex_constants::match_default;
       _Flags |= regex_constants::match_prev_avail;
     }
   }
@@ -471,13 +470,11 @@ bool NSTL_Regex_search(_It _First, _It _Last, match_results<_BidIt, _Alloc>* _Ma
   if (_Re._Empty())
     return (false);
   bool _Found = false;
-  _It _Begin = _First;
+  const _It _Begin = _First;
   _Matcher<_BidIt, _Elem, _RxTraits, _It> _Mx(_First, _Last, _Re._Get_traits(), _Re._Get(), _Re.mark_count() + 1, _Re.flags(), _Flgs);
   if (_Mx._Match(_Matches, false))
     _Found = true;
-  else if (_First == _Last || _Flgs & regex_constants::match_continuous)
-    ;
-  else {
+  else if (_First != _Last && !(_Flgs & regex_constants::match_continuous)) {
     _Mx._Setf(regex_constants::match_prev_avail);
     _Mx._Clearf(regex_constants::_Match_not_null);
     while ((_First = _Mx._Skip(++_First, _Last)) != _Last)
@@ -488,7 +485,7 @@ bool NSTL_Regex_search(_It _First, _It _Last, match_results<_BidIt, _Alloc>* _Ma
     if (!_Found && _Mx._Match(_Last, _Matches, false))
       _Found = true;
   }
-  if (_Found && _Matches) {
+  if (_Found && _Matches != nullptr) {
     _Matches->_Org = _Org;
     _Matches->_Pfx().first = _Begin;
   }
@@ -533,8 +530,9 @@ template basic_string<char, char_traits<char>, allocator<char> > NSTL_regex_repl
 // OFFSET: 0x0042A0BE
 // FUNCTION: fn_01378
 template<class _InIt, class _OutIt>
-_OutIt NSTL_copy1(_InIt _First, _InIt _Last, _OutIt _Dest) {
-  return (_Rechecked(_Dest, _Copy_impl(_Unchecked(_First), _Unchecked(_Last), _Unchecked(_Dest))));
+_OutIt NSTL_copy1(_InIt firstBit, _InIt lastBit, _OutIt destination) {
+  return _Rechecked(destination,
+    _Copy_impl(_Unchecked(firstBit), _Unchecked(lastBit), _Unchecked(destination)));
 }
 
 template NSTLVbIter NSTL_copy1<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, NSTLVbIter);
@@ -542,8 +540,9 @@ template NSTLVbIter NSTL_copy1<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, N
 // OFFSET: 0x0042A0F2
 // FUNCTION: fn_01379
 template<class _InIt, class _OutIt>
-_OutIt NSTL_copy2(_InIt _First, _InIt _Last, _OutIt _Dest) {
-  return (_Rechecked(_Dest, _Copy_impl(_Unchecked(_First), _Unchecked(_Last), _Unchecked(_Dest))));
+_OutIt NSTL_copy2(_InIt firstBit, _InIt lastBit, _OutIt destination) {
+  return _Rechecked(destination,
+    _Copy_impl(_Unchecked(firstBit), _Unchecked(lastBit), _Unchecked(destination)));
 }
 
 template NSTLVbIter NSTL_copy2<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, NSTLVbIter);
@@ -552,7 +551,9 @@ template NSTLVbIter NSTL_copy2<NSTLVbIter, NSTLVbIter>(NSTLVbIter, NSTLVbIter, N
 // FUNCTION: fn_01380
 template<class _FwdIt, class _Ty>
 void NSTL_fill(_FwdIt _First, _FwdIt _Last, const _Ty& _Val) {
-  _Fill(_Unchecked(_First), _Unchecked(_Last), _Val);
+  const auto firstBit = _Unchecked(_First);
+  const auto lastBit = _Unchecked(_Last);
+  _Fill(firstBit, lastBit, _Val);
 }
 
 template void NSTL_fill<NSTLVbIter, bool>(NSTLVbIter, NSTLVbIter, const bool&);
@@ -603,7 +604,8 @@ struct NSTLVbVal {
 
 // OFFSET: 0x0042A7A7
 // FUNCTION: fn_01397
-NSTLVbVal::NSTLVbVal(const NSTLVbVal& _Right) : _Myvec(_Right._Myvec), _Mysize(_Right._Mysize) {}
+NSTLVbVal::NSTLVbVal(const NSTLVbVal& source)
+  : _Myvec(source._Myvec), _Mysize(source._Mysize) {}
 
 // OFFSET: 0x0042A7D9
 // FUNCTION: fn_01398
@@ -653,8 +655,8 @@ NSTLBuilder::NSTLBuilder(const regex_traits<char>& _Tr, regex_constants::syntax_
     _Current(_Root),
     _Flags(_Fx),
     _Traits(_Tr),
-    _Bmax(_Fx & regex_constants::collate ? 0 : _Bmp_max),
-    _Tmax(_Fx & regex_constants::collate ? 0 : _ARRAY_THRESHOLD) {}
+    _Bmax((_Flags & regex_constants::collate) != 0 ? 0 : _Bmp_max),
+    _Tmax((_Flags & regex_constants::collate) != 0 ? 0 : _ARRAY_THRESHOLD) {}
 
 struct NSTLBasicRegex {
   /* 0000 */ _Root_node* _Rep;
@@ -705,7 +707,7 @@ struct NSTLNodeClass : NSTLNodeBase {
 // OFFSET: 0x0042A5A3
 // FUNCTION: fn_01391
 NSTLNodeClass::NSTLNodeClass(int _Ty, int _Fl)
-  : NSTLNodeBase(_Ty, _Fl), _Coll(0), _Small(0), _Large(0), _Ranges(0), _Classes(0), _Equiv(0) {}
+  : NSTLNodeBase(_Ty, _Fl), _Coll(nullptr), _Small(nullptr), _Large(nullptr), _Ranges(nullptr), _Classes(0), _Equiv(nullptr) {}
 
 struct NSTLNodeStr : NSTLNodeBase {
   NSTLNodeStr(int _Fl);
@@ -804,11 +806,12 @@ struct NSTLTreeBuy : _Tree_buy<NSTLMapPair, allocator<NSTLMapPair> > {
 // OFFSET: 0x00428DAB
 // FUNCTION: fn_01332
 NSTLMapNodePtr NSTLTreeBuy::Buy(pair<int, array<char, 2048> >&& _Val) {
-  NSTLMapNodePtr _Pnode = this->_Buynode0();
+  const NSTLMapNodePtr _Pnode = this->_Buynode0();
   this->_Color(_Pnode) = this->_Red;
   this->_Isnil(_Pnode) = false;
   _TRY_BEGIN
-  this->_Getal().construct(_STD addressof(this->_Myval(_Pnode)), _STD forward<pair<int, array<char, 2048> > >(_Val));
+  this->_Getal().construct(_STD addressof(this->_Myval(_Pnode)),
+    _STD forward<pair<int, array<char, 2048> > >(_Val));
   _CATCH_ALL
   _Freenode0(_Pnode);
   _RERAISE;

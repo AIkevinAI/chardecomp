@@ -1,7 +1,10 @@
 #include "RagnarokLobbyServer/common/Network.h"
 #include "SecondPasswdMgr.h"
+#include "SecondPasswdMgrScript.h"
 
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/LuaAPI.h"
+#include "RagnarokLobbyServer/common/NLuaState.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCHandler.h"
 
@@ -269,6 +272,60 @@ std::pair<bool, int> CSecondPasswdMgr::GetUserStatusInfo(DWORD in_dwAID) {
     return std::make_pair(false, 0);
   }
   return std::make_pair(true, result);
+}
+
+// OFFSET: 0x0041C96E
+// FUNCTION: fn_00764
+bool CSecondPasswdMgr::Init() {
+  if (!this->LoadScript()) {
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x0041C979
+// FUNCTION: fn_00765
+bool CSecondPasswdMgr::LoadScript() {
+  NLuaState lua;
+  if (!lua.isOK()) {
+    return false;
+  }
+
+  fn_01239(lua);
+  fn_01202(lua, ScriptCommandSetRestrictSecondPW, 0);
+  fn_01221(lua, LUA_GLOBALSINDEX, "SetRestrictSecondPW");
+  fn_01202(lua, ScriptCommandSetSecondPWNoCheckIP, 0);
+  fn_01221(lua, LUA_GLOBALSINDEX, "SetSecondPWNoCheckIP");
+  fn_01202(lua, ScriptCommandSetEnableSecondPW, 0);
+  fn_01221(lua, LUA_GLOBALSINDEX, "SetEnableSecondPW");
+  fn_01202(lua, ScriptCommandSetUsedSecondPWNotAvail, 0);
+  fn_01221(lua, LUA_GLOBALSINDEX, "SetUsedSecondPWNotAvail");
+
+  if (fn_01265(lua, "SecondpwConfig.lua") != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+  if (fn_01200(lua, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+
+  fn_01185(lua, LUA_GLOBALSINDEX, "main");
+  if (fn_01200(lua, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+
+  if (!fn_01193(lua, -1)) {
+    MessageBoxA(NULL, "second return value is not string...", "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+  if (!fn_01228(lua, -2)) {
+    const std::string message = std::string("error found :") + std::string(fn_01231(lua, -1, NULL));
+    MessageBoxA(NULL, message.c_str(), "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x0041CB3F

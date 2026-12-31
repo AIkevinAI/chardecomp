@@ -47,6 +47,8 @@ public:
   bool GetSecondPWNoCheckIP(const DWORD in_dwIP);
   bool GetUsedSecondPWNotAvail();
   DWORD GetUserSeed(const DWORD in_dwAID, const bool in_bDelete);
+  bool Init();
+  bool LoadScript();
   bool RandNumSeq(char* out_pBuffer, const int in_nBufSize, const DWORD in_dwSeed, const char* in_pKeyIdx, const int in_nIdxSize);
   bool SetMoveServerUser(const DWORD in_dwAID);
   bool SetRestrictSecondPW(const char* in_pszSecondPW);

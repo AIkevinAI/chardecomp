@@ -39,6 +39,29 @@ SQLRETURN NODBCHandler::ExecDirect(std::string in_Query) {
   return SQLExecDirect(m_hStmt, (SQLCHAR*)in_Query.c_str(), SQL_NTS);
 }
 
+// OFFSET: 0x00445A79
+// FUNCTION: fn_01900
+std::string NODBCHandler::GetErrorString() {
+  if (m_hStmt == SQL_NULL_HSTMT) {
+    return "unknown";
+  }
+
+  SQLCHAR state[64] = {0};
+  SQLCHAR message[1024] = {0};
+  SQLINTEGER nativeError = 0;
+  std::string result;
+
+  for (int i = 1; i < 10; ++i) {
+    SQLRETURN ret = SQLGetDiagRec(SQL_HANDLE_STMT, m_hStmt, i, state, &nativeError, message, sizeof(message), NULL);
+    if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+      break;
+    }
+    result += std::string(reinterpret_cast<char*>(message));
+  }
+
+  return result;
+}
+
 // OFFSET: 0x00445BCE
 // FUNCTION: fn_01901
 bool NODBCHandler::Init() {

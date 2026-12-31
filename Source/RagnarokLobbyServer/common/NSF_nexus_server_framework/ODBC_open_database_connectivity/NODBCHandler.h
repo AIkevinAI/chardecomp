@@ -23,4 +23,5 @@ public:
     SQLSMALLINT in_DecimalDigits, SQLPOINTER in_ParameterValue, SQLINTEGER in_BufferLength, SQLINTEGER* in_StrLen_or_Ind
   );
   SQLRETURN ExecDirect(std::string in_Query);
+  std::string GetErrorString();
 };

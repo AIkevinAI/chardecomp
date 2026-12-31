@@ -431,9 +431,9 @@ struct NSTLMatchResults {
 // OFFSET: 0x00429131
 // FUNCTION: fn_01345
 NSTLBackInsert NSTLMatchResults::Format(NSTLBackInsert _Out, const char* _First, const char* _Last, regex_constants::match_flag_type _Flags) {
-  if (_Flags & regex_constants::format_sed)
-    return NSTL_Format_sed(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags);
-  return NSTL_Format_default(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags);
+  return (_Flags & regex_constants::format_sed
+    ? NSTL_Format_sed(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags)
+    : NSTL_Format_default(*reinterpret_cast<const match_results<const char*, allocator<sub_match<const char*> > >*>(this), _Out, _First, _Last, _Flags));
 }
 
 // OFFSET: 0x00429AF9
@@ -582,22 +582,23 @@ const _Facet& NSTL_use_facet(const locale& _Loc) {
   _END_LOCK()
 }
 
-template const ctype<char>& NSTL_use_facet<ctype<char> >(const locale&);
+template const collate<char>& NSTL_use_facet<collate<char> >(const locale&);
 
-struct NSTLMapCtor {
-  std::map<int, std::array<char, 2048> > _M;
+struct NSTLMapCtor : _Tree<_Tmap_traits<int, array<char, 2048>, less<int>, allocator<pair<const int, array<char, 2048> > >, false> > {
   NSTLMapCtor();
 };
 
 // OFFSET: 0x0042A8C7
 // FUNCTION: fn_01401
-NSTLMapCtor::NSTLMapCtor() {}
+NSTLMapCtor::NSTLMapCtor()
+  : _Tree<_Tmap_traits<int, array<char, 2048>, less<int>, allocator<pair<const int, array<char, 2048> > >, false> >(
+      less<int>(), allocator<pair<const int, array<char, 2048> > >()) {}
 
 struct NSTLVbVal {
   /* 0000 */ std::vector<unsigned int> _Myvec;
   /* 000C */ unsigned int _Mysize;
   NSTLVbVal(const NSTLVbVal& _Right);
-  NSTLVbVal(unsigned int _Count, const bool& _Val);
+  NSTLVbVal(unsigned int _Count, const bool& _Val, const allocator<unsigned int>& _Al);
 };
 
 // OFFSET: 0x0042A7A7
@@ -606,12 +607,14 @@ NSTLVbVal::NSTLVbVal(const NSTLVbVal& _Right) : _Myvec(_Right._Myvec), _Mysize(_
 
 // OFFSET: 0x0042A7D9
 // FUNCTION: fn_01398
-NSTLVbVal::NSTLVbVal(unsigned int _Count, const bool& _Val) : _Myvec((_Count + 31) >> 5, _Val ? 0xFFFFFFFFu : 0), _Mysize(0) {}
+NSTLVbVal::NSTLVbVal(unsigned int _Count, const bool& _Val, const allocator<unsigned int>& _Al)
+  : _Myvec((_Count + 31) >> 5, _Val ? 0xFFFFFFFFu : 0, _Al), _Mysize(0) {}
 
 struct NSTLBtState {
   /* 0000 */ const char* _Ptr;
-  /* 0004 */ NSTLVbVal _Vb;
-  NSTLBtState() : _Vb(0, false) {}
+  /* 0004 */ std::vector<bool> _Vb;
+  // INLINED
+  NSTLBtState() {}
   NSTLBtState(const NSTLBtState& _Right);
 };
 
@@ -619,8 +622,7 @@ struct NSTLBtState {
 // FUNCTION: fn_01388
 NSTLBtState::NSTLBtState(const NSTLBtState& _Right) : _Ptr(_Right._Ptr), _Vb(_Right._Vb) {}
 
-struct NSTLTgtState {
-  /* 0000 */ NSTLBtState _Base;
+struct NSTLTgtState : NSTLBtState {
   /* 0014 */ std::vector<NSTLGrp> _Loop;
   NSTLTgtState();
   NSTLTgtState(const NSTLTgtState& _Right);
@@ -628,11 +630,11 @@ struct NSTLTgtState {
 
 // OFFSET: 0x0042A770
 // FUNCTION: fn_01396
-NSTLTgtState::NSTLTgtState() : _Base(), _Loop() {}
+NSTLTgtState::NSTLTgtState() : _Loop() {}
 
 // OFFSET: 0x0042A738
 // FUNCTION: fn_01395
-NSTLTgtState::NSTLTgtState(const NSTLTgtState& _Right) : _Base(_Right._Base), _Loop(_Right._Loop) {}
+NSTLTgtState::NSTLTgtState(const NSTLTgtState& _Right) : NSTLBtState(_Right), _Loop(_Right._Loop) {}
 
 struct NSTLBuilder {
   _Root_node* _Root;
@@ -707,33 +709,41 @@ NSTLNodeClass::NSTLNodeClass(int _Ty, int _Fl)
 
 struct NSTLNodeStr : NSTLNodeBase {
   NSTLNodeStr(int _Fl);
-  /* 0014 */ void* _Str;
-  /* 0018 */ int _Size;
-  /* 001C */ int _Unknown;
+  /* 0014 */ _Buf<char> _Data;
 };
 
 // OFFSET: 0x0042A5F8
 // FUNCTION: fn_01392
-NSTLNodeStr::NSTLNodeStr(int _Fl) : NSTLNodeBase(6, _Fl), _Str(0), _Size(0), _Unknown(0) {}
+NSTLNodeStr::NSTLNodeStr(int _Fl) : NSTLNodeBase(6, _Fl), _Data() {}
+
+struct NSTLMapAlloc {
+  template<class _Uty, class _Other>
+  void Construct(_Uty* _Ptr, _Other&& _Val);
+};
 
 // OFFSET: 0x0042A03D
 // FUNCTION: fn_01375
 template<class _Uty, class _Other>
-void NSTL_construct_map(_Uty* _Ptr, _Other&& _Val) {
-  ::new ((void*)_Ptr) _Uty((_Other&&)_Val);
+void NSTLMapAlloc::Construct(_Uty* _Ptr, _Other&& _Val) {
+  ::new ((void*)_Ptr) _Uty(forward<_Other>(_Val));
 }
 
-template void NSTL_construct_map<pair<const int, array<char, 2048> >, pair<int, array<char, 2048> > >(
+template void NSTLMapAlloc::Construct<pair<const int, array<char, 2048> >, pair<int, array<char, 2048> > >(
   pair<const int, array<char, 2048> >*, pair<int, array<char, 2048> >&&);
+
+struct NSTLSubAlloc {
+  template<class _Uty, class _Other>
+  void Construct(_Uty* _Ptr, _Other&& _Val);
+};
 
 // OFFSET: 0x0042A092
 // FUNCTION: fn_01377
 template<class _Uty, class _Other>
-void NSTL_construct_sub(_Uty* _Ptr, _Other&& _Val) {
-  ::new ((void*)_Ptr) _Uty((_Other&&)_Val);
+void NSTLSubAlloc::Construct(_Uty* _Ptr, _Other&& _Val) {
+  ::new ((void*)_Ptr) _Uty(forward<_Other>(_Val));
 }
 
-template void NSTL_construct_sub<sub_match<const char*>, sub_match<const char*> >(
+template void NSTLSubAlloc::Construct<sub_match<const char*>, sub_match<const char*> >(
   sub_match<const char*>*, sub_match<const char*>&&);
 
 struct NSTLRegexTraitsOps : _Regex_traits<char> {

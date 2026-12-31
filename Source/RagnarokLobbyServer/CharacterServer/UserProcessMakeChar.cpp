@@ -1,0 +1,154 @@
+#include "UserProcessMakeChar.h"
+
+#include "AsyncDBLog/CAsyncDBLogMgr.h"
+#include "Character.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "UserProcess.h"
+
+enum {
+  HEADER_HC_REFUSE_ENTER = 0x6C,
+  HEADER_HC_REFUSE_MAKECHAR = 0x6E,
+};
+
+#pragma pack(push, 1)
+struct PACKET_HC_REFUSE_ENTER {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+
+struct PACKET_HC_REFUSE_MAKECHAR {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+#pragma pack(pop)
+
+// OFFSET: 0x00411528
+// FUNCTION: fn_00550
+CHARINFO& CCharInfoList::operator[](size_t in_Index) {
+  // GLOBAL: gl_00121
+  static CHARINFO dummy;
+
+  if (in_Index >= size()) {
+    return dummy;
+  }
+  return std::vector<CHARINFO>::operator[](in_Index);
+}
+
+// OFFSET: 0x00411619
+// FUNCTION: fn_00554
+std::pair<bool, bool> CheckMakeCharSlot(
+  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, std::vector<CHARINFO> in_CharInfoList, int in_nCharCount, int in_nCharNum
+) {
+  int nCount = 0;
+  for (std::vector<CHARINFO>::iterator it = in_CharInfoList.begin(); it != in_CharInfoList.end(); ++it) {
+    if (it->GID == 0) {
+      continue;
+    }
+
+    if (it->CharNum == in_nCharNum) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcessMakeChar.cpp", 265, "[%d] REFUSE_MAKECHAR:Slot_Count %d", in_UserInfo.AID, in_nCharNum);
+      SendRefuseMakeChar(in_dwSessionID, in_pProcess, 0);
+      return std::pair<bool, bool>(false, true);
+    }
+    ++nCount;
+  }
+
+  if (nCount >= g_nMaxUserSlot) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcessMakeChar.cpp", 297, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d/%d", in_UserInfo.AID, nCount, g_nMaxUserSlot
+    );
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
+    return std::pair<bool, bool>(false, true);
+  }
+
+  if (in_nCharNum >= g_nMaxUserSlot) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcessMakeChar.cpp", 305, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d >= %d", in_UserInfo.AID, in_nCharNum, g_nMaxUserSlot
+    );
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
+    return std::pair<bool, bool>(false, true);
+  }
+
+  return std::pair<bool, bool>(true, true);
+}
+
+// OFFSET: 0x00411732
+// FUNCTION: fn_00555
+std::pair<bool, bool> CheckMakeCharEnable(DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess) {
+  if (!g_bMakeCharacter) {
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 99);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcessMakeChar.cpp", 62, "[%d] [HEADER_HC_REFUSE_MAKECHAR] Disabled Make Character Option", in_UserInfo.AID
+    );
+    return std::pair<bool, bool>(false, true);
+  }
+
+  if (!in_UserInfo.bAuthSecondPW) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcessMakeChar.cpp", 70, "[%d] reason:Not Authenticate SecondPW", in_UserInfo.AID);
+    SendRefuseEnter(in_dwSessionID, in_pProcess, 0);
+    in_pProcess->CloseOuter(in_dwSessionID, 5000);
+    return std::pair<bool, bool>(false, true);
+  }
+
+  return std::pair<bool, bool>(true, true);
+}
+
+// OFFSET: 0x004117D7
+// FUNCTION: fn_00556
+void LogMakeChar(DWORD in_dwIP, const USERINFO& in_UserInfo, const CHARINFO* in_pCharInfo) {
+  InstanceCAsyncDBLogMgr()->CharacterCreate(in_pCharInfo->AID, in_pCharInfo->GID, in_pCharInfo->charname, in_dwIP);
+}
+
+// OFFSET: 0x004119CB
+// FUNCTION: fn_00559
+std::pair<bool, bool> CheckMakeCharRateType(
+  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, int in_nCharNum, const char* in_pCharName
+) {
+  if (g_nServerType == 2) {
+    if ((in_UserInfo.RateType == 0 && in_nCharNum >= g_nDefaultProducibleSlot) || in_nCharNum >= g_nMaxUserSlot
+        || ((in_UserInfo.RateType & 4) != 0 && in_nCharNum >= g_nNormalUserSlot + g_nPremiumUserSlot)) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcessMakeChar.cpp", 114, "[%d] PREMIUM REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
+        in_UserInfo.RateType, in_nCharNum
+      );
+      SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
+      return std::pair<bool, bool>(false, true);
+    }
+  } else if (g_nServerType == 1) {
+    if (in_nCharNum >= g_nNormalUserSlot + g_nBillUserSlot) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcessMakeChar.cpp", 133, "[%d] BILL REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
+        in_UserInfo.RateType, in_nCharNum
+      );
+      SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
+      return std::pair<bool, bool>(false, true);
+    }
+  } else if (g_nServerType == 0) {
+    if (in_nCharNum >= g_nNormalUserSlot) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcessMakeChar.cpp", 148, "[%d] FREE REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
+        in_UserInfo.RateType, in_nCharNum
+      );
+      SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
+      return std::pair<bool, bool>(false, true);
+    }
+  }
+
+  return std::pair<bool, bool>(true, true);
+}
+
+// OFFSET: 0x00411E9D
+// FUNCTION: fn_00563
+void SendRefuseEnter(DWORD in_dwSessionID, CUserProcess* in_pProcess, unsigned char in_ErrorCode) {
+  PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER};
+  packet.ErrorCode = in_ErrorCode;
+  in_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+}
+
+// OFFSET: 0x00411EC7
+// FUNCTION: fn_00564
+void SendRefuseMakeChar(DWORD in_dwSessionID, CUserProcess* in_pProcess, unsigned char in_ErrorCode) {
+  PACKET_HC_REFUSE_MAKECHAR packet = {HEADER_HC_REFUSE_MAKECHAR};
+  packet.ErrorCode = in_ErrorCode;
+  in_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+}

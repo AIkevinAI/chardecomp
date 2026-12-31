@@ -36,6 +36,27 @@ HINSTANCE g_hInst = NULL;
 // GLOBAL: gl_00063
 std::map<int, std::map<int, int> > g_CharPasswdMap;
 
+// GLOBAL: gl_00094
+bool g_bMakeCharacter = false;
+
+// GLOBAL: gl_00095
+int g_nServerType;
+
+// GLOBAL: gl_00096
+int g_nMaxUserSlot;
+
+// GLOBAL: gl_00097
+int g_nNormalUserSlot;
+
+// GLOBAL: gl_00098
+int g_nPremiumUserSlot;
+
+// GLOBAL: gl_00099
+int g_nBillUserSlot;
+
+// GLOBAL: gl_00100
+int g_nDefaultProducibleSlot;
+
 class CCharacterConfig {
 public:
   /* 0000 */ char unknown_0000[0x138];

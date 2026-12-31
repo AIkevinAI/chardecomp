@@ -16,7 +16,7 @@ public:
   virtual ~CProcess();
 
   virtual bool CloseOuter(DWORD dwSessionID, DWORD dwTime);
-  virtual void Slot08() = 0;
+  virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast) = 0;
   virtual void Slot0C() = 0;
   virtual void OnOpen() = 0;
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum) = 0;

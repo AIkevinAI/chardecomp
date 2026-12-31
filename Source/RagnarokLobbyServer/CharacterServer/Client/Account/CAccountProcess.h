@@ -15,7 +15,7 @@ public:
   CAccountProcess();
   virtual ~CAccountProcess();
 
-  virtual void Slot08();
+  virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast);
   virtual void Slot0C();
   virtual void OnOpen();
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);

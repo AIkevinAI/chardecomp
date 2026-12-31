@@ -24,7 +24,14 @@ extern char szWindowClass[];
 extern HWND g_hWnd;
 extern HINSTANCE g_hInst;
 extern std::map<int, std::map<int, int> > g_CharPasswdMap;
+extern bool g_bMakeCharacter;
 extern bool g_bTimeThreadRun;
+extern int g_nServerType;
+extern int g_nMaxUserSlot;
+extern int g_nNormalUserSlot;
+extern int g_nPremiumUserSlot;
+extern int g_nBillUserSlot;
+extern int g_nDefaultProducibleSlot;
 extern char g_szCurrentTime[1024];
 
 void ClearCharPasswdMap(int in_AID);

@@ -1217,6 +1217,11 @@ void __fastcall fn_00155(std::codecvt_base* in_pThis) {
   in_pThis->std::codecvt_base::~codecvt_base();
 }
 
+// OFFSET: 0x00404142
+// FUNCTION: fn_00145
+void __fastcall fn_00145(std::basic_streambuf<char>* in_pThis) {
+  in_pThis->std::basic_streambuf<char>::~basic_streambuf();
+}
 
 struct CCharCodecvtAccess : std::codecvt<char, char, int> {
   // INLINED
@@ -1225,6 +1230,11 @@ struct CCharCodecvtAccess : std::codecvt<char, char, int> {
   }
 };
 
+// OFFSET: 0x00404160
+// FUNCTION: fn_00146
+void __fastcall fn_00146(std::codecvt<char, char, int>* in_pThis) {
+  CCharCodecvtAccess::Destroy(in_pThis);
+}
 
 struct CCharCtypeAccess : std::ctype<char> {
   // INLINED
@@ -1233,6 +1243,11 @@ struct CCharCtypeAccess : std::ctype<char> {
   }
 };
 
+// OFFSET: 0x00404199
+// FUNCTION: fn_00147
+void __fastcall fn_00147(std::ctype<char>* in_pThis) {
+  CCharCtypeAccess::Destroy(in_pThis);
+}
 
 
 // OFFSET: 0x00404059

@@ -375,7 +375,8 @@ namespace {
     /* 0004 */ int m_CharNum;
     /* 0008 */ DWORD m_GID;
 
-    // INLINED
+    // OFFSET: 0x0041466D
+    // FUNCTION: fn_00644
     virtual ~lcSortCharSlotData() {}
 
     // INLINED

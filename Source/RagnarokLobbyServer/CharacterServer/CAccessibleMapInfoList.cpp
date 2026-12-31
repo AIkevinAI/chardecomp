@@ -144,3 +144,9 @@ bool CAccessibleMapInfoList::UpdateStatus() {
   }
   return true;
 }
+
+// OFFSET: 0x00414A36
+// FUNCTION: fn_00655
+std::vector<SACCESSIBLEMAPINFO> CAccessibleMapInfoList::GetAccessibleMapList() {
+  return m_AccessibleMapList;
+}

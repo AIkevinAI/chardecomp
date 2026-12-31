@@ -42,6 +42,7 @@ public:
   CAccessibleMapInfoList();
   ~CAccessibleMapInfoList();
 
+  std::vector<SACCESSIBLEMAPINFO> GetAccessibleMapList();
   std::pair<bool, SESCAPEINFO> GetEscapeInfo(int in_Index);
   std::pair<bool, std::string> GetMapName(int in_Index);
   int GetMapStatus(const char* in_pMapName);

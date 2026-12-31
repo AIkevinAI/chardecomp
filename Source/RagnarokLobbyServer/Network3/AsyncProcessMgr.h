@@ -66,6 +66,7 @@ public:
   ~CMemPool();
   bool Create(int nCount);
   void Reset();
+  T* Allocate();
   bool Free(T* p);
 };
 
@@ -147,6 +148,28 @@ void CMemPool<T>::Reset() {
   m_pMinAddr = NULL;
   m_pMaxAddr = NULL;
   m_cs.Leave();
+}
+
+// OFFSET: 0x0041275C
+// FUNCTION: fn_00593
+template <typename T>
+T* CMemPool<T>::Allocate() {
+  m_cs.Enter();
+  NODE* pNode = m_pFreeList;
+  T* pData = NULL;
+  if (pNode != NULL) {
+    if (pNode->bUsed) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20200205(episode171_indoor)\\ragnaroklobbyserver\\network3\\../common/mempool.h", 175, "already allocated - %s", __FUNCTION__);
+    }
+    NODE* pNext = pNode->pNext;
+    pData = pNode->pData;
+    pNode->bUsed = true;
+    ++m_nUsedCount;
+    m_pFreeList = pNext;
+  }
+  m_cs.Leave();
+  return pData;
 }
 
 // OFFSET: 0x00458DD6

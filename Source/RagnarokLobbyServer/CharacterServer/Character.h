@@ -23,6 +23,9 @@ public:
   BOOL IsExist(const char* in_pMapName, int in_Unused);
 };
 
+class CAsyncProcessMgr;
+
+extern CAsyncProcessMgr g_AsyncProcessMgr;
 extern const char* g_szGlobalDBName;
 extern const char* g_szIPInfoDBName;
 extern const char* g_szCharacterLogDBName;

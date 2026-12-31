@@ -3,6 +3,7 @@
 #include "Character.h"
 #include "CLoginRequestMgr.h"
 #include "CUserVerify.h"
+#include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountProcess.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
@@ -151,13 +152,14 @@ void CAccountProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineN
 
 // OFFSET: 0x004128C0
 // FUNCTION: fn_00596
-void OnAccountConnected(CAccountClient* in_pClient) {
+bool CAccountProcess::OnConnect() {
   char szIP[100];
   memset(szIP, 0, sizeof(szIP));
-  CNetwork::m_cpSelf->GetTextIP(in_pClient->m_dwIP, szIP);
-  NOutputTextMgr::m_cpSelf->InsertFmt("account server[%s] connected.", CNetwork::m_cpSelf->GetTextIP(in_pClient->m_dwIP).c_str());
+  CNetwork::m_cpSelf->GetTextIP(m_dwIP, szIP);
+  NOutputTextMgr::m_cpSelf->InsertFmt("account server[%s] connected.", CNetwork::m_cpSelf->GetTextIP(m_dwIP).c_str());
   CCriticalErrorLog::m_cpSelf->WriteFmtAlways("AccountProcess.cpp", 145, "[ASVR] account server[%s]  connected", szIP);
   g_bAccountConnected = true;
+  return true;
 }
 
 // OFFSET: 0x00412D45
@@ -410,4 +412,12 @@ bool CAccountProcess::ProcessPacket_ack_RemainTime(DWORD dwSessionID, char* pPac
   p->PacketType = 0x2981;
   CZoneServer::m_cpSelf->SendAll(pPacket, sizeof(PACKET_REMAINTIME));
   return true;
+}
+
+// OFFSET: 0x00413B4F
+// FUNCTION: fn_00611
+void CAccountProcess::Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast) {
+  if (m_pClient != NULL) {
+    m_pClient->Send(in_pBuf, in_dwLen);
+  }
 }

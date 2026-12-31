@@ -8,6 +8,7 @@
 #include "CharacterConfig.h"
 #include "CIdentifyEnterTraceLog.h"
 #include "Client/Account/CAccountClient.h"
+#include "RagnarokLobbyServer/Network3/AsyncProcessMgr.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NToggleButton.h"
@@ -86,6 +87,9 @@ NToggleButton g_PermissionIPButton(IDC_PERMISSION_IP);
 
 // GLOBAL: gl_00173
 DWORD g_dwStartTime = timeGetTime();
+
+// GLOBAL: gl_00197
+CAsyncProcessMgr g_AsyncProcessMgr;
 
 class CSingleInstance {
 public:

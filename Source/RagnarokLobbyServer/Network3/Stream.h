@@ -3,25 +3,11 @@
 #include <winsock2.h>
 
 #include "AsyncProcessMgr.h"
+#include "Process.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/Network.h"
 
 #include <string.h>
-
-class CStream;
-
-class CProcess {
-public:
-  /* 0004 */ CCritSec m_cs;
-  /* 001C */ char m_szIP[16];
-  /* 002C */ DWORD m_dwIP;
-  /* 0030 */ DWORD m_dwSessionID;
-  /* 0034 */ CStream* m_pStream;
-
-  virtual ~CProcess();
-
-  void Close(const char* szFile, int nLine);
-};
 
 class CQueue {
 public:

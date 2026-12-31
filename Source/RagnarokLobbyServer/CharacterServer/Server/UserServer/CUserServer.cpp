@@ -3,6 +3,7 @@
 #include "CUserServerAcceptThread.h"
 #include "CUserServerPacketLengthMgr.h"
 #include "CUserSessionObjectMgr.h"
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
@@ -92,6 +93,28 @@ bool CUserServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsig
   if (!m_pAcceptThread->m_bOK) {
     delete m_pAcceptThread;
     m_pAcceptThread = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00422326
+// FUNCTION: fn_01015
+bool CUserServer::CreateInstance() {
+  const NIPAddr IPAddr(g_ServerInfo.IP);
+  const int port = g_ServerInfo.Port;
+
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CUserServer("UserServer", IPAddr, port, 100);
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
     return false;
   }
   return true;

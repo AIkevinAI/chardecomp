@@ -672,7 +672,7 @@ struct CVectorUcopy {
 // FUNCTION: fn_00631
 SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest, void* in_pAlloc, SACCESSIBLEMAPINFO* in_pTag) {
   try {
-    for (; in_pFirst != in_pLast; ++in_pFirst, ++in_pDest) {
+    for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
       if (in_pDest != NULL) {
         *in_pDest = *in_pFirst;
       }

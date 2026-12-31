@@ -79,3 +79,18 @@ void NOutputTextMgr::Insert(std::string in_Text) {
     m_Note.erase(m_Note.begin());
   }
 }
+
+// OFFSET: 0x00432407
+// FUNCTION: fn_01649
+void NOutputTextMgr::InsertFmt(const char* in_pFmt, ...) {
+  if (this == NULL) {
+    return;
+  }
+
+  va_list ap;
+  va_start(ap, in_pFmt);
+  char buffer[2049] = {0};
+  _vsnprintf(buffer, 2048, in_pFmt, ap);
+  va_end(ap);
+  this->Insert(buffer);
+}

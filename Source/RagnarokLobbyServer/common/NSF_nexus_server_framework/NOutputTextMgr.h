@@ -23,4 +23,5 @@ public:
 
   unsigned int GetMaxLineCnt();
   void Insert(std::string in_Text);
+  void InsertFmt(const char* in_pFmt, ...);
 };

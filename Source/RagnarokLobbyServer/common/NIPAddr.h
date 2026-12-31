@@ -13,3 +13,5 @@ public:
 
   void Set(const std::string in_IPAddr);
 };
+
+const char* NIPAddrc(const NIPAddr in_IPAddr);

@@ -389,6 +389,25 @@ namespace {
   };
 }
 
+// OFFSET: 0x00413B75
+// FUNCTION: fn_00613
+void fn_00613(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Bottom, lcSortCharSlotData& in_Val) {
+  int top = in_Hole;
+  int idx = 2 * in_Hole + 2;
+  for (; idx < in_Bottom; idx = 2 * idx + 2) {
+    if (in_pFirst[idx] < in_pFirst[idx - 1]) {
+      --idx;
+    }
+    in_pFirst[in_Hole] = in_pFirst[idx];
+    in_Hole = idx;
+  }
+  if (idx == in_Bottom) {
+    in_pFirst[in_Hole] = in_pFirst[in_Bottom - 1];
+    in_Hole = in_Bottom - 1;
+  }
+  std::_Push_heap(in_pFirst, in_Hole, top, std::move(in_Val));
+}
+
 // OFFSET: 0x0041459B
 // FUNCTION: fn_00641
 CUserProcess::CUserProcess() {
@@ -1034,6 +1053,24 @@ struct IsSameGID {
     return in_CharInfo.GID == m_dwGID;
   }
 };
+
+// OFFSET: 0x00413BF7
+// FUNCTION: fn_00614
+CHARINFO* fn_00614(CHARINFO* in_pBegin, CHARINFO* in_pEnd, DWORD in_dwGID) {
+  while (in_pBegin != in_pEnd && in_pBegin->GID != in_dwGID) {
+    ++in_pBegin;
+  }
+  return in_pBegin;
+}
+
+// OFFSET: 0x00413C15
+// FUNCTION: fn_00615
+CHARINFO* fn_00615(CHARINFO* in_pBegin, CHARINFO* in_pEnd, IsSameChangeNameGID in_Finder) {
+  while (in_pBegin != in_pEnd && in_pBegin->GID != in_Finder.m_Packet.GID) {
+    ++in_pBegin;
+  }
+  return in_pBegin;
+}
 
 // OFFSET: 0x00414B25
 // FUNCTION: fn_00660

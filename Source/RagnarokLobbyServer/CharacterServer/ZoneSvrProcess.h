@@ -15,6 +15,7 @@ public:
   /* 0030 */ DWORD m_dwSessionID;
   /* 0034 */ CStream* m_pStream;
 
+  CProcess();
   virtual ~CProcess();
   virtual bool CloseOuter(DWORD dwSessionID, DWORD dwTime);
   virtual void Send(char* buf, int len, DWORD dwSessionID, bool bBroadcast) = 0;
@@ -32,6 +33,7 @@ public:
   /* 0048 */ int m_BeforePKTOrgSize;
   /* 004C */ CZoneSessionObject* m_cpZoneSessionObject;
 
+  CZoneSvrProcess();
   virtual ~CZoneSvrProcess();
   virtual void Send(char* buf, int len, DWORD dwSessionID, bool bBroadcast);
   virtual bool OnRecv(char* buffer, int* len);
@@ -41,4 +43,5 @@ public:
 
   void OnPingLive(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
+  bool OnPacket2908(DWORD dwSessionID, char* pPacket);
 };

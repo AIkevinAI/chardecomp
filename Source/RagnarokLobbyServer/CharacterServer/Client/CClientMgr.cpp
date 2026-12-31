@@ -22,16 +22,20 @@ public:
     m_Identity = identity->Get();
   }
 
-  virtual bool operator()(CClientMgr* in_cpOwner) {
-    CClient* pClient = in_cpOwner->GetClient(m_ClientID);
-    if (pClient != NULL) {
-      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_IPAddr.m_IPAddr);
-      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_Port);
-      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0002, pClient->GetMyID(), 0);
-    }
-    return true;
-  }
+  virtual bool operator()(CClientMgr* in_cpOwner);
 };
+
+// OFFSET: 0x00420E92
+// FUNCTION: fn_00958
+bool lCRequestConnectTask::operator()(CClientMgr* in_cpOwner) {
+  CClient* pClient = in_cpOwner->GetClient(m_ClientID);
+  if (pClient != NULL) {
+    NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_IPAddr.m_IPAddr);
+    NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_Port);
+    NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0002, pClient->GetMyID(), 0);
+  }
+  return true;
+}
 }
 
 // OFFSET: 0x00421112
@@ -53,6 +57,34 @@ CClient* CClientMgr::GetClient(const unsigned int in_ClientID) {
     }
   }
   return NULL;
+}
+
+// OFFSET: 0x004211DE
+// FUNCTION: fn_00971
+void CClientMgr::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) != WAIT_OBJECT_0) {
+    return;
+  }
+
+  std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::get<0>(message) != true) {
+    return;
+  }
+
+  switch (std::get<1>(message)) {
+  case 0x690000:
+    this->OnCreateSocketFail(std::get<2>(message));
+    break;
+  case 0x690001:
+    this->OnConnectFail(std::get<2>(message));
+    break;
+  case 0x690002:
+    this->OnConnect(std::get<2>(message), std::get<3>(message));
+    break;
+  case 0x690003:
+    this->OnRequestConnect(std::get<2>(message));
+    break;
+  }
 }
 
 // OFFSET: 0x0042124F
@@ -114,6 +146,16 @@ void CClientMgr::OnRequestConnect(const unsigned int in_ClientID) {
 
   std::shared_ptr<NSchedulerTask<CClientMgr> > task(new (std::nothrow) lCRequestConnectTask(pClient->GetMyID(), 3000));
   m_Scheduler.Insert(task);
+}
+
+// OFFSET: 0x00421683
+// FUNCTION: fn_00977
+void CClientMgr::Process() {
+  this->ProcessMessage();
+  m_Scheduler.Process(this);
+  for (CLIENTCONTAINER::iterator iter = m_ClientContainer.begin(); iter != m_ClientContainer.end(); ++iter) {
+    iter->second->Process();
+  }
 }
 
 // OFFSET: 0x004216B0

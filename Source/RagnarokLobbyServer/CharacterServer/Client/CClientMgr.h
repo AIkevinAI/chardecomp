@@ -23,6 +23,7 @@ public:
   /* 0068 */ NScheduler<CClientMgr> m_Scheduler;
 
   CClient* GetClient(const unsigned int in_ClientID);
+  void ProcessMessage();
   void OnConnectFail(const unsigned int in_ClientID);
   void OnCreateSocketFail(const unsigned int in_ClientID);
   void OnConnect(const unsigned int in_ClientID, const SOCKET in_hSocket);

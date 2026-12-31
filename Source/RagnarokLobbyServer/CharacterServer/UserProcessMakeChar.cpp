@@ -88,10 +88,10 @@ bool CheckMakeCharJob(int in_nJob) {
 // OFFSET: 0x00411619
 // FUNCTION: fn_00554
 std::pair<bool, bool> CheckMakeCharSlot(
-  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, std::vector<CHARINFO> in_CharInfoList, int in_nCharCount, int in_nCharNum
+  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, CCharInfoList in_CharInfoList, int in_nCharCount, int in_nCharNum
 ) {
   int nCount = 0;
-  for (std::vector<CHARINFO>::iterator it = in_CharInfoList.begin(); it != in_CharInfoList.end(); ++it) {
+  for (CCharInfoList::iterator it = in_CharInfoList.begin(); it != in_CharInfoList.end(); ++it) {
     if (it->GID == 0) {
       continue;
     }
@@ -117,8 +117,7 @@ std::pair<bool, bool> CheckMakeCharSlot(
       "UserProcessMakeChar.cpp", 305, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d >= %d", in_UserInfo.AID, in_nCharNum, g_nMaxUserSlot
     );
     SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
-    volatile bool bResult = false;
-    return std::pair<bool, bool>(bResult, true);
+    return std::pair<bool, bool>(false, true);
   }
 
   return std::pair<bool, bool>(true, true);

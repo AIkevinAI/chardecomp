@@ -8,7 +8,7 @@ class CUserProcess;
 struct USERINFO;
 
 std::pair<bool, bool> CheckMakeCharSlot(
-  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, std::vector<CHARINFO> in_CharInfoList, int in_nCharCount, int in_nCharNum
+  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, CCharInfoList in_CharInfoList, int in_nCharCount, int in_nCharNum
 );
 std::pair<bool, bool> CheckMakeCharEnable(DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess);
 void LogMakeChar(DWORD in_dwIP, const USERINFO& in_UserInfo, const CHARINFO* in_pCharInfo);

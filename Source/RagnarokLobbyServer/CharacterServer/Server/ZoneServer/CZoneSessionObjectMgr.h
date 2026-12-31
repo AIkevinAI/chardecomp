@@ -10,5 +10,10 @@ public:
   virtual CZoneSessionObject* Alloc();
   virtual ~CZoneSessionObjectMgr();
 
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
   CZoneSessionObjectMgr(const unsigned int in_MinSize);
 };

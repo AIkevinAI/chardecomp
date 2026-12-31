@@ -19,5 +19,10 @@ public:
   virtual CUserSessionObject* Alloc();
   virtual ~CUserSessionObjectMgr();
 
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
   CUserSessionObjectMgr(const unsigned int in_MinSize);
 };

@@ -139,7 +139,7 @@ bool CUserServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsig
   if (m_pSessionObjectMgr == NULL) {
     return false;
   }
-  if (!m_pSessionObjectMgr->m_bOK) {
+  if (!m_pSessionObjectMgr->isOK()) {
     delete m_pSessionObjectMgr;
     m_pSessionObjectMgr = NULL;
     return false;
@@ -149,7 +149,7 @@ bool CUserServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsig
   if (m_pAcceptThread == NULL) {
     return false;
   }
-  if (!m_pAcceptThread->m_bOK) {
+  if (!m_pAcceptThread->isOK()) {
     delete m_pAcceptThread;
     m_pAcceptThread = NULL;
     return false;

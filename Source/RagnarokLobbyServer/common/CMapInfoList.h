@@ -18,7 +18,8 @@ class CSingleton {
 public:
   // INLINED
   CSingleton() {
-    T::m_cpSelf = static_cast<T*>(this);
+    int offset = (int)(T*)1 - (int)(CSingleton<T>*)(T*)1;
+    T::m_cpSelf = (T*)((int)this + offset);
   }
 
   // INLINED

@@ -8,12 +8,23 @@
 #include <string>
 #include <utility>
 
+struct lua_State;
+
 class CCharacterConfig : public CInfoScript {
 public:
   static CCharacterConfig* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
   static std::string GetExecutableFolderName();
+  static int GravityIndoorVer(lua_State* L);
+  static int SetDefaultMaxStoreCnt(lua_State* L);
+  static int SetFatigue(lua_State* L);
+  static int SetOutputCriticalLog(lua_State* L);
+  static int SetSecretScanSystemActive(lua_State* L);
+  static int SetSecretScanSystemLogOutput(lua_State* L);
+  static int SetSecretScanSystemServerCommunicationTimeOutSEC(lua_State* L);
+  static int TribeCharMakeBlock_Add(lua_State* L);
 
   /* 0024 */ bool m_bOK;
   /* 0028 */ int m_nCharDeleteDelaySecond;
@@ -37,6 +48,7 @@ public:
 
   bool Create();
   std::pair<bool, std::string> InitDBPW();
+  bool LoadConfigFile();
   int GetCharacterDeleteDelaySecond(const NIPAddr in_IPAddr);
   std::string GetCharacterDBPW();
   std::string GetCharacterLogDBPW();

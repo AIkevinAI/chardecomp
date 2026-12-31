@@ -27,6 +27,14 @@ const NIPAddr CZoneSessionObject::GetIPAddr() const {
   return m_IPAddr;
 }
 
+// OFFSET: 0x004253B3
+// FUNCTION: fn_01169
+void CZoneSessionObjectPacketHandler::Init(CZoneSessionObject* in_pSession) {
+  m_pSession = in_pSession;
+  m_Process.m_cpZoneSessionObject = in_pSession;
+  m_Process.Open(0, in_pSession->GetIPAddr().m_IPAddr);
+}
+
 // OFFSET: 0x004253FF
 // FUNCTION: fn_01170
 int CZoneSessionObjectPacketHandler::Slot04() {

@@ -5,8 +5,23 @@
 #include <map>
 
 struct SUSER_DATA {
-  /* 0000 */ char unknown_0000[0xEC];
+  /* 0000 */ DWORD unknown_0000;
+  /* 0004 */ DWORD unknown_0004;
+  /* 0008 */ DWORD unknown_0008;
+  /* 000C */ DWORD unknown_000C;
+  /* 0010 */ int ServerID;
+  /* 0014 */ char unknown_0014[0x1A];
+  /* 002E */ char unknown_002E[24];
+  /* 0046 */ char unknown_0046[0x36];
+  /* 007C */ DWORD unknown_007C;
+  /* 0080 */ DWORD unknown_0080;
+  /* 0084 */ DWORD AID;
+  /* 0088 */ char unknown_0088[0x61];
+  /* 00E9 */ bool unknown_00E9;
+  /* 00EA */ char unknown_00EA[2];
 };
+
+C_ASSERT(sizeof(SUSER_DATA) == 0xEC);
 
 class CUserList {
 public:

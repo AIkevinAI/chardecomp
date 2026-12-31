@@ -4,6 +4,7 @@
 #include "CZoneServerInfoList.h"
 #include "Character.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
+#include "Character.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
@@ -14,6 +15,9 @@
 #include "UserProcess.h"
 
 #include <utility>
+#include "UserList.h"
+
+#include <vector>
 
 class CAccountClient {
 public:
@@ -97,7 +101,20 @@ struct PACKET_2A34 {
   /* 0006 */ BYTE unknown_0006;
   /* 0007 */ int UserCount;
 };
+
+struct PACKET_2ABB {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ DWORD AID;
+  /* 0008 */ bool unknown_0008;
+  /* 0009 */ int unknown_0009;
+  /* 000D */ int unknown_000D;
+  /* 0011 */ int unknown_0011;
+  /* 0015 */ int unknown_0015;
+};
 #pragma pack(pop)
+
+C_ASSERT(sizeof(PACKET_2ABB) == 0x19);
 
 // OFFSET: 0x00419385
 // FUNCTION: fn_00700
@@ -291,6 +308,24 @@ void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
 // FOLDED: fn_00721
 int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown) {
   return 0;
+}
+
+// OFFSET: 0x00419E98
+// FUNCTION: fn_00722
+std::vector<char> MakePacket2ABB(const SUSER_DATA& in_UserData, bool in_b0008) {
+  PACKET_2ABB packet = {0};
+  packet.PacketType = 0x2ABB;
+  packet.unknown_0009 = 100;
+  packet.unknown_000D = 100;
+  packet.unknown_0011 = 100;
+  packet.unknown_0008 = in_b0008;
+  packet.AID = in_UserData.AID;
+  packet.unknown_0015 = g_nServerType != 0 ? 600 : 300;
+
+  std::vector<char> buffer;
+  buffer.insert(buffer.end(), reinterpret_cast<char*>(&packet), reinterpret_cast<char*>(&packet) + sizeof(packet));
+  reinterpret_cast<PACKET_2ABB*>(&buffer[0])->PacketLength = static_cast<short>(buffer.size());
+  return buffer;
 }
 
 // OFFSET: 0x00419F38

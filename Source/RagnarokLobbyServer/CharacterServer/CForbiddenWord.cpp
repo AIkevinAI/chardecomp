@@ -106,6 +106,16 @@ void CForbiddenWord::AddForbiddenWord(const char* pWord) {
   m_vecForbiddenWord.push_back(pCopy);
 }
 
+// OFFSET: 0x0040E345
+// FUNCTION: fn_00432
+void CForbiddenWord::SortForbiddenWord() {
+  std::sort(m_vecForbiddenWord.begin(), m_vecForbiddenWord.end(), CompareWordLength);
+  std::unique(m_vecForbiddenWord.begin(), m_vecForbiddenWord.end());
+  for (std::vector<char*>::iterator it = m_vecForbiddenWord.begin(); it != m_vecForbiddenWord.end(); ++it) {
+    std::cout << "Forbidden Word : " << *it << std::endl;
+  }
+}
+
 // OFFSET: 0x0040E51F
 // FUNCTION: fn_00436
 int Tokenize(const std::string& in_str, std::vector<std::string>& out_tokens, const std::string& in_delimiters) {

@@ -8,6 +8,11 @@
 
 #include <string.h>
 #include "RagnarokLobbyServer/common/SyncObject.h"
+#include "RagnarokLobbyServer/CharacterServer/CEnterTraceLog.h"
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
+#include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/CMapInfoList.h"
 
 #include <algorithm>
 
@@ -131,3 +136,39 @@ int GetProducibleSlot(DWORD in_dwAID) {
   memset(&userInfo, 0, sizeof(userInfo));
   return CUserList::m_cpSelf->Get(in_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo)) ? g_nDefaultProducibleSlot : 0;
 }
+
+// OFFSET: 0x004146D3
+// FUNCTION: fn_00648
+bool CUserProcess::UpdateCharStartMap(int in_nCount) {
+  if (in_nCount < 1 || g_nMaxUserSlot < in_nCount) {
+    return false;
+  }
+  // GLOBAL: gl_00214
+  static CMapInfoList* pMapInfoList = CMapInfoList::m_cpSelf;
+  // GLOBAL: gl_00215
+  static CCharacterDB* pCharacterDB = CCharacterDB::m_cpSelf;
+  bool result = false;
+  int index = 0;
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it) {
+    int count = g_nMaxUserSlot;
+    if (in_nCount < g_nMaxUserSlot) {
+      count = in_nCount;
+    }
+    if (count <= index) {
+      break;
+    }
+    if (pMapInfoList->GetMapType(it->mapname) == 8) {
+      result = true;
+      EnterCriticalSection(&m_CS.m_cs);
+      memset(it->mapname, 0, sizeof(it->mapname));
+      strncpy(it->mapname, it->restartMapname, strlen(it->restartMapname) + 1);
+      it->xPos = it->restartXPos;
+      it->yPos = it->restartYPos;
+      LeaveCriticalSection(&m_CS.m_cs);
+      pCharacterDB->UpdateCharStartMap(it->GID);
+    }
+    ++index;
+  }
+  return result;
+}
+

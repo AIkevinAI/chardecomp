@@ -40,11 +40,19 @@ C_ASSERT(sizeof(USERINFO) == 0xEC);
 
 class CUserProcess : public CProcess, public CAsyncProcess {
 public:
-  /* 003C */ char unknown_003C[0x24];
+  /* 003C */ char unknown_003C;
+  /* 003D */ bool unknown_003D;
+  /* 003E */ char unknown_003E[0x1A];
+  /* 0058 */ int unknown_0058;
+  /* 005C */ char unknown_005C[4];
   /* 0060 */ DWORD m_dwAID;
   /* 0064 */ char unknown_0064[8];
   /* 006C */ CCharInfoList m_CharInfoList;
-  /* 0078 */ char unknown_0078[0x18];
+  /* 0078 */ char unknown_0078[0xC];
+  /* 0084 */ int unknown_0084;
+  /* 0088 */ int unknown_0088;
+  /* 008C */ bool unknown_008C;
+  /* 008D */ char unknown_008D[3];
   /* 0090 */ CUserSessionObject* m_pSession;
 
   CUserProcess();
@@ -65,6 +73,8 @@ public:
   bool UpdateMapnameByRestart(int in_CharNum);
   bool IsExistChar(DWORD in_dwGID);
   bool LoadCharInfo(DWORD in_dwAID);
+  bool UpdateCharStartMap(int in_nCount);
+  void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

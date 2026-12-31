@@ -51,6 +51,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/Network3/AsyncProcessMgr.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,

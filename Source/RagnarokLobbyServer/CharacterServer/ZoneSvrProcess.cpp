@@ -6,7 +6,9 @@
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "Character.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
+#include "RagnarokLobbyServer/Network3/Stream.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/CPacketLengthMap.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/CGlobalInfoDB.h"
 #include "RagnarokLobbyServer/common/Network.h"
@@ -215,6 +217,90 @@ bool CZoneSvrProcess::OnConnect() {
   CNetwork::m_cpSelf->GetTextIP(m_dwIP, szIP);
   CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 89, "Zone server %s connected.", szIP);
   NOutputTextMgr::m_cpSelf->InsertFmt("Zone server %s connected.", CNetwork::m_cpSelf->GetTextIP(m_dwIP).c_str());
+  return true;
+}
+
+// OFFSET: 0x00419573
+// FUNCTION: fn_00705
+bool CZoneSvrProcess::OnRecv(char* buffer, int* len) {
+  DWORD dwSessionID;
+  if (m_pStream == NULL || (dwSessionID = m_pStream->m_dwSessionID) == 0) {
+    return false;
+  }
+
+  int nTotalSize = *len;
+  int nProcessedSize = 0;
+  int nRemainSize;
+  while (nProcessedSize < nTotalSize) {
+    nRemainSize = nTotalSize - nProcessedSize;
+    if (nRemainSize < 2) {
+      break;
+    }
+
+    WORD wPacketType = *reinterpret_cast<WORD*>(buffer);
+    int nPacketSize;
+    const CPacketLengthMap::lcFindResult& result = g_PacketLengthMap.Find(wPacketType);
+    if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_FIXED) {
+      nPacketSize = result.m_Length;
+    } else if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_VARIABLE) {
+      if (nRemainSize < 4) {
+        break;
+      }
+      nPacketSize = *reinterpret_cast<WORD*>(buffer + 2);
+      if (nPacketSize < result.m_Length) {
+        return false;
+      }
+    } else {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "ZoneSvrProcess.cpp",
+        196,
+        "recv not defined [pkt: %d] [len: %d] [BeforePKT: %d] [BeforePKTRecvSize: %d] [BeforePKTOrgSize: %d]",
+        wPacketType,
+        *len,
+        m_BeforePKT,
+        m_BeforePKTRecvSize,
+        m_BeforePKTOrgSize
+      );
+      return false;
+    }
+
+    if (nPacketSize > 1024 || nPacketSize < 2) {
+      return false;
+    }
+    if (nPacketSize > nRemainSize) {
+      break;
+    }
+
+    if (wPacketType == 0x211) {
+      ASYNCPACKET* pAsyncPacket = g_AsyncProcessMgr.m_async_packet_pool.Allocate();
+      if (pAsyncPacket != NULL) {
+        memset(pAsyncPacket, 0, sizeof(ASYNCPACKET));
+        pAsyncPacket->dwSessionID = dwSessionID;
+        pAsyncPacket->nPacketSize = nPacketSize;
+        memcpy(pAsyncPacket->packet, buffer, nPacketSize);
+        pAsyncPacket->pProcessPtr = this;
+        pAsyncPacket->wPacketType = wPacketType;
+        g_AsyncProcessMgr.PushPacket(pAsyncPacket, dwSessionID);
+      } else {
+        CCriticalErrorLog::m_cpSelf->WriteFmt(
+          "ZoneSvrProcess.cpp", 254, "%s - g_AsyncProcessMgr.AllocPacket() failed\n", "CZoneSvrProcess::OnRecv"
+        );
+      }
+    } else if (!this->ProcessPacket(dwSessionID, buffer, wPacketType, nPacketSize)) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "ZoneSvrProcess.cpp", 259, "ProcessPacket Failed. [PKTType: %d], [PKTSize: %d]", wPacketType, nPacketSize
+      );
+      return false;
+    }
+
+    buffer += nPacketSize;
+    nProcessedSize += nPacketSize;
+    m_BeforePKT = wPacketType;
+    m_BeforePKTRecvSize = *len;
+    m_BeforePKTOrgSize = nPacketSize;
+  }
+
+  *len = nProcessedSize;
   return true;
 }
 

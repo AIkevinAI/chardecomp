@@ -33,6 +33,7 @@ public:
   bool ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_LimitLevel(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_RemainTime(DWORD dwSessionID, char* pPacket);
+  void SetClient(CAccountClient* in_pClient);
 };
 
 static_assert(sizeof(CAccountProcess) == 0x4C, "");

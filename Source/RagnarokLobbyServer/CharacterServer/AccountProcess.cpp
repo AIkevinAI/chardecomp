@@ -779,3 +779,9 @@ void CAccountProcess::Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, 
     m_pClient->Send(in_pBuf, in_dwLen);
   }
 }
+
+// OFFSET: 0x00413B68
+// FUNCTION: fn_00612
+void CAccountProcess::SetClient(CAccountClient* in_pClient) {
+  m_pClient = in_pClient;
+}

@@ -160,5 +160,5 @@ int CAccountClientPacketHandler::Slot08(int, int) {
 void CAccountClientPacketHandler::Init(CAccountClient* in_pClient) {
   m_pClient = in_pClient;
   m_Process.Open(0, in_pClient->m_IPAddr.m_IPAddr);
-  m_Process.m_pClient = in_pClient;
+  m_Process.SetClient(in_pClient);
 }

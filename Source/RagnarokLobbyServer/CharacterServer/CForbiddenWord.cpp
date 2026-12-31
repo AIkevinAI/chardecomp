@@ -53,8 +53,8 @@ static bool ReadFileWithoutComments(const char* pFileName, std::ostream& output,
 // FUNCTION: fn_00420
 bool CForbiddenWord::IsForbidden(char* pWord) {
   std::string strFiltered;
-  bool bResult = true;
   unsigned int nLength = strlen(pWord);
+  bool bResult = true;
   if (m_bUseCharacterTable == 1) {
     for (unsigned int i = 0; i < nLength; ++i) {
       char cType = m_cCharacterTable[static_cast<unsigned char>(pWord[i])];
@@ -70,9 +70,10 @@ bool CForbiddenWord::IsForbidden(char* pWord) {
       strFiltered += static_cast<char>(tolower(pWord[i]));
     }
   }
-  if (strFiltered.size() != 0) {
-    bResult = ContainsForbidden(strFiltered.c_str());
+  if (strFiltered.size() == 0) {
+    return bResult;
   }
+  bResult = ContainsForbidden(strFiltered.c_str());
   return bResult;
 }
 
@@ -146,7 +147,8 @@ bool CForbiddenWord::LoadCharacterTable(const char* pFileName) {
 
   for (unsigned int i = 0; i < 256; ++i) {
     unsigned char index = static_cast<unsigned char>(i);
-    switch (tokens[i].at(0)) {
+    char type = tokens[i].at(0);
+    switch (type) {
     case '0':
       m_cCharacterTable[index] = 1;
       break;

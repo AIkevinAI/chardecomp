@@ -71,6 +71,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServerMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServerAcceptThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServerPacketLengthMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObjectPacketHandler.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerAcceptThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerPacketLengthMgr.cpp": 1,

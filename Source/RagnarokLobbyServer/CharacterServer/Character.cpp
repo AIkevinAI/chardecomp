@@ -1272,8 +1272,11 @@ SCharMapTreeMove* SCharMapTreeMove::MoveFrom(std::map<int, int>* in_pOther, cons
   return this;
 }
 
+struct SCharNestedMapHolder {
+  /* 0000 */ std::map<int, std::map<int, int> > m_Map;
+  ~SCharNestedMapHolder();
+};
+
 // OFFSET: 0x00403FF1
 // FUNCTION: fn_00139
-void __fastcall fn_00139(std::map<int, std::map<int, int> >* in_pThis) {
-  in_pThis->std::map<int, std::map<int, int> >::~map();
-}
+SCharNestedMapHolder::~SCharNestedMapHolder() {}

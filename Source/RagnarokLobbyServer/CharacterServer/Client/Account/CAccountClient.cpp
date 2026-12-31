@@ -259,6 +259,22 @@ void CAccountClient::ProcessMessage() {
   }
 }
 
+// OFFSET: 0x0041F710
+// FUNCTION: fn_00893
+void CAccountClient::Process() {
+  this->ProcessMessage();
+  m_Scheduler.Process(this);
+
+  if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+    if (this->GetField30() == 0) {
+      static_cast<NPacketHandler&>(m_PacketHandler).Slot04();
+    } else {
+      m_ProcessStep.Set(lcProcessStep::STEP_CLOSE_REQ);
+    }
+  } else if (m_ProcessStep.m_Step != lcProcessStep::STEP_NONE) {
+    this->ProcessClose();
+  }
+}
 
 
 // OFFSET: 0x0041F954

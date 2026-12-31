@@ -435,9 +435,11 @@ void fn_00613(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Bottom, lcSortC
   std::_Push_heap(in_pFirst, in_Hole, top, std::move(in_Val));
 }
 
+struct lcNonscalarTag {};
+
 // OFFSET: 0x00413F1B
 // FUNCTION: fn_00621
-lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDestEnd) {
+lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDestEnd, lcNonscalarTag) {
   while (in_pFirst != in_pLast) {
     --in_pLast;
     --in_pDestEnd;
@@ -449,23 +451,20 @@ lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* 
 // OFFSET: 0x00413D1F
 // FUNCTION: fn_00617
 void fn_00617(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
-  if (in_pFirst == in_pLast) {
-    return;
-  }
-  lcSortCharSlotData* next = in_pFirst;
-  while (++next != in_pLast) {
-    lcSortCharSlotData val = *next;
-    if (val.m_CharNum < in_pFirst->m_CharNum) {
-      fn_00621(in_pFirst, next, next + 1);
-      *in_pFirst = val;
-    } else {
+  if (in_pFirst != in_pLast) {
+    for (lcSortCharSlotData* next = in_pFirst; ++next != in_pLast;) {
       lcSortCharSlotData* next1 = next;
-      lcSortCharSlotData* first1 = next1;
-      while (val.m_CharNum < (--first1)->m_CharNum) {
-        *next1 = *first1;
-        next1 = first1;
+      lcSortCharSlotData val = *next;
+      if (val < *in_pFirst) {
+        lcNonscalarTag tag;
+        fn_00621(in_pFirst, next, ++next1, tag);
+        *in_pFirst = val;
+      } else {
+        for (lcSortCharSlotData* first1 = next1; val < *--first1; next1 = first1) {
+          *next1 = *first1;
+        }
+        *next1 = val;
       }
-      *next1 = val;
     }
   }
 }
@@ -511,7 +510,7 @@ void fn_00620(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSort
 
 // OFFSET: 0x00413F49
 // FUNCTION: fn_00622
-void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, lcSortCharSlotData& in_Val) {
+void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, lcSortCharSlotData& in_Val, int* in_pTag) {
   *in_pDest = *in_pFirst;
   fn_00613(in_pFirst, 0, static_cast<int>(in_pLast - in_pFirst), in_Val);
 }
@@ -520,7 +519,7 @@ void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSor
 // FUNCTION: fn_00623
 void fn_00623(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   lcSortCharSlotData val = *(in_pLast - 1);
-  fn_00622(in_pFirst, in_pLast - 1, in_pLast - 1, val);
+  fn_00622(in_pFirst, in_pLast - 1, in_pLast - 1, val, static_cast<int*>(NULL));
 }
 
 // OFFSET: 0x00413FC6
@@ -1403,8 +1402,8 @@ bool CUserProcess::UpdateMapnameByRestart(int in_CharNum) {
     return false;
   }
   CHARINFO& src = m_CharInfoList[in_CharNum];
-  CHARINFO& dest = m_CharInfoList[in_CharNum];
-  memcpy(dest.mapname, src.restartMapname, 16);
+  char* pDest = m_CharInfoList[in_CharNum].mapname;
+  memcpy(pDest, src.restartMapname, 16);
   return true;
 }
 

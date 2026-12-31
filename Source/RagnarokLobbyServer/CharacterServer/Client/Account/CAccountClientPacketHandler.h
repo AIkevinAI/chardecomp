@@ -21,6 +21,7 @@ public:
   virtual void Slot14(int, int);
 
   void OnConnect();
+  void Init(CAccountClient* in_pClient);
   void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   void OnLogonRefuse(const char* in_pPacket);
   void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);

@@ -144,3 +144,11 @@ int CAccountClientPacketHandler::Slot04() {
   }
   return 1;
 }
+
+// OFFSET: 0x0041FCE3
+// FUNCTION: fn_00911
+void CAccountClientPacketHandler::Init(CAccountClient* in_pClient) {
+  m_pClient = in_pClient;
+  m_Process.Open(0, in_pClient->m_IPAddr.m_IPAddr);
+  m_Process.m_pClient = in_pClient;
+}

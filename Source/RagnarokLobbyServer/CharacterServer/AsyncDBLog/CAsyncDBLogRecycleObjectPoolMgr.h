@@ -8,4 +8,7 @@ public:
 
   CAsyncDBLogRecycleObjectPoolMgr();
   virtual ~CAsyncDBLogRecycleObjectPoolMgr();
+
+  bool Create();
+  void Destroy();
 };

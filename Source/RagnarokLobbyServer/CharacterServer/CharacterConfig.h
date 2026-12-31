@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <string>
+#include <utility>
 
 class CCharacterConfig : public CInfoScript {
 public:
@@ -30,9 +31,12 @@ public:
   /* 01E0 */ std::string m_unknown_01E0;
   /* 01F8 */ std::string m_unknown_01F8;
 
+  CCharacterConfig();
   virtual ~CCharacterConfig();
   virtual void Open(const char* pszScript);
 
+  bool Create();
+  std::pair<bool, std::string> InitDBPW();
   int GetCharacterDeleteDelaySecond(const NIPAddr in_IPAddr);
   std::string GetCharacterDBPW();
   std::string GetCharacterLogDBPW();

@@ -78,6 +78,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServer.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServerMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServer.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServerAcceptThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServerPacketLengthMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.cpp": 1,

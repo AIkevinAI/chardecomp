@@ -4,6 +4,12 @@
 // GLOBAL: gl_00102
 CPreventNameList* CPreventNameList::m_cpSelf = NULL;
 
+// OFFSET: 0x0040EB99
+// FUNCTION: fn_00463
+CPreventNameList::CPreventNameList() {
+  m_nCount = 0;
+  memset(m_szName, 0, sizeof(m_szName));
+}
 
 // OFFSET: 0x0040EBDD
 // FUNCTION: fn_00464

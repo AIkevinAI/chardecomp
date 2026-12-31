@@ -20,6 +20,7 @@ public:
   virtual int Slot04();
   virtual void Slot14(int, int);
 
+  void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   void OnLogonRefuse(const char* in_pPacket);
   void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);
 };

@@ -21,6 +21,20 @@ struct PACKET_AH_LOGON_REFUSE {
 };
 #pragma pack(pop)
 
+// OFFSET: 0x0041F9F1
+// FUNCTION: fn_00899
+CAccountClientPacketHandler::CAccountClientPacketHandler() : m_pClient(NULL), m_LastRecvTime(timeGetTime()) {}
+
+// OFFSET: 0x0041FA36
+// FUNCTION: fn_00900
+CAccountClientPacketHandler::~CAccountClientPacketHandler() {}
+
+// OFFSET: 0x0041FA9F
+// FUNCTION: fn_00903
+void CAccountClientPacketHandler::OnClose(const char* in_pSourceFileName, int in_SourceLineNum) {
+  m_Process.OnClose(in_pSourceFileName, in_SourceLineNum);
+}
+
 // OFFSET: 0x0041FAAB
 // FUNCTION: fn_00904
 void CAccountClientPacketHandler::OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket) {

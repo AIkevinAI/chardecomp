@@ -219,6 +219,41 @@ void NODBCSessionMgr::Receive(const unsigned int in_Msg, const unsigned int in_w
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
 
+// OFFSET: 0x00433942
+// FUNCTION: fn_01706
+std::tuple<bool, std::string, std::string, int> NODBCSessionMgr::InsertSession(
+  const std::string in_Name, const std::string in_ConnectionStr, const unsigned int in_MaxSessionCnt
+) {
+  NSyncObject sync(m_CS);
+
+  std::pair<SESSIONMAP::iterator, bool> insertResult = m_SessionMap.insert(std::make_pair(in_Name, lcSession(in_Name, in_ConnectionStr, in_MaxSessionCnt)));
+  if (!insertResult.second) {
+    return std::tuple<bool, std::string, std::string, int>(false, "m_SessionMap.insert()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 238);
+  }
+
+  for (unsigned int i = 1; i <= insertResult.first->second.m_MaxSessionCnt; ++i) {
+    NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(insertResult.first->second.m_Name, insertResult.first->second.m_ConnectionStr);
+    if (cpSessionObject == NULL) {
+      return std::tuple<bool, std::string, std::string, int>(false, "new( nothrow ) NODBCSessionObject()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 245);
+    }
+    if (!cpSessionObject->isOK()) {
+      delete cpSessionObject;
+      return std::tuple<bool, std::string, std::string, int>(false, "cpSessionObject->isOK()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 246);
+    }
+    insertResult.first->second.m_SessionList.push_back(cpSessionObject);
+  }
+
+  for (std::vector<NODBCSessionObject*>::iterator objIter = insertResult.first->second.m_SessionList.begin(); objIter != insertResult.first->second.m_SessionList.end(); ++objIter) {
+    NODBCSessionObject* cpSessionObject = *objIter;
+    std::tuple<bool, std::string, std::string, int> connectResult = cpSessionObject->Connect();
+    if (!std::get<0>(connectResult)) {
+      return connectResult;
+    }
+    insertResult.first->second.m_FreeList.push_back(cpSessionObject);
+  }
+
+  return std::tuple<bool, std::string, std::string, int>(true, "good", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 260);
+}
 
 // OFFSET: 0x00433C77
 // FUNCTION: fn_01707

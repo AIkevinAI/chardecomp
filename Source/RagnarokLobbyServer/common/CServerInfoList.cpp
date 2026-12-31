@@ -12,6 +12,11 @@
 // GLOBAL: gl_00038
 CServerInfoList* CServerInfoList::m_cpSelf = NULL;
 
+// OFFSET: 0x0043168C
+// FUNCTION: fn_01620
+CServerInfoList::CServerInfoList() : m_LastError(true, "good", "CServerInfoList.cpp", 15) {
+  m_bOK = true;
+}
 
 // OFFSET: 0x004316F0
 // FUNCTION: fn_01621
@@ -69,6 +74,17 @@ int CServerInfoList::GetSID(unsigned long in_IP, int in_Type) {
   return sid;
 }
 
+// OFFSET: 0x00431870
+// FUNCTION: fn_01626
+std::vector<SSERVERINFO> CServerInfoList::GetServerInfoList(const int in_Type, const int in_DestinationOneSID) {
+  std::vector<SSERVERINFO> result;
+  for (std::vector<SSERVERINFO>::iterator it = m_ServerInfoList.begin(); it != m_ServerInfoList.end(); ++it) {
+    if (it->Type == in_Type && it->DestinationOneSID == in_DestinationOneSID) {
+      result.push_back(*it);
+    }
+  }
+  return result;
+}
 
 // OFFSET: 0x004318D0
 // FUNCTION: fn_01627

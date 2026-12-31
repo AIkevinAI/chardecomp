@@ -93,6 +93,8 @@ void NScheduler<T>::Insert(std::tr1::shared_ptr<NSchedulerTask<T> >& in_Task) {
 // FUNCTION: fn_01066
 // OFFSET: 0x00424D67
 // FUNCTION: fn_01146
+// OFFSET: 0x0041F681
+// FUNCTION: fn_00892
 template <typename T>
 bool NScheduler<T>::Process(T* in_cpOwner) {
   typename TASKCONTAINER::iterator iter = m_Tasks.begin();

@@ -24,6 +24,7 @@ public:
 };
 
 class CAsyncProcessMgr;
+class CInfoScript;
 
 extern CAsyncProcessMgr g_AsyncProcessMgr;
 extern const char* g_szGlobalDBName;
@@ -41,11 +42,13 @@ extern CRestrictedMapNameList g_RestrictedMapNameList;
 extern bool g_bMakeCharacter;
 extern bool g_bTimeThreadRun;
 extern bool g_bCheckPermissionIP;
+extern CInfoScript g_PermissionIPList;
 extern int g_nServerSID;
 extern bool g_bUseCharacterPassword;
 extern unsigned int g_nLimitLevel;
 extern int g_nAdultCheck;
 extern DWORD g_dwServerIP;
+extern DWORD g_dwUserVerifyInterval;
 extern int g_nMaxConnectWorldUser;
 extern int g_nServerType;
 extern int g_nMaxUserSlot;

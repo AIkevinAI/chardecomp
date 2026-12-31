@@ -9,6 +9,9 @@
 #include "RagnarokLobbyServer/common/Network.h"
 #include "CharacterConfig.h"
 #include "CharacterLogDB.h"
+#include "AccountProcess.h"
+#include "RagnarokLobbyServer/common/InfoScript.h"
+#include "CUserVerify.h"
 #include "RagnarokLobbyServer/common/CPacketLengthMap.h"
 #include "RagnarokLobbyServer/Network3/Stream.h"
 
@@ -74,6 +77,10 @@ enum {
   HEADER_HC_CHARLIST_NOTIFY = 0x9A0,
   HEADER_HZ_CHANGE_CHARACTERNAME = 0x29E7,
   HEADER_HZ_DELETE_CHAR = 0x2F16,
+  HEADER_HA_PING_LIVE = 0x2932,
+  HEADER_HC_AVAILABLE_SECOND_PASSWD = 0x8C6,
+  HEADER_SC_NOTIFY_BAN = 0x81,
+  HEADER_HA_LOGON_REFUSED = 0x290C,
 };
 
 enum {
@@ -307,6 +314,50 @@ struct PACKET_HC_SECOND_PASSWD_LOGIN {
 };
 
 C_ASSERT(sizeof(PACKET_HC_SECOND_PASSWD_LOGIN) == 12);
+
+struct PACKET_HA_LOGON_REFUSED {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD unknown_0002;
+  /* 0006 */ DWORD AID;
+  /* 000A */ unsigned char unknown_000A;
+};
+
+C_ASSERT(sizeof(PACKET_HA_LOGON_REFUSED) == 11);
+
+struct PACKET_NOTIFY_BAN {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+
+C_ASSERT(sizeof(PACKET_NOTIFY_BAN) == 3);
+
+struct PACKET_CH_AVAILABLE_SECOND_PASSWD {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
+C_ASSERT(sizeof(PACKET_CH_AVAILABLE_SECOND_PASSWD) == 6);
+
+struct PACKET_HC_AVAILABLE_SECOND_PASSWD {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ short Result;
+};
+
+C_ASSERT(sizeof(PACKET_HC_AVAILABLE_SECOND_PASSWD) == 4);
+
+struct PACKET_CH_PING {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
+C_ASSERT(sizeof(PACKET_CH_PING) == 6);
+
+struct PACKET_HA_PING_LIVE {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
+C_ASSERT(sizeof(PACKET_HA_PING_LIVE) == 6);
 #pragma pack(pop)
 
 namespace {
@@ -2037,5 +2088,126 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
   CEnterTraceLog::GetObj()->WriteFmt(
     "UserProcess.cpp", 0x786, GetIPAddr(), "[%d] send ZSVR info %s(%d)", m_dwAID, NIPAddrc(NIPAddr(packet.IP)), packet.Port);
   CloseOuter(in_dwSessionID, 5000);
+  return true;
+}
+
+// OFFSET: 0x00414B9D
+// FUNCTION: fn_00662
+void CUserProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum) {
+  if (!unknown_005C && m_dwAID != 0 && unknown_003D) {
+    CUserList::m_cpSelf->Delete(m_dwAID);
+    CUserVerify::m_cpSelf->DeleteUserVerify(m_dwAID);
+    if (g_bUseCharacterPassword) {
+      ClearCharPasswdMap(m_dwAID);
+    }
+
+    PACKET_HA_LOGON_REFUSED packet = {0};
+    packet.PacketType = HEADER_HA_LOGON_REFUSED;
+    packet.AID = m_dwAID;
+    packet.unknown_000A = 4;
+    CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
+  }
+
+  USERINFO userInfo = {0};
+  if (CUserList::m_cpSelf->Pop(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    userInfo.pProcess = NULL;
+    userInfo.dwSessionID = 0;
+    CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
+  }
+
+  m_CS.Enter();
+  unknown_003D = false;
+  unknown_005C = false;
+  m_dwAID = 0;
+  m_CharInfoList.clear();
+  m_CS.Leave();
+  if (m_pSession != NULL) {
+    m_pSession->unknown_0034 = 0;
+  }
+}
+
+// OFFSET: 0x00414CBB
+// FUNCTION: fn_00663
+bool CUserProcess::OnConnect() {
+  m_CS.Enter();
+  unknown_003C = 0;
+  unknown_003D = false;
+  unknown_005C = false;
+  m_dwAID = 0;
+  m_CharInfoList.clear();
+  m_CharInfoList.reserve(1);
+  unknown_0078 = 0;
+  unknown_0068 = false;
+  m_CS.Leave();
+
+  if (!g_bAccountConnected) {
+    return false;
+  }
+  if (g_bCheckPermissionIP) {
+    char szIP[256];
+    WORD wLow = LOWORD(m_dwIP);
+    WORD wHigh = HIWORD(m_dwIP);
+    sprintf(szIP, "%d.%d.%d.%d", LOBYTE(wLow), HIBYTE(wLow), LOBYTE(wHigh), HIBYTE(wHigh));
+    if (g_PermissionIPList.GetInfo(szIP) == NULL) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x130, "insied IP %s  ", szIP);
+      PACKET_NOTIFY_BAN packet;
+      packet.PacketType = HEADER_SC_NOTIFY_BAN;
+      packet.ErrorCode = 7;
+      Send(reinterpret_cast<char*>(&m_dwAID), sizeof(m_dwAID), m_dwSessionID, false);
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), m_dwSessionID, false);
+      CloseOuter(m_dwSessionID, 0);
+    }
+  }
+  m_SendChar.Reset();
+  if (m_pSession != NULL) {
+    m_pSession->unknown_0034 = 0;
+  }
+  return true;
+}
+
+// OFFSET: 0x00415A02
+// FUNCTION: fn_00670
+bool CUserProcess::ProcessPacket_CH_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_AVAILABLE_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_AVAILABLE_SECOND_PASSWD*>(in_pPacket);
+
+  USERINFO userInfo;
+  memset(&userInfo, 0, sizeof(userInfo));
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    SendRefuseEnterAndClose(this, in_dwSessionID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x192B, "%s - Not Exists User. AID(%d)", __FUNCTION__, p->AID);
+    return true;
+  }
+
+  if (!CSecondPasswdMgr::m_cpSelf->AvailSecondPW(p->AID).first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1932, "%s - Delete SecondPWD DB FAILED, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_AVAILABLE_SECOND_PASSWD packet = {HEADER_HC_AVAILABLE_SECOND_PASSWD};
+    packet.Result = 1;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  userInfo.bAuthSecondPW = true;
+  userInfo.unknown_00E6 = false;
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+  PACKET_HC_AVAILABLE_SECOND_PASSWD packet = {HEADER_HC_AVAILABLE_SECOND_PASSWD};
+  packet.Result = 0;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x0041806E
+// FUNCTION: fn_00683
+bool CUserProcess::ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_PING* p = reinterpret_cast<const PACKET_CH_PING*>(in_pPacket);
+
+  Send(in_pPacket, sizeof(PACKET_CH_PING), in_dwSessionID, false);
+  std::pair<bool, unsigned long> result = CUserVerify::m_cpSelf->GetLastUpdateTime(p->AID);
+  if (result.first == true && g_dwUserVerifyInterval <= timeGetTime() - result.second) {
+    CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
+    PACKET_HA_PING_LIVE packet;
+    packet.PacketType = HEADER_HA_PING_LIVE;
+    packet.AID = p->AID;
+    CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
+  }
   return true;
 }

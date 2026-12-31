@@ -21,6 +21,7 @@
 #include "Client/CClientMgr.h"
 #include "RagnarokLobbyServer/Network3/AsyncProcessMgr.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/InfoScript.h"
 #include "RagnarokLobbyServer/common/CGlobalInfoDB.h"
 #include "RagnarokLobbyServer/common/CMyMiniDumpUnhandledExceptionHandler.h"
 #include "RagnarokLobbyServer/common/CServerInfoList.h"
@@ -94,6 +95,9 @@ int g_nMaxLineCnt = -1;
 // GLOBAL: gl_00175
 bool g_bShowPermissionIP = false;
 
+// GLOBAL: gl_00211
+CInfoScript g_PermissionIPList;
+
 // GLOBAL: gl_00176
 bool g_bCheckPermissionIP;
 
@@ -159,6 +163,9 @@ int g_nAdultCheck;
 
 // GLOBAL: gl_00178
 DWORD g_dwServerIP;
+
+// GLOBAL: gl_00140
+DWORD g_dwUserVerifyInterval;
 
 // GLOBAL: gl_00203
 int g_nMaxConnectWorldUser;

@@ -71,7 +71,8 @@ public:
   /* 005C */ bool unknown_005C;
   /* 0060 */ DWORD m_dwAID;
   /* 0064 */ int unknown_0064;
-  /* 0068 */ char unknown_0068[4];
+  /* 0068 */ bool unknown_0068;
+  /* 0069 */ char unknown_0069[3];
   /* 006C */ CCharInfoList m_CharInfoList;
   /* 0078 */ int unknown_0078;
   /* 007C */ unsigned char unknown_007C;
@@ -105,6 +106,8 @@ public:
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int in_RateType);
   bool SendCharInfo(int in_GID);
+  bool ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_pPacket);

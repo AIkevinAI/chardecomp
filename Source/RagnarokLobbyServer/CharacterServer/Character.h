@@ -72,7 +72,8 @@ void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, c
 void OutputServerIdentityLog(const char* in_pText);
 void SetCharPasswdAuthed(int in_AID, int in_GID);
 std::pair<bool, std::string> StartUp1();
+std::pair<bool, std::string> StartUp2();
 void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...);
-void TimeThread();
+void TimeThread(void* in_pParam);
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 void WriteServerIdentityLog();

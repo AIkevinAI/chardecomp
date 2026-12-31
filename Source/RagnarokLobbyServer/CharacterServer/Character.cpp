@@ -6,11 +6,13 @@
 #include "AsyncWork/CAsyncWorkMgr.h"
 #include "CAccessibleMapInfoList.h"
 #include "CEnterTraceLog.h"
+#include "CForbiddenWord.h"
 #include "CHsvrSchedulerIdentity.h"
 #include "CLoginRequestMgr.h"
 #include "CProcessMgr.h"
 #include "CStartMapMgr.h"
 #include "CUserVerify.h"
+#include "CZoneServerInfoList.h"
 #include "CharInfo.h"
 #include "CharSlotChange.h"
 #include "CharacterConfig.h"
@@ -41,6 +43,7 @@
 #include "Server/ZoneServer/CZoneServer.h"
 #include "UserList.h"
 
+#include <process.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,9 +53,11 @@
 #include <time.h>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 typedef UINT MMRESULT;
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
+extern "C" __declspec(dllimport) MMRESULT WINAPI timeBeginPeriod(UINT uPeriod);
 extern "C" __declspec(dllimport) MMRESULT WINAPI timeEndPeriod(UINT uPeriod);
 
 enum {
@@ -205,6 +210,30 @@ public:
 };
 
 C_ASSERT(sizeof(CInfoTextList) == 0x28A4);
+
+// GLOBAL: gl_00200
+CInfoTextList g_InfoTextList;
+
+// GLOBAL: gl_00201
+HANDLE g_hStopEvent = INVALID_HANDLE_VALUE;
+
+// GLOBAL: gl_00202
+int g_nLogAID;
+
+// GLOBAL: gl_00204
+bool g_b3thJob;
+
+// GLOBAL: gl_00205
+int g_nPremiumServiceType;
+
+// GLOBAL: gl_00207
+DWORD g_dwPublicIP;
+
+// GLOBAL: gl_00208
+DWORD g_dwPrivateIP;
+
+// GLOBAL: gl_00209
+DWORD g_dwGravityPublicIP = 0xCB92C077;
 
 // INLINED
 inline bool IsOutput(const NFileLog* in_pLog) {
@@ -694,9 +723,10 @@ std::pair<bool, std::string> StartUp1() {
   return std::make_pair(true, "good");
 }
 
+
 // OFFSET: 0x00406E6A
 // FUNCTION: fn_00206
-void TimeThread() {
+void TimeThread(void* in_pParam) {
   timeGetTime();
   timeGetTime();
   while (g_bTimeThreadRun) {
@@ -813,4 +843,45 @@ void lcSetWindowTitle() {
   }
   title += std::string(" (") + std::string("Feb  5 2020 08:55:01") + std::string(")");
   SetWindowTextA(g_hWnd, title.c_str());
+}
+
+// OFFSET: 0x00408DD2
+// FUNCTION: fn_00287
+int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+  MyRegisterClass(hInstance);
+
+  std::pair<bool, std::string> result(std::move(StartUp1()));
+  if (!result.first) {
+    MessageBoxA(NULL, result.second.c_str(), "StartUp1", MB_OK);
+    return FALSE;
+  }
+
+  if (!InitInstance(hInstance, nCmdShow)) {
+    return FALSE;
+  }
+
+  result = StartUp2();
+  if (!result.first) {
+    MessageBoxA(NULL, result.second.c_str(), "StartUp2", MB_OK);
+    CleanUp();
+    return FALSE;
+  }
+
+  lcSetWindowTitle();
+  if (!CProcessMgr::m_cpSelf->Start()) {
+    MessageBoxA(NULL, "CProcessMgr Start failed...", "error", MB_OK);
+    return FALSE;
+  }
+
+  MSG msg;
+  while (GetMessageA(&msg, NULL, 0, 0)) {
+    if (!TranslateAcceleratorA(msg.hwnd, NULL, &msg)) {
+      TranslateMessage(&msg);
+      DispatchMessageA(&msg);
+    }
+  }
+
+  CProcessMgr::m_cpSelf->Stop();
+  CleanUp();
+  return static_cast<int>(msg.wParam);
 }

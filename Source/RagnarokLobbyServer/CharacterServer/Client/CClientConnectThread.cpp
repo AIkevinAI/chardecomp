@@ -123,6 +123,11 @@ unsigned int CClientConnectThread::ThreadFunction() {
   return 0;
 }
 
+// FOLDED: fn_03474
+void CClientConnectThread::Stop() {
+  this->End();
+}
+
 // FOLDED: fn_02369
 void CClientConnectThread::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);

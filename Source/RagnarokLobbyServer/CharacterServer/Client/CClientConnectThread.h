@@ -31,4 +31,5 @@ public:
 
   void Connect(const unsigned int in_ClientID, const NIPAddr in_IPAddr, const int in_Port);
   bool Start();
+  void Stop();
 };

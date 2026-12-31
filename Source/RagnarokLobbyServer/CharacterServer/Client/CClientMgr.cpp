@@ -6,6 +6,15 @@
 // GLOBAL: gl_00092
 CClientMgr* CClientMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x00421112
+// FUNCTION: fn_00967
+void CClientMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
 // OFFSET: 0x0042112B
 // FUNCTION: fn_00968
 CClient* CClientMgr::GetClient(const unsigned int in_ClientID) {
@@ -39,4 +48,10 @@ bool CClientMgr::Start() {
     NMessageMgr::m_cpSelf->Post(this->GetMyID(), 0x690003, iter->second->GetMyID(), 0);
   }
   return true;
+}
+
+// OFFSET: 0x004216F5
+// FUNCTION: fn_00979
+void CClientMgr::Stop() {
+  CClientConnectThread::m_cpSelf->Stop();
 }

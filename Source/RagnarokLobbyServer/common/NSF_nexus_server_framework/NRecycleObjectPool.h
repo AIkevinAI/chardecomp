@@ -29,6 +29,8 @@ public:
 
 // OFFSET: 0x0041DC27
 // FUNCTION: fn_00800
+// OFFSET: 0x0042502C
+// FUNCTION: fn_01154
 template <typename T>
 NRecycleObjectPool<T>::NRecycleObjectPool(const unsigned int in_MinSize) : m_MinSize(in_MinSize) {
   m_bOK = false;
@@ -38,6 +40,8 @@ NRecycleObjectPool<T>::NRecycleObjectPool(const unsigned int in_MinSize) : m_Min
 
 // OFFSET: 0x0041DCF2
 // FUNCTION: fn_00803
+// OFFSET: 0x004250C0
+// FUNCTION: fn_01156
 template <typename T>
 NRecycleObjectPool<T>::~NRecycleObjectPool() {
   for (std::list<NRecycleObject*>::iterator iter = m_ObjectList.begin(); iter != m_ObjectList.end(); ++iter) {
@@ -50,6 +54,8 @@ NRecycleObjectPool<T>::~NRecycleObjectPool() {
 
 // OFFSET: 0x0041DE59
 // FUNCTION: fn_00810
+// OFFSET: 0x00425190
+// FUNCTION: fn_01160
 template <typename T>
 NRecycleObject* NRecycleObjectPool<T>::Alloc() {
   NSyncObject sync(m_CS);

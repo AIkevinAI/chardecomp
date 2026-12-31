@@ -28,5 +28,8 @@ public:
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
   CProcessMgr();
+  void Shutdown();
+  bool Start();
   std::tuple<bool, std::string, std::string, int> Startup();
+  void Stop();
 };

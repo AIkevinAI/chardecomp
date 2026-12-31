@@ -1,5 +1,8 @@
 #include "CServerMgr.h"
 
+// GLOBAL: gl_00113
+CServerMgr* CServerMgr::m_cpSelf = NULL;
+
 // OFFSET: 0x00421DFE
 // FUNCTION: fn_01001
 void CServerMgr::Process() {

@@ -60,6 +60,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CPreventNameList.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CProcessMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CStringCrypt.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CUserVerify.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharSlotChange.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Character.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharacterConfig.cpp": 1,

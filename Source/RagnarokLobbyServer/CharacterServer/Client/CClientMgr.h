@@ -18,4 +18,8 @@ public:
   /* 000C */ bool m_bOK;
   /* 0010 */ NMessageQueue m_MessageQueue;
   /* 0048 */ CLIENTCONTAINER m_ClientContainer;
+
+  void Process();
+  bool Start();
+  void Stop();
 };

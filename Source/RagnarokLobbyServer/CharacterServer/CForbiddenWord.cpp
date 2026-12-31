@@ -12,6 +12,24 @@
 // GLOBAL: gl_00101
 CForbiddenWord* CForbiddenWord::m_cpSelf = NULL;
 
+// OFFSET: 0x0040D52E
+// FUNCTION: fn_00402
+CForbiddenWord::CForbiddenWord() {
+  m_bUseCharacterTable = true;
+  memset(m_cCharacterTable, 1, sizeof(m_cCharacterTable));
+}
+
+// OFFSET: 0x0040D635
+// FUNCTION: fn_00406
+CForbiddenWord::~CForbiddenWord() {
+  for (std::vector<char*>::iterator it = m_vecForbiddenWord.begin(); it != m_vecForbiddenWord.end(); ++it) {
+    if (*it != NULL) {
+      delete[] *it;
+    }
+  }
+  m_vecForbiddenWord.clear();
+}
+
 // OFFSET: 0x0040D830
 // FUNCTION: fn_00417
 static bool ReadFileWithoutComments(const char* pFileName, std::ostream& output, char separator) {

@@ -41,3 +41,8 @@ public:
   unsigned int Put(const std::vector<unsigned char>& in_data);
   unsigned int Put(std::string in_str);
 };
+
+// INLINED
+inline NDataTransferMgr* InstanceNDataTransferMgr() {
+  return NDataTransferMgr::m_cpSelf;
+}

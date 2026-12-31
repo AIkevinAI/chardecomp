@@ -26,3 +26,8 @@ public:
   bool Post(const unsigned int in_ToInter, const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   void Remove(const unsigned int in_hID, NInter* in_cpInter);
 };
+
+// INLINED
+inline NMessageMgr* InstanceNMessageMgr() {
+  return NMessageMgr::m_cpSelf;
+}

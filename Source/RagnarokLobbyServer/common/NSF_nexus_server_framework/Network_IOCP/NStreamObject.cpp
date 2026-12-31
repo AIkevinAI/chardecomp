@@ -83,10 +83,10 @@ void NStreamObject::CloseImpl(const char* in_pFileName, const int in_Line) {
     closesocket(m_Socket);
     m_Socket = INVALID_SOCKET;
 
-    NMessageMgr::m_cpSelf->Post(
+    InstanceNMessageMgr()->Post(
       m_pPacketHandler->GetOwnerID(),
       0x20000,
-      NDataTransferMgr::m_cpSelf->Put(in_pFileName),
+      InstanceNDataTransferMgr()->Put(in_pFileName),
       in_Line
     );
   }
@@ -104,15 +104,15 @@ void NStreamObject::Init(NPacketHandler* in_pPacketHandler, NStreamOperationPack
   m_pPacketHandler = in_pPacketHandler;
   m_pPacketHandler->SetRecvQueue(&m_RecvQueue);
 
-  m_RecvOperation.m_WSABuf.buf = m_RecvOperation.m_Buffer;
   m_RecvOperation.m_pPacketLength = in_pPacketLength;
   m_RecvOperation.m_DataLength = 0;
   m_RecvOperation.m_WSABuf.len = sizeof(m_RecvOperation.m_Buffer);
+  m_RecvOperation.m_WSABuf.buf = m_RecvOperation.m_Buffer;
 
-  m_SendOperation.m_WSABuf.buf = m_SendOperation.m_Buffer;
   m_SendOperation.m_pPacketLength = in_pPacketLength;
   m_SendOperation.m_DataLength = 0;
   m_SendOperation.m_WSABuf.len = 0;
+  m_SendOperation.m_WSABuf.buf = m_SendOperation.m_Buffer;
 
   m_RecvRefCnt = 0;
   m_SendRefCnt = 0;
@@ -254,22 +254,22 @@ bool NStreamObject::Open(const SOCKET in_hSocket) {
 bool NStreamObject::Send(const char* in_pBuf, const unsigned int in_Size) {
   NSyncObject sync(m_CS);
 
-  if (in_Size > 0) {
-    if (!m_SendQueue.Put(in_pBuf, in_Size)) {
-      m_LastError = 2;
-      this->CloseImpl("NSF(nexus server framework)\\Network(IOCP)\\NStreamObject.cpp", 167);
-      return false;
-    }
-
-    if (!this->SendPost()) {
-      this->CloseImpl("NSF(nexus server framework)\\Network(IOCP)\\NStreamObject.cpp", 173);
-      return false;
-    }
-
-    return true;
+  if (in_Size <= 0) {
+    return false;
   }
 
-  return false;
+  if (!m_SendQueue.Put(in_pBuf, in_Size)) {
+    m_LastError = 2;
+    this->CloseImpl("NSF(nexus server framework)\\Network(IOCP)\\NStreamObject.cpp", 167);
+    return false;
+  }
+
+  if (!this->SendPost()) {
+    this->CloseImpl("NSF(nexus server framework)\\Network(IOCP)\\NStreamObject.cpp", 173);
+    return false;
+  }
+
+  return true;
 }
 
 // OFFSET: 0x0044650A

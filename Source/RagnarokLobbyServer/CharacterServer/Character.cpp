@@ -1,3 +1,4 @@
+#define _USE_32BIT_TIME_T
 #include "Character.h"
 
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
@@ -7,6 +8,9 @@
 #include <string.h>
 
 #include <string>
+#include <time.h>
+
+extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
 // GLOBAL: gl_00059
 char szTitle[] = "CHARACTER SERVER - (Feb  5 202008:55:01)";
@@ -156,4 +160,29 @@ void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...) {
   _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, fmt, va);
   va_end(va);
   TextOutA(hdc, x, y, buffer, strlen(buffer));
+}
+
+// GLOBAL: gl_00075
+bool g_bTimeThreadRun;
+
+// GLOBAL: gl_00076
+char g_szCurrentTime[1024];
+
+// OFFSET: 0x00406E6A
+// FUNCTION: fn_00206
+void TimeThread() {
+  timeGetTime();
+  timeGetTime();
+  while (g_bTimeThreadRun) {
+    DWORD dwStart = timeGetTime();
+    __time32_t t;
+    _time32(&t);
+    strftime(g_szCurrentTime, sizeof(g_szCurrentTime), "%Y-%m-%d %H:%M:%S", _localtime32(&t));
+    timeGetTime();
+    timeGetTime();
+    DWORD dwElapsed = dwStart - timeGetTime();
+    if (dwElapsed < 10) {
+      Sleep(10 - dwElapsed);
+    }
+  }
 }

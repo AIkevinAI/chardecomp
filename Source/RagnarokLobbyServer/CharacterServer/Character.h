@@ -21,6 +21,8 @@ extern char szWindowClass[];
 extern HWND g_hWnd;
 extern HINSTANCE g_hInst;
 extern std::map<int, std::map<int, int> > g_CharPasswdMap;
+extern bool g_bTimeThreadRun;
+extern char g_szCurrentTime[1024];
 
 void ClearCharPasswdMap(int in_AID);
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow);
@@ -29,3 +31,4 @@ void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, c
 void OutputServerIdentityLog(const char* in_pText);
 void SetCharPasswdAuthed(int in_AID, int in_GID);
 void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...);
+void TimeThread();

@@ -1,12 +1,50 @@
 #include "CZoneServerAcceptThread.h"
 
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+
+// OFFSET: 0x004244FB
+// FUNCTION: fn_01115
+CZoneServerAcceptThread::CZoneServerAcceptThread(const unsigned int in_ServerID, const NIPAddr in_IPAddr, const int in_Port)
+    : NThread("ZoneServerAcceptThread"), m_ServerID(in_ServerID), m_MessageQueue(), m_IPAddr(in_IPAddr), m_Port(in_Port), m_Socket(INVALID_SOCKET) {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+  if (this->Create()) {
+    m_bOK = true;
+  }
+}
 
 // OFFSET: 0x004245CC
 // FUNCTION: fn_01116
 CZoneServerAcceptThread::~CZoneServerAcceptThread() {
   this->Stop();
   NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
+
+// OFFSET: 0x0042467C
+// FUNCTION: fn_01120
+bool CZoneServerAcceptThread::Create() {
+  m_Socket = WSASocketA(AF_INET, SOCK_STREAM, 0, NULL, 0, WSA_FLAG_OVERLAPPED);
+  if (m_Socket == INVALID_SOCKET) {
+    return false;
+  }
+
+  sockaddr_in address = {0};
+  address.sin_family = AF_INET;
+  address.sin_addr.s_addr = m_IPAddr.m_IPAddr;
+  address.sin_port = htons(m_Port);
+  if (bind(m_Socket, (sockaddr*)&address, sizeof(address)) == SOCKET_ERROR) {
+    return false;
+  }
+
+  if (listen(m_Socket, 100) == SOCKET_ERROR) {
+    return false;
+  }
+
+  NOutputTextMgr::m_cpSelf->InsertFmt("[ZSVR] listen %s:%d", NIPAddrc(m_IPAddr), m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Server\\ZoneServer\\CZoneServerAcceptThread.cpp", 50, "[ZSVR] listen %s:%d", NIPAddrc(m_IPAddr), m_Port);
+  return true;
 }
 
 // OFFSET: 0x00424783

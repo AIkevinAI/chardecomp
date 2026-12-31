@@ -1,6 +1,9 @@
 #include "UserProcess.h"
 
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
+#include "Character.h"
+
+#include <string.h>
 
 #include <algorithm>
 
@@ -63,4 +66,14 @@ DWORD GetGIDByCharNum(CCharInfoList& in_CharInfoList, int in_CharNum) {
     }
   }
   return 0;
+}
+
+// OFFSET: 0x004190E2
+// FUNCTION: fn_00691
+bool CUserProcess::UpdateMapnameByRestart(int in_CharNum) {
+  if (in_CharNum >= 0 && in_CharNum < g_nMaxUserSlot) {
+    memcpy(m_CharInfoList[in_CharNum].mapname, m_CharInfoList[in_CharNum].restartMapname, 16);
+    return true;
+  }
+  return false;
 }

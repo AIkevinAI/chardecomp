@@ -8,6 +8,9 @@ CMapInfoList* CMapInfoList::m_cpSelf = NULL;
 // GLOBAL: gl_00112
 CMapInfoList g_MapInfoList;
 
+// OFFSET: 0x00427484
+// FUNCTION: fn_01288
+CMapInfoList::CMapInfoList() {}
 
 // OFFSET: 0x004274CF
 // FUNCTION: fn_01289

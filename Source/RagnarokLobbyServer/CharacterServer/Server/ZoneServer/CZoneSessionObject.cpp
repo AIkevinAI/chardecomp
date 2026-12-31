@@ -142,6 +142,20 @@ void CZoneSessionObject::ProcessClose() {
     break;
   }
 }
+// OFFSET: 0x00424CDB
+// FUNCTION: fn_01145
+void CZoneSessionObject::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) == WAIT_OBJECT_0) {
+    std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> ret = m_MessageQueue.Get();
+    if (std::get<0>(ret) == true) {
+      if (std::get<1>(ret) == 0x20000) {
+        if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+          this->AddDisconnectReqCnt(NDataTransferMgr::m_cpSelf->GetStr(std::get<2>(ret)).c_str(), std::get<3>(ret));
+        }
+      }
+    }
+  }
+}
 
 // OFFSET: 0x00424F74
 // FUNCTION: fn_01149

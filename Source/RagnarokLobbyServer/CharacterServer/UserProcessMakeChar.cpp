@@ -249,7 +249,8 @@ bool CUserProcess::MakeChar(
     return false;
   }
 
-  switch (in_Sex) {
+  int sex = in_Sex;
+  switch (sex) {
   case 0:
   case 1:
     break;

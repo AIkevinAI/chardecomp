@@ -62,6 +62,14 @@ void CZoneServerAcceptThread::Receive(const unsigned int in_Msg, const unsigned 
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
 
+// FOLDED: fn_00936
+bool CZoneServerAcceptThread::Start() {
+  if (!this->Begin()) {
+    return false;
+  }
+  return true;
+}
+
 // FOLDED: fn_01036
 void CZoneServerAcceptThread::Stop() {
   if (m_Socket != INVALID_SOCKET) {

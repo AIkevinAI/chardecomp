@@ -30,5 +30,6 @@ public:
 
   CZoneServerAcceptThread(const unsigned int in_ServerID, const NIPAddr in_IPAddr, const int in_Port);
   bool Create();
+  bool Start();
   void Stop();
 };

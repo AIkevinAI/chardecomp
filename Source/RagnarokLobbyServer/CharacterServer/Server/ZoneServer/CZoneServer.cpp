@@ -196,7 +196,7 @@ void CZoneServer::Accept(const SOCKET in_Socket, const unsigned long in_IP) {
 // OFFSET: 0x004243FC
 // FUNCTION: fn_01111
 bool CZoneServer::Start() {
-  if (!m_pAcceptThread->Begin()) {
+  if (!m_pAcceptThread->Start()) {
     return false;
   }
   return true;

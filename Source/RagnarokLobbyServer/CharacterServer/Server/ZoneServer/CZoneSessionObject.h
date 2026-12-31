@@ -122,6 +122,8 @@ public:
   CZoneSessionObject();
   const NIPAddr GetIPAddr() const;
   void Init(NStreamObject* in_pStreamObject, const unsigned long in_IP);
+  bool Process();
+  void ProcessClose();
   void ProcessMessage();
   bool Send(const char* in_pBuf, const unsigned int in_Size);
 };

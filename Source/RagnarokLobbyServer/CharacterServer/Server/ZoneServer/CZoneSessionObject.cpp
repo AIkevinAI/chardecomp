@@ -1,8 +1,19 @@
 #include "CZoneSessionObject.h"
 
+#include "CZoneServer.h"
+#include "RagnarokLobbyServer/CharacterServer/CZoneServerInfoList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
+
+#pragma pack(push, 1)
+struct PACKET_2A24 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int ServerID;
+  /* 0006 */ bool bConnected;
+  /* 0007 */ bool bFull;
+};
+#pragma pack(pop)
 
 // OFFSET: 0x00424A7C
 // FUNCTION: fn_01130
@@ -75,6 +86,61 @@ bool NScheduler<CZoneSessionObject>::Process(CZoneSessionObject* in_pOwner) {
     this->Insert(task);
   }
   return true;
+}
+
+// OFFSET: 0x00424DF6
+// FUNCTION: fn_01147
+bool CZoneSessionObject::Process() {
+  this->ProcessMessage();
+  m_Scheduler.Process(this);
+
+  if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+    if (this->GetDisconnectReqCnt() == 0) {
+      static_cast<NPacketHandler&>(m_PacketHandler).Slot04();
+    } else {
+      m_ProcessStep.Set(lcProcessStep::STEP_DISCONNECT_1);
+    }
+  } else if (m_ProcessStep.m_Step != lcProcessStep::STEP_NONE) {
+    this->ProcessClose();
+  }
+
+  return m_ProcessStep.m_Step != lcProcessStep::STEP_NONE;
+}
+
+// OFFSET: 0x00424E4E
+// FUNCTION: fn_01148
+void CZoneSessionObject::ProcessClose() {
+  switch (m_ProcessStep.m_Step) {
+  case lcProcessStep::STEP_DISCONNECT_1: {
+    m_pStreamObject->Close("Server\\ZoneServer\\CZoneSessionObject.cpp", 199);
+    m_ProcessStep.Set(lcProcessStep::STEP_DISCONNECT_2);
+
+    int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_IPAddr.m_IPAddr, m_PacketHandler.m_Process.m_nPort);
+    CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 0);
+
+    PACKET_2A24 packet;
+    packet.PacketType = 0x2A24;
+    packet.ServerID = nServerID;
+    packet.bConnected = false;
+    packet.bFull = false;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  }
+  case lcProcessStep::STEP_DISCONNECT_2:
+    if (m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt <= 0) {
+      m_ProcessStep.Set(lcProcessStep::STEP_DISCONNECT_3);
+    } else if (m_ProcessStep.m_Time + 10000 < timeGetTime()) {
+      NNetworkLog::m_cpSelf->WriteFmt("Server\\ZoneServer\\CZoneSessionObject.cpp", 234, "IOCP\xbf\xa1 \xc0\xa7\xc0\xd3\xb5\xc8 \xc0\xdb\xbe\xf7\xc0\xcc \xb8\xb6\xb9\xab\xb8\xae \xb5\xc7\xc1\xf6 \xbe\xca\xbe\xd2\xb4\xd9(%d)",
+                                      m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt);
+      m_ProcessStep.Set(lcProcessStep::STEP_DISCONNECT_3);
+    }
+    break;
+  case lcProcessStep::STEP_DISCONNECT_3:
+    if (timeGetTime() - m_ProcessStep.m_Time >= 10000) {
+      m_ProcessStep.Set(lcProcessStep::STEP_NONE);
+    }
+    break;
+  }
 }
 
 // OFFSET: 0x00424F74

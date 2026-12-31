@@ -25,6 +25,7 @@ public:
   virtual ~CZoneServer();
   virtual bool Start();
   virtual void Stop();
+  virtual void Process();
 
   CZoneServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize);
   void SendAll(const char* in_pBuf, const unsigned int in_Size);

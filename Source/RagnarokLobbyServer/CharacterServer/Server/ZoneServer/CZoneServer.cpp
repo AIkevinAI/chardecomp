@@ -5,6 +5,8 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
+#include <vector>
+
 namespace {
   class NServerStreamOperationPacketLength : public NStreamOperationPacketLength {
   public:
@@ -139,6 +141,31 @@ void CZoneServer::Accept(const SOCKET in_Socket, const unsigned long in_IP) {
   NOutputTextMgr::m_cpSelf->InsertFmt("[%s] accept session object %s", m_Name.c_str(), NIPAddrc(NIPAddr(in_IP)));
 }
 
+
+// OFFSET: 0x0042431B
+// FUNCTION: fn_01110
+void CZoneServer::Process() {
+  this->ProcessMessage();
+  m_SessionCount = m_SessionContainer.size();
+
+  std::vector<CZoneSessionObject*> closedSessions;
+  for (SESSIONCONTAINER::iterator iter = m_SessionContainer.begin(); iter != m_SessionContainer.end(); ++iter) {
+    CZoneSessionObject* session = iter->second;
+    if (!session->Process()) {
+      closedSessions.push_back(session);
+    }
+  }
+
+  for (std::vector<CZoneSessionObject*>::iterator closed = closedSessions.begin(); closed != closedSessions.end(); ++closed) {
+    CZoneSessionObject* session = *closed;
+    SESSIONCONTAINER::const_iterator iter = m_SessionContainer.find(session->GetMyID());
+    if (iter != m_SessionContainer.end()) {
+      m_SessionContainer.erase(iter);
+      NStreamObjectMgr::m_cpSelf->Free(session->m_pStreamObject);
+      m_pSessionObjectMgr->Free(session);
+    }
+  }
+}
 
 // FOLDED: fn_01021
 void CZoneServer::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {

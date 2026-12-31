@@ -5,8 +5,10 @@
 #include "CUserSessionObjectMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 #include <new>
+#include <vector>
 
 // GLOBAL: gl_00164
 CUserServer* CUserServer::m_cpSelf = NULL;
@@ -118,10 +120,93 @@ void CUserServer::DestroyInstance() {
   }
 }
 
+// OFFSET: 0x0042242D
+// FUNCTION: fn_01018
+void CUserServer::ProcessMessage() {
+  for (int count = 1; count <= 10; ++count) {
+    if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) != WAIT_OBJECT_0) {
+      break;
+    }
+
+    std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+    if (std::get<0>(message) == true && std::get<1>(message) == CUserServerAcceptThread::MSG_ACCEPT) {
+      this->Accept(std::get<2>(message), std::get<3>(message));
+    }
+  }
+}
+
+// OFFSET: 0x0042247B
+// FUNCTION: fn_01019
+void CUserServer::Accept(const SOCKET in_Socket, const unsigned long in_IP) {
+  NStreamObject* stream = NStreamObjectMgr::m_cpSelf->Alloc(0x5000, 0x19000);
+  if (stream == NULL) {
+    closesocket(in_Socket);
+    return;
+  }
+  CUserSessionObject* session = m_pSessionObjectMgr->Alloc();
+  if (session == NULL) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(stream);
+    return;
+  }
+
+  stream->Init(&session->m_PacketHandler, &g_UserServerPacketLength);
+  session->Open(stream, in_IP);
+  std::pair<SESSIONCONTAINER::iterator, bool> result = m_SessionContainer.insert(SESSIONCONTAINER::value_type(session->GetMyID(), session));
+  if (!result.second) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(stream);
+    m_pSessionObjectMgr->Free(session);
+    return;
+  }
+  if (!stream->Open(in_Socket)) {
+    m_SessionContainer.erase(result.first);
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(stream);
+    m_pSessionObjectMgr->Free(session);
+    return;
+  }
+
+  session->SetDisconnectTime(timeGetTime() + 10000, 1);
+}
+
+// OFFSET: 0x0042257D
+// FUNCTION: fn_01020
+void CUserServer::Process() {
+  this->ProcessMessage();
+  m_UserCount = m_SessionContainer.size();
+
+  std::vector<CUserSessionObject*> closedSessions;
+  for (SESSIONCONTAINER::iterator iter = m_SessionContainer.begin(); iter != m_SessionContainer.end(); ++iter) {
+    CUserSessionObject* session = iter->second;
+    if (!session->Process()) {
+      closedSessions.push_back(session);
+    }
+  }
+
+  for (std::vector<CUserSessionObject*>::iterator closed = closedSessions.begin(); closed != closedSessions.end(); ++closed) {
+    CUserSessionObject* session = *closed;
+    SESSIONCONTAINER::const_iterator iter = m_SessionContainer.find(session->GetMyID());
+    if (iter != m_SessionContainer.end()) {
+      m_SessionContainer.erase(iter);
+      NStreamObjectMgr::m_cpSelf->Free(session->m_pStreamObject);
+      m_pSessionObjectMgr->Free(session);
+    }
+  }
+}
+
 // OFFSET: 0x0042265E
 // FUNCTION: fn_01021
 void CUserServer::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// FOLDED: fn_01111
+bool CUserServer::Start() {
+  if (!m_pAcceptThread->Start()) {
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x0042266A

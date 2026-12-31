@@ -29,5 +29,6 @@ public:
 
   CUserServerAcceptThread(const unsigned int in_ParentObj, const NIPAddr in_IPAddr, const int in_Port);
   bool Create();
+  bool Start();
   void End();
 };

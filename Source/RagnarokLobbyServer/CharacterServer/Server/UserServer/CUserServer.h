@@ -29,11 +29,15 @@ public:
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CUserServer();
+  virtual bool Start();
   virtual void Stop();
+  virtual void Process();
 
   CUserServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize);
   bool Create(const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize);
   void Destroy();
+  void ProcessMessage();
+  void Accept(const SOCKET in_Socket, const unsigned long in_IP);
 };
 
 static_assert(sizeof(CUserServer) == 0x74, "");

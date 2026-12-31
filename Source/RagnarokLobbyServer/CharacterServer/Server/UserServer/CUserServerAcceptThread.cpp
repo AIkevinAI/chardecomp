@@ -73,6 +73,14 @@ void CUserServerAcceptThread::End() {
   NThread::End();
 }
 
+// FOLDED: fn_00936
+bool CUserServerAcceptThread::Start() {
+  if (!this->Begin()) {
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x00422AE2
 // FUNCTION: fn_01037
 unsigned int CUserServerAcceptThread::ThreadFunction() {

@@ -104,6 +104,24 @@ struct PACKET_2A34 {
   /* 0007 */ int UserCount;
 };
 
+struct PACKET_2A84 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD unknown_0006;
+  /* 000A */ DWORD unknown_000A;
+};
+
+struct PACKET_2A9C {
+  /* 0000 */ short PacketType;
+  /* 0002 */ bool bResult;
+  /* 0003 */ char unknown_0003[24];
+  /* 001B */ DWORD AID;
+  /* 001F */ DWORD unknown_001F;
+  /* 0023 */ DWORD unknown_0023;
+  /* 0027 */ DWORD unknown_0027;
+  /* 002B */ bool unknown_002B;
+};
+
 struct PACKET_2ABB {
   /* 0000 */ short PacketType;
   /* 0002 */ short PacketLength;
@@ -127,6 +145,7 @@ struct PACKET_2A3E {
 };
 #pragma pack(pop)
 
+C_ASSERT(sizeof(PACKET_2A9C) == 0x2C);
 C_ASSERT(sizeof(PACKET_2ABB) == 0x19);
 
 // OFFSET: 0x00419385
@@ -392,5 +411,37 @@ std::vector<char> MakePacket2ABB(const SUSER_DATA& in_UserData, bool in_b0008) {
 // OFFSET: 0x00419F38
 // FUNCTION: fn_00723
 bool CZoneSvrProcess::OnPacket2908(DWORD dwSessionID, char* pPacket) {
+  return true;
+}
+
+// OFFSET: 0x00419F3D
+// FUNCTION: fn_00724
+bool CZoneSvrProcess::OnReqUserData(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A84* p = reinterpret_cast<PACKET_2A84*>(pPacket);
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+  SUSER_DATA userData = {0};
+  if (CUserList::m_cpSelf->Get(p->AID, &userData) == true && p->unknown_000A == userData.unknown_007C && userData.unknown_0008 == p->unknown_0006 &&
+      userData.ServerID == nServerID) {
+    std::vector<char> buffer = MakePacket2ABB(userData, !userData.unknown_00E9);
+    Send(&buffer[0], buffer.size(), dwSessionID, false);
+
+    PACKET_2A9C packet = {0};
+    packet.PacketType = 0x2A9C;
+    packet.AID = userData.AID;
+    memcpy_s(packet.unknown_0003, sizeof(packet.unknown_0003), userData.unknown_002E, sizeof(packet.unknown_0003) - 1);
+    packet.unknown_0027 = userData.unknown_000C;
+    packet.bResult = true;
+    packet.unknown_0023 = 0;
+    packet.unknown_001F = p->unknown_0006;
+    packet.unknown_002B = !userData.unknown_00E9;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
+    return true;
+  }
+
+  PACKET_2A9C packet = {0};
+  packet.PacketType = 0x2A9C;
+  packet.AID = p->AID;
+  packet.bResult = false;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
   return true;
 }

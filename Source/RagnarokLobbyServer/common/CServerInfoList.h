@@ -45,3 +45,8 @@ public:
   BOOL GetServerInfo(SSERVERINFO* out_pServerInfo, int in_SID);
   std::tuple<bool, std::string, std::string, int> Init();
 };
+
+// INLINED
+inline CServerInfoList* InstanceCServerInfoList() {
+  return CServerInfoList::m_cpSelf;
+}

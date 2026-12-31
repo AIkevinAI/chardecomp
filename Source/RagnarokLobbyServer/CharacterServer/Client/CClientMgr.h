@@ -15,13 +15,24 @@ public:
 
   static CClientMgr* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
+
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
   /* 000C */ bool m_bOK;
   /* 0010 */ NMessageQueue m_MessageQueue;
   /* 0048 */ CLIENTCONTAINER m_ClientContainer;
   /* 0068 */ NScheduler<CClientMgr> m_Scheduler;
 
+  CClientMgr();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
+  bool Create();
   CClient* GetClient(const unsigned int in_ClientID);
   bool Insert(CClient* in_pClient);
   void ProcessMessage();

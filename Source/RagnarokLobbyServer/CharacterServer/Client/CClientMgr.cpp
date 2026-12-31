@@ -2,7 +2,10 @@
 
 #include "CClientConnectThread.h"
 #include "RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.h"
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
+#include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 
@@ -36,6 +39,55 @@ bool lCRequestConnectTask::operator()(CClientMgr* in_cpOwner) {
   }
   return true;
 }
+}
+
+// OFFSET: 0x00420C7F
+// FUNCTION: fn_00950
+CClientMgr::CClientMgr() {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+  if (this->Create()) {
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x00420FA5
+// FUNCTION: fn_00964
+bool CClientMgr::Create() {
+  if (!CClientConnectThread::CreateInstance()) {
+    return false;
+  }
+
+  SSERVERINFO serverInfo = {0};
+  InstanceCServerInfoList()->GetServerInfo(&serverInfo, InstanceCServerInfoList()->GetSID(g_dwServerIP, 2));
+  InstanceCServerInfoList()->GetServerInfo(&serverInfo, serverInfo.DestinationOneSID);
+
+  if (!CAccountClient::CreateInstance(NIPAddr(serverInfo.PrivateIPStr), serverInfo.PrivatePort)) {
+    return false;
+  }
+  if (!this->Insert(CAccountClient::m_cpSelf)) {
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00421088
+// FUNCTION: fn_00965
+bool CClientMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CClientMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x00421112
@@ -165,6 +217,11 @@ void CClientMgr::Process() {
   for (CLIENTCONTAINER::iterator iter = m_ClientContainer.begin(); iter != m_ClientContainer.end(); ++iter) {
     iter->second->Process();
   }
+}
+
+// FOLDED: fn_02369
+void CClientMgr::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
 
 // OFFSET: 0x004216B0

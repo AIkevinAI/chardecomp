@@ -34,6 +34,7 @@
 #include "RagnarokLobbyServer/common/NToggleButton.h"
 #include "RagnarokLobbyServer/common/Network.h"
 #include "RagnarokLobbyServer/common/ServerIdentity.h"
+#include "RagnarokLobbyServer/common/ThreadSafeBuffer.h"
 #include "SecondPasswdMgr.h"
 #include "Server/CServerMgr.h"
 #include "Server/UserServer/CUserServer.h"
@@ -47,6 +48,8 @@
 
 #include <string>
 #include <time.h>
+#include <tuple>
+#include <utility>
 
 typedef UINT MMRESULT;
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
@@ -620,6 +623,76 @@ bool g_bTimeThreadRun;
 
 // GLOBAL: gl_00076
 char g_szCurrentTime[1024];
+
+// OFFSET: 0x00405759
+// FUNCTION: fn_00204
+std::pair<bool, std::string> StartUp1() {
+  if (!CMyMiniDumpUnhandledExceptionHandler::CreateInstance(NULL)) {
+    return std::make_pair(false, "CMyMiniDumpUnhandledExceptionHandler::CreateInstance()");
+  }
+  if (!CCriticalErrorLog::CreateInstance()) {
+    return std::make_pair(false, "CCriticalErrorLog::CreateInstance()");
+  }
+  if (!CEnterTraceLog::CreateInstance()) {
+    return std::make_pair(false, "CEnterTraceLog::CreateInstance()");
+  }
+  if (!CIdentifyEnterTraceLog::CreateInstance()) {
+    return std::make_pair(false, "CIdentifyEnterTraceLog::CreateInstance()");
+  }
+  if (!NOutputTextMgr::CreateInstance()) {
+    return std::make_pair(false, "NOutputTextMgr::CreateInstnace()");
+  }
+  if (!NDataTransferMgr::CreateInstance()) {
+    return std::make_pair(false, "NDataTransferMgr::CreateInstance()");
+  }
+  if (!NMessageMgr::CreateInstance()) {
+    return std::make_pair(false, "NMessageMgr::CreateInstance()");
+  }
+  if (!CCharacterConfig::CreateInstance()) {
+    return std::make_pair(false, "CCharacterConfig::CreateInstance()");
+  }
+  if (!NODBCSessionMgr::CreateInstance(OutputODBCLog)) {
+    return std::make_pair(false, "NODBCSessionMgr::CreateInstance()");
+  }
+  if (!InstanceNODBCSessionMgr()->Start()) {
+    return std::make_pair(false, "InstanceNODBCSessionMgr()->Start()");
+  }
+
+  const std::string globalConnectionStr = std::string("FILEDSN=.\\") + std::string("global.dsn") + std::string(";PWD=") + InstanceCCharacterConfig()->GetGlobalDBPW() + std::string(";");
+  const std::tuple<bool, std::string, std::string, int> globalResult = InstanceNODBCSessionMgr()->InsertSession(g_szGlobalDBName, globalConnectionStr, 10);
+  if (!std::get<0>(globalResult)) {
+    return std::make_pair(false, FormatResult(globalResult));
+  }
+
+  const std::string ipInfoConnectionStr = std::string("FILEDSN=.\\") + std::string("ipinfo.dsn") + std::string(";PWD=") + InstanceCCharacterConfig()->GetIPInfoDBPW() + std::string(";");
+  const std::tuple<bool, std::string, std::string, int> ipInfoResult = InstanceNODBCSessionMgr()->InsertSession(g_szIPInfoDBName, ipInfoConnectionStr, 10);
+  if (!std::get<0>(ipInfoResult)) {
+    return std::make_pair(false, FormatResult(ipInfoResult));
+  }
+
+  const std::string characterLogConnectionStr = std::string("FILEDSN=.\\") + std::string("characterlog.dsn") + std::string(";PWD=") + InstanceCCharacterConfig()->GetCharacterLogDBPW() + std::string(";");
+  const std::tuple<bool, std::string, std::string, int> characterLogResult = InstanceNODBCSessionMgr()->InsertSession(g_szCharacterLogDBName, characterLogConnectionStr, 10);
+  if (!std::get<0>(characterLogResult)) {
+    return std::make_pair(false, FormatResult(characterLogResult));
+  }
+
+  const std::string characterConnectionStr = std::string("FILEDSN=.\\") + std::string("character.dsn") + std::string(";PWD=") + InstanceCCharacterConfig()->GetCharacterDBPW() + std::string(";");
+  const std::tuple<bool, std::string, std::string, int> characterResult = InstanceNODBCSessionMgr()->InsertSession(g_szCharacterDBName, characterConnectionStr, 10);
+  if (!std::get<0>(characterResult)) {
+    return std::make_pair(false, FormatResult(characterResult));
+  }
+
+  if (!CUserList::CreateInstance()) {
+    return std::make_pair(false, "CUserList::CreateInstance()");
+  }
+  if (!CLoginRequestMgr::CreateInstance()) {
+    return std::make_pair(false, "CUserAuthenticate::CreateInstance()");
+  }
+  if (!CUserVerify::CreateInstance()) {
+    return std::make_pair(false, "CUserVerify::CreateInstance()");
+  }
+  return std::make_pair(true, "good");
+}
 
 // OFFSET: 0x00406E6A
 // FUNCTION: fn_00206

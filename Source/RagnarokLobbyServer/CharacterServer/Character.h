@@ -6,6 +6,8 @@
 
 #include <list>
 #include <map>
+#include <string>
+#include <utility>
 
 class NIPAddr;
 struct CHARACTER_INFO;
@@ -69,6 +71,7 @@ void OnPaint(HWND hWnd);
 void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pFmt, ...);
 void OutputServerIdentityLog(const char* in_pText);
 void SetCharPasswdAuthed(int in_AID, int in_GID);
+std::pair<bool, std::string> StartUp1();
 void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...);
 void TimeThread();
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);

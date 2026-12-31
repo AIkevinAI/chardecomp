@@ -142,6 +142,7 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionThread.cpp": 0,
   "Source/RagnarokLobbyServer/common/NStringCrypt.cpp": 0,
   "Source/RagnarokLobbyServer/common/NToggleButton.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NUtil.cpp": 0,
   "Source/RagnarokLobbyServer/common/Network.cpp": 0,
   "Source/RagnarokLobbyServer/common/ServerIdentity.cpp": 0,
   "Source/RagnarokLobbyServer/common/SyncObject.cpp": 0,

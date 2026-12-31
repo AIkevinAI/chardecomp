@@ -14,4 +14,8 @@ public:
 
   CDatabase();
   ~CDatabase();
+
+  bool Connect(const char* in_FileDsn, const char* in_Passwd);
 };
+
+void GetErrorString(SQLHENV hEnv, SQLHDBC hDbc, SQLHSTMT hStmt, char* pszError);

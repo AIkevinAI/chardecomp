@@ -1,13 +1,10 @@
-class CClient {
-public:
-  /* 0000 */ char unknown_0000[0x30];
-  /* 0030 */ int field_0030;
+#include "CAccountClient.h"
 
-  int GetField30();
-};
+// GLOBAL: gl_00039
+CAccountClient* CAccountClient::m_cpSelf = NULL;
 
 // OFFSET: 0x0041F54A
 // FUNCTION: fn_00886
 int CClient::GetField30() {
-  return this->field_0030;
+  return this->m_DisconnectReqCnt;
 }

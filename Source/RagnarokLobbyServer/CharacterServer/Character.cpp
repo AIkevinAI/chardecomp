@@ -1,10 +1,20 @@
 #define _USE_32BIT_TIME_T
+#include <winsock2.h>
+
 #include "Character.h"
 
+#include "CEnterTraceLog.h"
 #include "CharInfo.h"
 #include "CharacterConfig.h"
+#include "CIdentifyEnterTraceLog.h"
+#include "Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+#include "RagnarokLobbyServer/common/NToggleButton.h"
 #include "RagnarokLobbyServer/common/ServerIdentity.h"
+#include "Server/UserServer/CUserServer.h"
+#include "Server/ZoneServer/CZoneServer.h"
+#include "UserList.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -14,6 +24,13 @@
 #include <time.h>
 
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
+
+enum {
+  IDC_CRITICAL_ERROR_LOG = 20,
+  IDC_ENTER_TRACE_LOG = 21,
+  IDC_PERMISSION_IP = 22,
+  IDC_IDENTIFY_ENTER_TRACE_LOG = 24,
+};
 
 // GLOBAL: gl_00103
 const char* g_szIPInfoDBName = "ipinfo";
@@ -35,6 +52,33 @@ HWND g_hWnd = NULL;
 
 // GLOBAL: gl_00062
 HINSTANCE g_hInst = NULL;
+
+// GLOBAL: gl_00174
+int g_nServerSID;
+
+// GLOBAL: gl_00177
+int g_nMaxLineCnt = -1;
+
+// GLOBAL: gl_00175
+bool g_bShowPermissionIP = false;
+
+// GLOBAL: gl_00176
+bool g_bCheckPermissionIP;
+
+// GLOBAL: gl_00169
+NToggleButton g_CriticalErrorLogButton(IDC_CRITICAL_ERROR_LOG);
+
+// GLOBAL: gl_00170
+NToggleButton g_EnterTraceLogButton(IDC_ENTER_TRACE_LOG);
+
+// GLOBAL: gl_00171
+NToggleButton g_IdentifyEnterTraceLogButton(IDC_IDENTIFY_ENTER_TRACE_LOG);
+
+// GLOBAL: gl_00172
+NToggleButton g_PermissionIPButton(IDC_PERMISSION_IP);
+
+// GLOBAL: gl_00173
+DWORD g_dwStartTime = timeGetTime();
 
 // GLOBAL: gl_00063
 std::map<int, std::map<int, int> > g_CharPasswdMap;
@@ -74,6 +118,11 @@ public:
 };
 
 C_ASSERT(sizeof(CInfoTextList) == 0x28A4);
+
+// INLINED
+inline bool IsOutput(const NFileLog* in_pLog) {
+  return in_pLog != NULL ? in_pLog->m_bOutput : false;
+}
 
 // OFFSET: 0x004048D0
 // FUNCTION: fn_00186
@@ -246,6 +295,107 @@ void MakeCharacterInfo(const NIPAddr in_IPAddr, const CHARINFO* in_pCharInfo, CH
   out_pCharacterInfo->sex = in_pCharInfo->sex;
 }
 
+// OFFSET: 0x00405191
+// FUNCTION: fn_00198
+ATOM MyRegisterClass(HINSTANCE hInstance) {
+  WNDCLASSEXA wcex;
+  wcex.cbSize = sizeof(WNDCLASSEXA);
+  wcex.style = CS_HREDRAW | CS_VREDRAW;
+  wcex.lpfnWndProc = WndProc;
+  wcex.cbClsExtra = 0;
+  wcex.cbWndExtra = 0;
+  wcex.hInstance = hInstance;
+  wcex.hIcon = LoadIconA(hInstance, NULL);
+  wcex.hCursor = LoadCursorA(NULL, IDC_ARROW);
+  wcex.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+  wcex.lpszMenuName = NULL;
+  wcex.lpszClassName = szWindowClass;
+  wcex.hIconSm = LoadIconA(wcex.hInstance, NULL);
+  return RegisterClassExA(&wcex);
+}
+
+// OFFSET: 0x00405200
+// FUNCTION: fn_00199
+void OnPaint(HWND hWnd) {
+  PAINTSTRUCT ps;
+  RECT rect;
+  BeginPaint(hWnd, &ps);
+  GetClientRect(hWnd, &rect);
+  FillRect(ps.hdc, &rect, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+
+  char buffer[1024] = {0};
+  if (InstanceCCharacterConfig() != NULL) {
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s HSVR(%d)", InstanceCCharacterConfig()->m_szFolderName, g_nServerSID);
+    TextOutA(ps.hdc, 5, 5, buffer, strlen(buffer));
+  }
+
+  _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "no");
+  if (g_bShowPermissionIP) {
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "yes");
+  }
+  TextOutA(ps.hdc, g_PermissionIPButton.m_nX + g_PermissionIPButton.m_nWidth + 5, g_PermissionIPButton.m_nY, buffer, strlen(buffer));
+
+  _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "no");
+  if (IsOutput(CCriticalErrorLog::m_cpSelf)) {
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "yes");
+  }
+  TextOutA(ps.hdc, g_CriticalErrorLogButton.m_nX + g_CriticalErrorLogButton.m_nWidth + 5, g_CriticalErrorLogButton.m_nY, buffer, strlen(buffer));
+
+  _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "no");
+  if (IsOutput(CEnterTraceLog::m_cpSelf)) {
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "yes");
+  }
+  TextOutA(ps.hdc, g_EnterTraceLogButton.m_nX + g_EnterTraceLogButton.m_nWidth + 5, g_EnterTraceLogButton.m_nY, buffer, strlen(buffer));
+
+  _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "no");
+  if (IsOutput(CIdentifyEnterTraceLog::m_cpSelf)) {
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "yes");
+  }
+  TextOutA(
+    ps.hdc, g_IdentifyEnterTraceLogButton.m_nX + g_IdentifyEnterTraceLogButton.m_nWidth + 5, g_IdentifyEnterTraceLogButton.m_nY, buffer, strlen(buffer));
+
+  if (NOutputTextMgr::m_cpSelf != NULL) {
+    g_nMaxLineCnt = NOutputTextMgr::m_cpSelf->GetMaxLineCnt();
+    int nLine = 0;
+    for (int y = 300; y > 60; y -= 16, ++nLine) {
+      std::string text = NOutputTextMgr::m_cpSelf->GetText(g_nMaxLineCnt - nLine);
+      if (text.empty()) {
+        break;
+      }
+      TextOutA(ps.hdc, 10, y, text.c_str(), text.length());
+    }
+  }
+
+  DWORD dwHour = 0;
+  DWORD dwMinute = 0;
+  DWORD dwElapsed = timeGetTime() - g_dwStartTime;
+  if (dwElapsed > 60 * 60 * 1000) {
+    dwHour = dwElapsed / (60 * 60 * 1000);
+  }
+  dwElapsed -= dwHour * (60 * 60 * 1000);
+  if (dwElapsed > 60 * 1000) {
+    dwMinute = dwElapsed / (60 * 1000);
+  }
+  dwElapsed -= dwMinute * (60 * 1000);
+  DWORD dwSecond = dwElapsed / 1000;
+
+  char szStatus[256];
+  sprintf(
+    szStatus,
+    "%04d:%02d:%02d [User Count: %d ][ User Connected: %d / %d ]  [ Acc Connected: %d ]  [ Zone Connected: %d ]",
+    dwHour,
+    dwMinute,
+    dwSecond,
+    CUserList::m_cpSelf->m_UserMap.size(),
+    CUserServer::m_cpSelf != NULL ? CUserServer::m_cpSelf->m_UserCount : 0,
+    0,
+    CAccountClient::m_cpSelf != NULL ? CAccountClient::m_cpSelf->m_bConnected : 0,
+    CZoneServer::m_cpSelf != NULL ? CZoneServer::m_cpSelf->m_SessionCount : 0
+  );
+  TextOutA(ps.hdc, 10, 356, szStatus, strlen(szStatus));
+  EndPaint(hWnd, &ps);
+}
+
 // OFFSET: 0x00405625
 // FUNCTION: fn_00200
 void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pFmt, ...) {
@@ -304,4 +454,63 @@ void TimeThread() {
       Sleep(10 - dwElapsed);
     }
   }
+}
+
+// OFFSET: 0x00406ED7
+// FUNCTION: fn_00207
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
+  switch (message) {
+    case WM_CREATE: {
+      int cxChar = LOWORD(GetDialogBaseUnits());
+      int y = HIWORD(GetDialogBaseUnits()) + 10;
+      g_CriticalErrorLogButton.Create(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, cxChar + 450, y, 160, 21, "CriticalErrorLog");
+      y += 22;
+      g_EnterTraceLogButton.Create(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, cxChar + 450, y, 160, 21, "EnterTraceLog");
+      y += 22;
+      g_IdentifyEnterTraceLogButton.Create(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, cxChar + 450, y, 160, 21, "IdentifyEnterTraceLog");
+      y += 22;
+      g_PermissionIPButton.Create(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, cxChar + 450, y, 160, 21, "PermissionIP");
+      break;
+    }
+    case WM_COMMAND:
+      switch (LOWORD(wParam)) {
+        case IDC_CRITICAL_ERROR_LOG:
+          CCriticalErrorLog::m_cpSelf->m_bOutput = !IsOutput(CCriticalErrorLog::m_cpSelf);
+          InvalidateRect(hWnd, NULL, FALSE);
+          break;
+        case IDC_ENTER_TRACE_LOG:
+          CEnterTraceLog::m_cpSelf->m_bOutput = !IsOutput(CEnterTraceLog::m_cpSelf);
+          InvalidateRect(hWnd, NULL, FALSE);
+          break;
+        case IDC_PERMISSION_IP:
+          if (MessageBoxA(hWnd, "Need to Change?", "Warnning", MB_YESNO) == IDYES) {
+            g_bCheckPermissionIP ^= true;
+            g_bShowPermissionIP = !g_bShowPermissionIP;
+            InvalidateRect(hWnd, NULL, FALSE);
+          }
+          break;
+        case IDC_IDENTIFY_ENTER_TRACE_LOG:
+          CIdentifyEnterTraceLog::m_cpSelf->m_bOutput = !IsOutput(CIdentifyEnterTraceLog::m_cpSelf);
+          InvalidateRect(hWnd, NULL, FALSE);
+          break;
+      }
+      break;
+    case WM_TIMER:
+      if (g_nMaxLineCnt != NOutputTextMgr::m_cpSelf->GetMaxLineCnt()) {
+        InvalidateRect(hWnd, NULL, TRUE);
+      }
+      break;
+    case WM_RBUTTONDOWN:
+      InvalidateRect(hWnd, NULL, TRUE);
+      break;
+    case WM_PAINT:
+      OnPaint(hWnd);
+      break;
+    case WM_CLOSE:
+      PostQuitMessage(0);
+      break;
+    default:
+      return DefWindowProcA(hWnd, message, wParam, lParam);
+  }
+  return 0;
 }

@@ -75,6 +75,7 @@ public:
   bool LoadCharInfo(DWORD in_dwAID);
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
+  bool SendCharInfo(int in_GID);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

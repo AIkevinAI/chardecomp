@@ -3,6 +3,8 @@
 #include "RagnarokLobbyServer/CharacterServer/Character.h"
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/CharacterServer/UserList.h"
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
+#include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 #include "Character.h"
 
@@ -13,6 +15,8 @@
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/CMapInfoList.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <algorithm>
 
@@ -22,7 +26,15 @@ extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
 enum {
   HEADER_HC_REFUSE_ENTER = 0x6C,
+  HEADER_HC_CHAR_INFO = 0x8E3,
 };
+
+#pragma pack(push, 1)
+struct PACKET_HC_CHAR_INFO {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ CHARACTER_INFO CharacterInfo;
+};
+#pragma pack(pop)
 
 struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ unsigned short PacketType;
@@ -172,3 +184,26 @@ bool CUserProcess::UpdateCharStartMap(int in_nCount) {
   return result;
 }
 
+
+// OFFSET: 0x00418FB2
+// FUNCTION: fn_00690
+bool CUserProcess::SendCharInfo(int in_GID) {
+  SyncObject sync(&m_CS.m_cs);
+  m_CharInfoList.clear();
+  std::pair<bool, int> result = CCharacterDB::m_cpSelf->GetCharInfo(m_dwAID, m_CharInfoList, 1);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1A05, "CCharacterDBBase::GetCharInfo failed with AID[%d]", m_dwAID);
+    return false;
+  }
+  for (int i = 0; i < result.second; ++i) {
+    if (m_CharInfoList[i].GID != 0 && m_CharInfoList[i].GID == static_cast<DWORD>(in_GID)) {
+      PACKET_HC_CHAR_INFO packet;
+      memset(&packet.CharacterInfo, 0, sizeof(packet.CharacterInfo));
+      packet.PacketType = HEADER_HC_CHAR_INFO;
+      MakeCharacterInfo(GetIPAddr(), &m_CharInfoList[i], &packet.CharacterInfo);
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), m_dwSessionID, false);
+      return true;
+    }
+  }
+  return false;
+}

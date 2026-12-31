@@ -66,6 +66,10 @@ public:
 
   void Open(unsigned int in_0030, unsigned int in_002C);
   void SetDisconnectTime(DWORD in_dwSessionID, DWORD in_dwTime);
+  bool MakeChar(
+    DWORD in_dwSessionID, char* in_pCharName, int in_nCharNum, short in_Head, unsigned char in_HeadPalette, int in_nJob, unsigned char in_Sex
+  );
+  bool OnMakeChar(DWORD in_dwSessionID, const char* in_pPacket);
   void SetSession(CUserSessionObject* in_pSession);
   NIPAddr GetIPAddr();
   std::tuple<bool, bool, CHARINFO*> AddMakeCharInfo(DWORD in_dwSessionID, const USERINFO& in_UserInfo, int in_nCharNum);

@@ -8,6 +8,7 @@
 #include "CharacterDB.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/SyncObject.h"
+#include "UserList.h"
 #include "UserProcess.h"
 
 #include <string.h>
@@ -19,6 +20,16 @@ enum {
 };
 
 #pragma pack(push, 1)
+struct PACKET_CH_MAKE_CHAR {
+  /* 0000 */ short PacketType;
+  /* 0002 */ char CharName[24];
+  /* 001A */ unsigned char CharNum;
+  /* 001B */ short HeadPalette;
+  /* 001D */ short Head;
+  /* 001F */ int Job;
+  /* 0023 */ unsigned char Sex;
+};
+
 struct PACKET_HC_ACCEPT_MAKECHAR {
   /* 0000 */ short PacketType;
   /* 0002 */ CHARACTER_INFO CharacterInfo;
@@ -45,6 +56,18 @@ CHARINFO& CCharInfoList::operator[](size_t in_Index) {
     return dummy;
   }
   return std::vector<CHARINFO>::operator[](in_Index);
+}
+
+// OFFSET: 0x00411557
+// FUNCTION: fn_00551
+bool CUserProcess::OnMakeChar(DWORD in_dwSessionID, const char* in_pPacket) {
+  const PACKET_CH_MAKE_CHAR* pPacket = reinterpret_cast<const PACKET_CH_MAKE_CHAR*>(in_pPacket);
+  char szCharName[24] = {0};
+  memcpy_s(szCharName, sizeof(szCharName), pPacket->CharName, sizeof(pPacket->CharName));
+  szCharName[sizeof(szCharName) - 1] = '\0';
+  return MakeChar(
+    in_dwSessionID, szCharName, pPacket->CharNum, pPacket->Head, static_cast<unsigned char>(pPacket->HeadPalette), pPacket->Job, pPacket->Sex
+  );
 }
 
 // OFFSET: 0x004115CE
@@ -211,6 +234,7 @@ std::pair<bool, bool> CheckMakeCharRateType(
 
   return std::pair<bool, bool>(true, true);
 }
+
 
 // OFFSET: 0x00411CBD
 // FUNCTION: fn_00561

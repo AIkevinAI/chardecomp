@@ -101,3 +101,49 @@ void CCriticalErrorLog::FatalError(const char* in_pSourceFileName, int in_Source
   MessageBoxA(NULL, textBuf, titleBuf, MB_OK);
   ExitProcess(0);
 }
+
+// OFFSET: 0x00428B14
+// FUNCTION: fn_01329
+void CCriticalErrorLog::WriteLogFile(const char* in_pFileName, const char* in_pFmt, ...) {
+  NSyncObject sync(m_CS);
+
+  char msgBuf[1024] = {0};
+  char textBuf[1024] = {0};
+  char dateBuf[64] = {0};
+  char timeBuf[64] = {0};
+
+  va_list va;
+  va_start(va, in_pFmt);
+  _vsnprintf_s(msgBuf, sizeof(msgBuf), _TRUNCATE, in_pFmt, va);
+  va_end(va);
+
+  __time32_t currentTime;
+  _time32(&currentTime);
+  strftime(dateBuf, sizeof(dateBuf), "%Y-%m-%d(%H)", _localtime32(&currentTime));
+  strftime(timeBuf, sizeof(timeBuf), "%H:%M:%S", _localtime32(&currentTime));
+
+  SYSTEMTIME st;
+  GetLocalTime(&st);
+  int length = static_cast<int>(strlen(in_pFmt));
+  if (length > 0) {
+    if (in_pFmt[length - 1] == '\n') {
+      sprintf_s(textBuf, sizeof(textBuf), "%02d-%02d-%02d %02d:%02d:%02d.%03d %s",
+                st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, msgBuf);
+    } else {
+      sprintf_s(textBuf, sizeof(textBuf), "%02d-%02d-%02d %02d:%02d:%02d.%03d %s\n",
+                st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, msgBuf);
+    }
+  } else {
+    sprintf(textBuf, "%02d-%02d-%02d %02d:%02d:%02d.%03d  error strlenXXXX [%d]\n",
+            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, length);
+  }
+
+  memset(msgBuf, 0, sizeof(msgBuf));
+  sprintf_s(msgBuf, sizeof(msgBuf), "%s\\%s\\%s_%s", g_logFolder, g_logFilesFolder, dateBuf, in_pFileName);
+  FILE* file = NULL;
+  fopen_s(&file, msgBuf, "a");
+  if (file != NULL) {
+    fputs(textBuf, file);
+    fclose(file);
+  }
+}

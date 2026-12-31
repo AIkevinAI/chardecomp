@@ -145,6 +145,16 @@ int CAccountClientPacketHandler::Slot04() {
   return 1;
 }
 
+// OFFSET: 0x0041FCDB
+// FUNCTION: fn_00909
+void CAccountClientPacketHandler::Slot0C(int) {}
+
+// OFFSET: 0x0041FCDE
+// FUNCTION: fn_00910
+int CAccountClientPacketHandler::Slot08(int, int) {
+  return 0;
+}
+
 // OFFSET: 0x0041FCE3
 // FUNCTION: fn_00911
 void CAccountClientPacketHandler::Init(CAccountClient* in_pClient) {

@@ -18,6 +18,8 @@ public:
 
   virtual unsigned int GetOwnerID();
   virtual int Slot04();
+  virtual int Slot08(int, int);
+  virtual void Slot0C(int);
   virtual void Slot14(int, int);
 
   void OnConnect();

@@ -7,6 +7,14 @@
 
 #include <stddef.h>
 
+// OFFSET: 0x004239F0
+// FUNCTION: fn_01086
+CUserSessionObjectPacketHandler::CUserSessionObjectPacketHandler() : m_pSession(NULL) {}
+
+// OFFSET: 0x00423A28
+// FUNCTION: fn_01087
+CUserSessionObjectPacketHandler::~CUserSessionObjectPacketHandler() {}
+
 // OFFSET: 0x00423A7B
 // FUNCTION: fn_01089
 void CUserSessionObjectPacketHandler::OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket) {
@@ -89,4 +97,12 @@ int CUserSessionObjectPacketHandler::Slot04() {
   this->OnPacket(packetID, packetSize, pPacket);
   m_pRecvQueue->Remove(packetSize);
   return 1;
+}
+
+// OFFSET: 0x00423C0B
+// FUNCTION: fn_01095
+void CUserSessionObjectPacketHandler::Init(CUserSessionObject* in_pSession) {
+  m_pSession = in_pSession;
+  m_Process.Open(0, in_pSession->GetIPAddr().m_IPAddr);
+  m_Process.SetSession(in_pSession);
 }

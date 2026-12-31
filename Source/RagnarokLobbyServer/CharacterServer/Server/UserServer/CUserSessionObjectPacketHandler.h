@@ -18,6 +18,7 @@ public:
   virtual void Slot14(int, int);
 
   void Close();
+  void Init(CUserSessionObject* in_pSession);
   void OnOpen();
   void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);
 };

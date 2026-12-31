@@ -48,6 +48,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/AsyncDBLog/work/CAsyncDBLog_CharacterCreate.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CEnterTraceLog.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CFPS.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CForbiddenWord.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CProcessMgr.cpp": 1,

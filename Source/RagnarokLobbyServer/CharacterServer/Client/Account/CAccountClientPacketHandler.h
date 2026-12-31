@@ -17,5 +17,9 @@ public:
   virtual ~CAccountClientPacketHandler();
 
   virtual unsigned int GetOwnerID();
+  virtual int Slot04();
   virtual void Slot14(int, int);
+
+  void OnLogonRefuse(const char* in_pPacket);
+  void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);
 };

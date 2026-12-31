@@ -176,7 +176,7 @@ std::pair<bool, int> CCharacterDB::GetCharInfo(int in_AID, CCharInfoList& in_Cha
 
   const TIMESTAMP_STRUCT emptyTimestamp = {0};
   int count = 0;
-  for (; count < g_nMaxUserSlot; ++count) {
+  for (; count < g_ServerConfig.MaxUserSlot; ++count) {
     SecureZeroMemory(&info, sizeof(info));
     timestamp = emptyTimestamp;
     ret = handler.Fetch();

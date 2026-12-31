@@ -183,23 +183,8 @@ DWORD g_dwUserVerifyInterval;
 // GLOBAL: gl_00203
 int g_nMaxConnectWorldUser;
 
-// GLOBAL: gl_00095
-int g_nServerType;
-
-// GLOBAL: gl_00096
-int g_nMaxUserSlot;
-
-// GLOBAL: gl_00097
-int g_nNormalUserSlot;
-
-// GLOBAL: gl_00098
-int g_nPremiumUserSlot;
-
-// GLOBAL: gl_00099
-int g_nBillUserSlot;
-
-// GLOBAL: gl_00100
-int g_nDefaultProducibleSlot;
+// GLOBAL: gl_00204
+SSERVERCONFIG g_ServerConfig;
 
 struct INFO_TEXT {
   /* 0000 */ char text[100];
@@ -224,12 +209,6 @@ HANDLE g_hStopEvent = INVALID_HANDLE_VALUE;
 
 // GLOBAL: gl_00202
 int g_nLogAID;
-
-// GLOBAL: gl_00204
-bool g_b3thJob;
-
-// GLOBAL: gl_00205
-int g_nPremiumServiceType;
 
 // GLOBAL: gl_00207
 DWORD g_dwPublicIP;
@@ -799,63 +778,57 @@ std::pair<bool, std::string> StartUp2() {
   g_dwUserVerifyInterval = pInfo != NULL ? atoi(pInfo) * 60000 : 600000;
   CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1506, "USERKEEP_BY_CH_PING  %d min\n", g_dwUserVerifyInterval / 60000);
 
-  g_b3thJob = false;
-  g_nServerType = 0;
-  g_nMaxUserSlot = 0;
-  g_nNormalUserSlot = 0;
-  g_nPremiumUserSlot = 0;
-  g_nBillUserSlot = 0;
-  g_nDefaultProducibleSlot = 0;
-  g_nPremiumServiceType = 0;
+  SecureZeroMemory(&g_ServerConfig, sizeof(g_ServerConfig));
 
   pInfo = InstanceCCharacterConfig()->GetInfo("3TH_JOB");
-  g_b3thJob = pInfo != NULL ? atoi(pInfo) != 0 : false;
-  g_InfoTextList.AddFmt(RGB(0, 0, 12), "3TH_JOB %s", g_b3thJob ? "(On)" : "(Off)");
+  g_ServerConfig.b3thJob = pInfo != NULL ? atoi(pInfo) != 0 : false;
+  g_InfoTextList.AddFmt(RGB(0, 0, 12), "3TH_JOB %s", g_ServerConfig.b3thJob ? "(On)" : "(Off)");
 
   pInfo = InstanceCCharacterConfig()->GetInfo("SERVER_TYPE");
   if (pInfo != NULL) {
-    g_nServerType = atoi(pInfo);
+    g_ServerConfig.ServerType = atoi(pInfo);
   } else {
     MessageBoxA(NULL, FormatText("%s\n failed! - Read [ SERVER_TYPE ] Field(character.config.txt)", FormatFileLine("Character.cpp", 1532)), "FatalError", MB_OK);
     ExitProcess(0);
   }
 
-  g_nMaxUserSlot = g_nNormalUserSlot = g_nPremiumUserSlot = g_nBillUserSlot = g_nDefaultProducibleSlot = 0;
+  g_ServerConfig.MaxUserSlot = g_ServerConfig.NormalUserSlot = g_ServerConfig.PremiumUserSlot = g_ServerConfig.BillUserSlot =
+    g_ServerConfig.DefaultProducibleSlot = 0;
   pInfo = InstanceCCharacterConfig()->GetInfo("MAX_USER_SLOT");
   if (pInfo != NULL) {
-    g_nMaxUserSlot = atoi(pInfo);
+    g_ServerConfig.MaxUserSlot = atoi(pInfo);
   }
   pInfo = InstanceCCharacterConfig()->GetInfo("NORMAL_USER_SLOT");
   if (pInfo != NULL) {
-    g_nNormalUserSlot = atoi(pInfo);
+    g_ServerConfig.NormalUserSlot = atoi(pInfo);
   }
   pInfo = InstanceCCharacterConfig()->GetInfo("PREMIUM_USER_SLOT");
   if (pInfo != NULL) {
-    g_nPremiumUserSlot = atoi(pInfo);
+    g_ServerConfig.PremiumUserSlot = atoi(pInfo);
   }
   pInfo = InstanceCCharacterConfig()->GetInfo("BILL_USER_SLOT");
   if (pInfo != NULL) {
-    g_nBillUserSlot = atoi(pInfo);
+    g_ServerConfig.BillUserSlot = atoi(pInfo);
   }
   pInfo = InstanceCCharacterConfig()->GetInfo("DEFAULT_PRODUCIBLE_SLOT");
   if (pInfo != NULL) {
-    g_nDefaultProducibleSlot = atoi(pInfo);
+    g_ServerConfig.DefaultProducibleSlot = atoi(pInfo);
   }
   CCriticalErrorLog::m_cpSelf->WriteFmt(
     "Character.cpp",
     1576,
     "USER SLOT (Max: %d) (Normal: %d) (Bill: %d) (Premium: %d) (Producible: %d)",
-    g_nMaxUserSlot,
-    g_nNormalUserSlot,
-    g_nBillUserSlot,
-    g_nPremiumUserSlot,
-    g_nDefaultProducibleSlot
+    g_ServerConfig.MaxUserSlot,
+    g_ServerConfig.NormalUserSlot,
+    g_ServerConfig.BillUserSlot,
+    g_ServerConfig.PremiumUserSlot,
+    g_ServerConfig.DefaultProducibleSlot
   );
 
   pInfo = InstanceCCharacterConfig()->GetInfo("PREMIUM_SERVICE_TYPE");
-  g_nPremiumServiceType = 0;
+  g_ServerConfig.PremiumServiceType = 0;
   if (pInfo != NULL) {
-    g_nPremiumServiceType = atoi(pInfo);
+    g_ServerConfig.PremiumServiceType = atoi(pInfo);
   }
 
   if (!CStartMapMgr::CreateInstance()) {
@@ -1083,13 +1056,13 @@ void lcSetWindowTitle() {
   title = std::string(szVersion);
 
   std::string serverType("NORMAL");
-  if (g_nServerType == 0) {
+  if (g_ServerConfig.ServerType == 0) {
     serverType = "FREE";
-  } else if (g_nServerType == 1) {
+  } else if (g_ServerConfig.ServerType == 1) {
     serverType = "BILL";
-  } else if (g_nServerType == 2) {
+  } else if (g_ServerConfig.ServerType == 2) {
     serverType = "PREMIUM";
-  } else if (g_nServerType == 3) {
+  } else if (g_ServerConfig.ServerType == 3) {
     serverType = "UNION";
   }
 

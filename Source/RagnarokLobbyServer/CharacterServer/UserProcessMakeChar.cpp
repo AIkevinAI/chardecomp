@@ -104,17 +104,17 @@ std::pair<bool, bool> CheckMakeCharSlot(
     ++nCount;
   }
 
-  if (nCount >= g_nMaxUserSlot) {
+  if (nCount >= g_ServerConfig.MaxUserSlot) {
     CCriticalErrorLog::m_cpSelf->WriteFmt(
-      "UserProcessMakeChar.cpp", 297, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d/%d", in_UserInfo.AID, nCount, g_nMaxUserSlot
+      "UserProcessMakeChar.cpp", 297, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d/%d", in_UserInfo.AID, nCount, g_ServerConfig.MaxUserSlot
     );
     SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
     return std::pair<bool, bool>(false, true);
   }
 
-  if (in_nCharNum >= g_nMaxUserSlot) {
+  if (in_nCharNum >= g_ServerConfig.MaxUserSlot) {
     CCriticalErrorLog::m_cpSelf->WriteFmt(
-      "UserProcessMakeChar.cpp", 305, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d >= %d", in_UserInfo.AID, in_nCharNum, g_nMaxUserSlot
+      "UserProcessMakeChar.cpp", 305, "[%d] REFUSE_MAKECHAR:Over Character Slot_Count %d >= %d", in_UserInfo.AID, in_nCharNum, g_ServerConfig.MaxUserSlot
     );
     SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
     return std::pair<bool, bool>(false, true);
@@ -188,7 +188,7 @@ std::tuple<bool, bool, CHARINFO*> CUserProcess::AddMakeCharInfo(DWORD in_dwSessi
     }
   }
 
-  if (nIndex >= g_nMaxUserSlot) {
+  if (nIndex >= g_ServerConfig.MaxUserSlot) {
     SendRefuseMakeChar(in_dwSessionID, this, 3);
     return std::tuple<bool, bool, CHARINFO*>(false, false, &charInfo);
   }
@@ -202,9 +202,9 @@ std::tuple<bool, bool, CHARINFO*> CUserProcess::AddMakeCharInfo(DWORD in_dwSessi
 std::pair<bool, bool> CheckMakeCharRateType(
   DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, int in_nCharNum, const char* in_pCharName
 ) {
-  if (g_nServerType == 2) {
-    if ((in_UserInfo.RateType == 0 && in_nCharNum >= g_nDefaultProducibleSlot) || in_nCharNum >= g_nMaxUserSlot
-        || ((in_UserInfo.RateType & 4) != 0 && in_nCharNum >= g_nNormalUserSlot + g_nPremiumUserSlot)) {
+  if (g_ServerConfig.ServerType == 2) {
+    if ((in_UserInfo.RateType == 0 && in_nCharNum >= g_ServerConfig.DefaultProducibleSlot) || in_nCharNum >= g_ServerConfig.MaxUserSlot
+        || ((in_UserInfo.RateType & 4) != 0 && in_nCharNum >= g_ServerConfig.NormalUserSlot + g_ServerConfig.PremiumUserSlot)) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
         "UserProcessMakeChar.cpp", 114, "[%d] PREMIUM REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
         in_UserInfo.RateType, in_nCharNum
@@ -212,8 +212,8 @@ std::pair<bool, bool> CheckMakeCharRateType(
       SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
       return std::pair<bool, bool>(false, true);
     }
-  } else if (g_nServerType == 1) {
-    if (in_nCharNum >= g_nNormalUserSlot + g_nBillUserSlot) {
+  } else if (g_ServerConfig.ServerType == 1) {
+    if (in_nCharNum >= g_ServerConfig.NormalUserSlot + g_ServerConfig.BillUserSlot) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
         "UserProcessMakeChar.cpp", 133, "[%d] BILL REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
         in_UserInfo.RateType, in_nCharNum
@@ -221,8 +221,8 @@ std::pair<bool, bool> CheckMakeCharRateType(
       SendRefuseMakeChar(in_dwSessionID, in_pProcess, 3);
       return std::pair<bool, bool>(false, true);
     }
-  } else if (g_nServerType == 0) {
-    if (in_nCharNum >= g_nNormalUserSlot) {
+  } else if (g_ServerConfig.ServerType == 0) {
+    if (in_nCharNum >= g_ServerConfig.NormalUserSlot) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
         "UserProcessMakeChar.cpp", 148, "[%d] FREE REFUSE_MAKECHAR:IsForbidden [%s] RateType[%d] Slot[%d]", in_UserInfo.AID, in_pCharName,
         in_UserInfo.RateType, in_nCharNum

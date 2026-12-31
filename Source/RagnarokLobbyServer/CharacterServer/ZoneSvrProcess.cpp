@@ -588,7 +588,7 @@ std::vector<char> MakePacket2ABB(const SUSER_DATA& in_UserData, bool in_b0008) {
   packet.unknown_0011 = 100;
   packet.unknown_0008 = in_b0008;
   packet.AID = in_UserData.AID;
-  packet.unknown_0015 = g_nServerType != 0 ? 600 : 300;
+  packet.unknown_0015 = g_ServerConfig.ServerType != 0 ? 600 : 300;
 
   std::vector<char> buffer;
   buffer.insert(buffer.end(), reinterpret_cast<char*>(&packet), reinterpret_cast<char*>(&packet) + sizeof(packet));

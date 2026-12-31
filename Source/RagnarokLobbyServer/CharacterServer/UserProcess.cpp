@@ -838,11 +838,11 @@ void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int i
   char buffer[100] = {0};
   PACKET_HC_ACCEPT_ENTER* pAccept = reinterpret_cast<PACKET_HC_ACCEPT_ENTER*>(buffer);
   pAccept->PacketType = HEADER_HC_ACCEPT_ENTER;
-  pAccept->NormalSlot = g_nNormalUserSlot;
-  pAccept->PremiumSlot = g_nPremiumUserSlot;
-  pAccept->BillSlot = g_nBillUserSlot;
-  pAccept->ProducibleSlot = g_nDefaultProducibleSlot;
-  pAccept->ValidSlot = g_nNormalUserSlot;
+  pAccept->NormalSlot = g_ServerConfig.NormalUserSlot;
+  pAccept->PremiumSlot = g_ServerConfig.PremiumUserSlot;
+  pAccept->BillSlot = g_ServerConfig.BillUserSlot;
+  pAccept->ProducibleSlot = g_ServerConfig.DefaultProducibleSlot;
+  pAccept->ValidSlot = g_ServerConfig.NormalUserSlot;
 
   m_dwAID = p->AID;
   unknown_003D = true;
@@ -854,7 +854,7 @@ void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int i
   Send(buffer, nPacketLength, m_dwSessionID, false);
 
   PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
-  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  notifyPacket.PageCount = (g_ServerConfig.MaxUserSlot + 2) / 3;
   Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
   m_SendChar.Reset();
 }
@@ -1399,7 +1399,7 @@ DWORD GetGIDByCharNum(CCharInfoList& in_CharInfoList, int in_CharNum) {
 // OFFSET: 0x004190E2
 // FUNCTION: fn_00691
 bool CUserProcess::UpdateMapnameByRestart(int in_CharNum) {
-  if (in_CharNum < 0 || in_CharNum >= g_nMaxUserSlot) {
+  if (in_CharNum < 0 || in_CharNum >= g_ServerConfig.MaxUserSlot) {
     return false;
   }
   CHARINFO& src = m_CharInfoList[in_CharNum];
@@ -1477,13 +1477,13 @@ int GetProducibleSlot(DWORD in_dwAID) {
   if (!CUserList::m_cpSelf->Get(in_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
     return 0;
   }
-  return g_nDefaultProducibleSlot;
+  return g_ServerConfig.DefaultProducibleSlot;
 }
 
 // OFFSET: 0x004146D3
 // FUNCTION: fn_00648
 bool CUserProcess::UpdateCharStartMap(int in_nCount) {
-  if (in_nCount < 1 || in_nCount > g_nMaxUserSlot) {
+  if (in_nCount < 1 || in_nCount > g_ServerConfig.MaxUserSlot) {
     return false;
   }
   // GLOBAL: gl_00214
@@ -1493,7 +1493,7 @@ bool CUserProcess::UpdateCharStartMap(int in_nCount) {
   bool result = false;
   int index = 0;
   for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end() &&
-       index < (in_nCount < g_nMaxUserSlot ? in_nCount : g_nMaxUserSlot); ++it, ++index) {
+       index < (in_nCount < g_ServerConfig.MaxUserSlot ? in_nCount : g_ServerConfig.MaxUserSlot); ++it, ++index) {
     if (pMapInfoList->GetMapType(it->mapname) == 8) {
       result = true;
       EnterCriticalSection(&m_CS.m_cs);
@@ -2049,7 +2049,7 @@ bool CUserProcess::ProcessPacket_CH_REQ_CHANGE_CHARACTER_SLOT(DWORD in_dwSession
   Send(reinterpret_cast<char*>(&packet), packet.PacketLength, in_dwSessionID, false);
 
   PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
-  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  notifyPacket.PageCount = (g_ServerConfig.MaxUserSlot + 2) / 3;
   Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
   m_SendChar.Reset();
   return true;
@@ -2202,7 +2202,7 @@ bool CUserProcess::SortCharSlot(int in_nExceptCharNum) {
   }
 
   PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
-  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  notifyPacket.PageCount = (g_ServerConfig.MaxUserSlot + 2) / 3;
   Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
   m_SendChar.Reset();
   return true;
@@ -2384,8 +2384,8 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
     return true;
   }
 
-  if (g_nServerType == 0 || g_nServerType == 2) {
-    if (p->CharNum >= g_nMaxUserSlot) {
+  if (g_ServerConfig.ServerType == 0 || g_ServerConfig.ServerType == 2) {
+    if (p->CharNum >= g_ServerConfig.MaxUserSlot) {
       PACKET_HC_REFUSE_SELECTCHAR packet = {HEADER_HC_REFUSE_SELECTCHAR, 0};
       Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
       CCriticalErrorLog::m_cpSelf->WriteFmt(
@@ -2394,12 +2394,12 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
         "HEADER_HC_REFUSE_SELECTCHAR(%d) by over slotNum(%d:%d:%d) in free",
         userInfo.AID,
         p->CharNum,
-        g_nNormalUserSlot,
-        g_nPremiumUserSlot);
+        g_ServerConfig.NormalUserSlot,
+        g_ServerConfig.PremiumUserSlot);
       return true;
     }
-  } else if (g_nServerType == 1) {
-    if (p->CharNum >= g_nNormalUserSlot + g_nBillUserSlot) {
+  } else if (g_ServerConfig.ServerType == 1) {
+    if (p->CharNum >= g_ServerConfig.NormalUserSlot + g_ServerConfig.BillUserSlot) {
       PACKET_HC_REFUSE_SELECTCHAR packet = {HEADER_HC_REFUSE_SELECTCHAR, 0};
       Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
       CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x5A6, GetIPAddr(), "[%d] fail selected character slot over", m_dwAID);
@@ -2415,7 +2415,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
     }
     ++nCharIndex;
   }
-  if (nCharIndex >= g_nMaxUserSlot) {
+  if (nCharIndex >= g_ServerConfig.MaxUserSlot) {
     CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x5D8, GetIPAddr(), "[%d] fail max character slot over", m_dwAID);
     return false;
   }
@@ -2640,7 +2640,7 @@ bool CUserProcess::ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket)
 // OFFSET: 0x00418BE8
 // FUNCTION: fn_00687
 bool CUserProcess::SendCharInfoPerPage() {
-  int nMaxPage = (g_nMaxUserSlot + 2) / 3;
+  int nMaxPage = (g_ServerConfig.MaxUserSlot + 2) / 3;
   if (m_SendChar.m_SendCount >= nMaxPage) {
     CloseOuter(m_dwSessionID, 0);
     return false;
@@ -2663,7 +2663,7 @@ bool CUserProcess::SendCharInfoPerPage() {
     int nCount = 0;
     int nIndex = m_SendChar.m_Index;
     for (CCharInfoList::iterator it = m_CharInfoList.begin() + nIndex; it != m_CharInfoList.end(); ++it, ++pCharacterInfo) {
-      if (nIndex >= g_nMaxUserSlot || it->GID == 0) {
+      if (nIndex >= g_ServerConfig.MaxUserSlot || it->GID == 0) {
         break;
       }
       CHARINFO charInfo = *it;
@@ -2712,7 +2712,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSession
   PACKET_CH_SELECT_ACCESSIBLE_MAPNAME packet = *reinterpret_cast<const PACKET_CH_SELECT_ACCESSIBLE_MAPNAME*>(in_pPacket);
   int nCharIndex = -1;
   int nIndex = 0;
-  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end() && nIndex < g_nMaxUserSlot; ++it, ++nIndex) {
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end() && nIndex < g_ServerConfig.MaxUserSlot; ++it, ++nIndex) {
     if (it->GID != 0 && it->CharNum == packet.CharNum) {
       nCharIndex = nIndex;
       break;
@@ -2749,7 +2749,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSession
     return true;
   }
 
-  if (nCharIndex >= g_nMaxUserSlot) {
+  if (nCharIndex >= g_ServerConfig.MaxUserSlot) {
     return false;
   }
   std::pair<bool, SESCAPEINFO> escapeInfo = CAccessibleMapInfoList::m_cpSelf->GetEscapeInfo(nMapIndex);

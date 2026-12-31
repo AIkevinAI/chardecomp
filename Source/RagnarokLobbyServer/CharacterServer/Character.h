@@ -28,6 +28,20 @@ public:
 class CAsyncProcessMgr;
 class CInfoScript;
 
+struct SSERVERCONFIG {
+  /* 0000 */ bool b3thJob;
+  /* 0004 */ int ServerType;
+  /* 0008 */ int MaxUserSlot;
+  /* 000C */ int NormalUserSlot;
+  /* 0010 */ int PremiumUserSlot;
+  /* 0014 */ int BillUserSlot;
+  /* 0018 */ int DefaultProducibleSlot;
+  /* 001C */ int PremiumServiceType;
+  /* 0020 */ int unknown_0020;
+};
+
+C_ASSERT(sizeof(SSERVERCONFIG) == 0x24);
+
 extern CAsyncProcessMgr g_AsyncProcessMgr;
 extern const char* g_szGlobalDBName;
 extern const char* g_szIPInfoDBName;
@@ -52,12 +66,7 @@ extern int g_nAdultCheck;
 extern DWORD g_dwServerIP;
 extern DWORD g_dwUserVerifyInterval;
 extern int g_nMaxConnectWorldUser;
-extern int g_nServerType;
-extern int g_nMaxUserSlot;
-extern int g_nNormalUserSlot;
-extern int g_nPremiumUserSlot;
-extern int g_nBillUserSlot;
-extern int g_nDefaultProducibleSlot;
+extern SSERVERCONFIG g_ServerConfig;
 extern char g_szCurrentTime[1024];
 
 void CleanUp();

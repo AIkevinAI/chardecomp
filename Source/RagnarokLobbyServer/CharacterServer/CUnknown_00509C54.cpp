@@ -1,7 +1,5 @@
 #include "CUnknown_00509C54.h"
 
-#include <stdlib.h>
-
 // GLOBAL: gl_00245
 CUnknown_00509C54* CUnknown_00509C54::m_cpSelf = NULL;
 
@@ -21,11 +19,11 @@ CUnknown_00509C54::CUnknown_00509C54() {
 // FUNCTION: fn_00439
 CUnknown_00509C54::~CUnknown_00509C54() {
   if (unknown_0008 != NULL) {
-    free(unknown_0008);
+    delete[] unknown_0008;
     unknown_0008 = NULL;
   }
   if (unknown_000C != NULL) {
-    free(unknown_000C);
+    delete[] unknown_000C;
     unknown_000C = NULL;
   }
 }

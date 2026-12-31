@@ -11,8 +11,8 @@ public:
 
   /* 0000 */ int unknown_0000;
   /* 0004 */ int unknown_0004;
-  /* 0008 */ void* unknown_0008;
-  /* 000C */ void* unknown_000C;
+  /* 0008 */ char* unknown_0008;
+  /* 000C */ char* unknown_000C;
   /* 0010 */ CUnknown_00437B28 unknown_0010;
 
   CUnknown_00509C54();

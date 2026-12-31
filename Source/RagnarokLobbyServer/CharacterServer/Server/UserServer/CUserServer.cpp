@@ -66,6 +66,34 @@ int NServerStreamOperationPacketLength::GetPacketLength(const char* in_pBuf, con
   return packetSize <= in_DataLength ? packetSize : 0;
 }
 
+// OFFSET: 0x00422241
+// FUNCTION: fn_01014
+bool CUserServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize) {
+  if (!CUserServerPacketLengthMgr::CreateInstance()) {
+    return false;
+  }
+
+  m_pSessionObjectMgr = new (std::nothrow) CUserSessionObjectMgr(in_MinSize);
+  if (m_pSessionObjectMgr == NULL) {
+    return false;
+  }
+  if (!m_pSessionObjectMgr->m_bOK) {
+    delete m_pSessionObjectMgr;
+    m_pSessionObjectMgr = NULL;
+    return false;
+  }
+
+  m_pAcceptThread = new (std::nothrow) CUserServerAcceptThread(this->GetMyID(), in_IPAddr, in_Port);
+  if (m_pAcceptThread == NULL) {
+    return false;
+  }
+  if (!m_pAcceptThread->m_bOK) {
+    delete m_pAcceptThread;
+    m_pAcceptThread = NULL;
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x004223E8
 // FUNCTION: fn_01016

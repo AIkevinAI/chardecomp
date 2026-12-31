@@ -61,8 +61,7 @@ void CInfoScript::Open(const char* pszScript) {
     sscanf(szBuf, "%s %s", szKey, szVal);
     _strupr(szKey);
     printf("%s %s\n", szKey, szVal);
-    std::string strKey = szKey;
-    m_mapInfo[strKey] = szVal;
+    m_mapInfo[szKey] = szVal;
   }
 
   fclose(fp);

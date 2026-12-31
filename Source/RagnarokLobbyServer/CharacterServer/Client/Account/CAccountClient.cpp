@@ -12,6 +12,7 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 #include <new>
+#include <typeinfo>
 
 // GLOBAL: gl_00039
 CAccountClient* CAccountClient::m_cpSelf = NULL;
@@ -322,4 +323,17 @@ bool CAccountClient::Send(const char* in_pBuf, const unsigned int in_Size) {
     return m_pStreamObject->Send(in_pBuf, in_Size);
   }
   return false;
+}
+
+namespace {
+class lcRefCountBase {
+public:
+  void* GetDeleter(const std::type_info& type) const;
+};
+
+// OFFSET: 0x0041F9BE
+// FUNCTION: fn_00897
+void* lcRefCountBase::GetDeleter(const std::type_info& type) const {
+  return 0;
+}
 }

@@ -42,3 +42,40 @@ void CAccountClientPacketLengthMgr::DestroyInstance() {
     m_cpSelf = NULL;
   }
 }
+
+namespace {
+struct TreeNodeBase {
+  /* 0000 */ TreeNodeBase* m_Left;
+  /* 0004 */ TreeNodeBase* m_Parent;
+  /* 0008 */ TreeNodeBase* m_Right;
+  /* 000C */ unsigned char m_Color;
+  /* 000D */ unsigned char m_Isnil;
+};
+
+struct TreeBase {
+  /* 0000 */ TreeNodeBase* m_Myhead;
+  /* 0004 */ unsigned int m_Mysize;
+
+  void Lrotate(TreeNodeBase* where);
+};
+
+// OFFSET: 0x0041FE16
+// FUNCTION: fn_00916
+void TreeBase::Lrotate(TreeNodeBase* where) {
+  TreeNodeBase* pnode = where->m_Right;
+  where->m_Right = pnode->m_Left;
+  if (!pnode->m_Left->m_Isnil) {
+    pnode->m_Left->m_Parent = where;
+  }
+  pnode->m_Parent = where->m_Parent;
+  if (where == m_Myhead->m_Parent) {
+    m_Myhead->m_Parent = pnode;
+  } else if (where == where->m_Parent->m_Left) {
+    where->m_Parent->m_Left = pnode;
+  } else {
+    where->m_Parent->m_Right = pnode;
+  }
+  pnode->m_Left = where;
+  where->m_Parent = pnode;
+}
+}

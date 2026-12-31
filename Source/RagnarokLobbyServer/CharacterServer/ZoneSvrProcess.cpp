@@ -233,7 +233,8 @@ bool CZoneSvrProcess::OnRecv(char* buffer, int* len) {
 
     WORD wPacketType = *reinterpret_cast<WORD*>(buffer);
     int nPacketSize;
-    const CPacketLengthMap::lcFindResult& result = g_PacketLengthMap.Find(wPacketType);
+    CPacketLengthMap::lcFindResult result;
+    result = g_PacketLengthMap.Find(wPacketType);
     if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_FIXED) {
       nPacketSize = result.m_Length;
     } else if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_VARIABLE) {

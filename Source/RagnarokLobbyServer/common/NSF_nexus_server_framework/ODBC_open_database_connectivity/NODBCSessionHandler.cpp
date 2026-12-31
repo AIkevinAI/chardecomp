@@ -13,6 +13,17 @@ SQLRETURN NODBCSessionHandler::BindCol(
   return SQLBindCol(m_hStmt, in_ColumnNumber, in_TargetType, in_TargetValue, in_BufferLength, out_StrLen_or_Ind);
 }
 
+// FOLDED: fn_01898
+SQLRETURN NODBCSessionHandler::BindParameter(
+  SQLUSMALLINT in_ParameterNumber, SQLSMALLINT in_InputOutputType, SQLSMALLINT in_ValueType, SQLSMALLINT in_ParameterType, SQLUINTEGER in_ColumnSize,
+  SQLSMALLINT in_DecimalDigits, SQLPOINTER in_ParameterValue, SQLINTEGER in_BufferLength, SQLINTEGER* in_StrLen_or_Ind
+) {
+  return SQLBindParameter(
+    m_hStmt, in_ParameterNumber, in_InputOutputType, in_ValueType, in_ParameterType, in_ColumnSize, in_DecimalDigits, in_ParameterValue, in_BufferLength,
+    in_StrLen_or_Ind
+  );
+}
+
 // OFFSET: 0x00436E86
 // FUNCTION: fn_01830
 void NODBCSessionHandler::Disconnect() {
@@ -26,10 +37,38 @@ void NODBCSessionHandler::Disconnect() {
   }
 }
 
+// FOLDED: fn_01899
+SQLRETURN NODBCSessionHandler::ExecDirect(std::string in_Query) {
+  return SQLExecDirect(m_hStmt, (SQLCHAR*)in_Query.c_str(), SQL_NTS);
+}
+
 // OFFSET: 0x00436EB2
 // FUNCTION: fn_01831
 SQLRETURN NODBCSessionHandler::Fetch() {
   return SQLFetch(m_hStmt);
+}
+
+// OFFSET: 0x00436EBB
+// FUNCTION: fn_01832
+std::string NODBCSessionHandler::GetErrorString() {
+  if (m_hStmt == SQL_NULL_HSTMT) {
+    return "odbc statement handler null";
+  }
+
+  SQLCHAR state[64] = {0};
+  SQLCHAR message[1024] = {0};
+  SQLINTEGER nativeError = 0;
+  std::string result;
+
+  for (int i = 1; i < 10; ++i) {
+    SQLRETURN ret = SQLGetDiagRec(SQL_HANDLE_STMT, m_hStmt, i, state, &nativeError, message, sizeof(message), NULL);
+    if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+      break;
+    }
+    result += std::string(reinterpret_cast<char*>(message));
+  }
+
+  return result.empty() ? std::string("unknown") : std::string(result);
 }
 
 // OFFSET: 0x004370AE

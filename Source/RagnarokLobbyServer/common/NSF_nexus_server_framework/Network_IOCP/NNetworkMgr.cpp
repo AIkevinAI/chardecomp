@@ -1,16 +1,11 @@
 #include "NNetworkMgr.h"
 
 #include "NNetworkWorkThread.h"
+#include "NStreamObjectMgr.h"
 #include "RagnarokLobbyServer/common/NFileLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 #include <new>
-
-class NStreamObjectMgr {
-public:
-  static bool CreateInstance();
-  static void DestroyInstance();
-};
 
 class NNetworkLog : public NFileLog {
 public:

@@ -3,16 +3,38 @@
 
 #include "Character.h"
 
+#include "AsyncWork/CAsyncWorkMgr.h"
+#include "CAccessibleMapInfoList.h"
 #include "CEnterTraceLog.h"
+#include "CHsvrSchedulerIdentity.h"
+#include "CLoginRequestMgr.h"
+#include "CProcessMgr.h"
+#include "CStartMapMgr.h"
+#include "CUserVerify.h"
 #include "CharInfo.h"
+#include "CharSlotChange.h"
 #include "CharacterConfig.h"
+#include "CharacterDB.h"
+#include "CharacterLogDB.h"
 #include "CIdentifyEnterTraceLog.h"
 #include "Client/Account/CAccountClient.h"
+#include "Client/CClientMgr.h"
 #include "RagnarokLobbyServer/Network3/AsyncProcessMgr.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/CGlobalInfoDB.h"
+#include "RagnarokLobbyServer/common/CMyMiniDumpUnhandledExceptionHandler.h"
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
+#include "RagnarokLobbyServer/common/IPInfoDB.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
 #include "RagnarokLobbyServer/common/NToggleButton.h"
+#include "RagnarokLobbyServer/common/Network.h"
 #include "RagnarokLobbyServer/common/ServerIdentity.h"
+#include "SecondPasswdMgr.h"
+#include "Server/CServerMgr.h"
 #include "Server/UserServer/CUserServer.h"
 #include "Server/ZoneServer/CZoneServer.h"
 #include "UserList.h"
@@ -25,7 +47,9 @@
 #include <string>
 #include <time.h>
 
+typedef UINT MMRESULT;
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
+extern "C" __declspec(dllimport) MMRESULT WINAPI timeEndPeriod(UINT uPeriod);
 
 enum {
   IDC_CRITICAL_ERROR_LOG = 20,
@@ -108,6 +132,9 @@ public:
 
 // GLOBAL: gl_00196
 CSingleInstance g_SingleInstance;
+
+// GLOBAL: gl_00198
+MMRESULT g_uTimePeriodResult;
 
 // GLOBAL: gl_00063
 std::map<int, std::map<int, int> > g_CharPasswdMap;
@@ -212,6 +239,84 @@ void WriteServerIdentityLog() {
 // FUNCTION: fn_00188
 void ClearCharPasswdMap(int in_AID) {
   g_CharPasswdMap[in_AID].clear();
+}
+
+// OFFSET: 0x00404A05
+// FUNCTION: fn_00189
+void CleanUp() {
+  HDC hdc;
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed...UserStreamMgr.Destory()");
+  ReleaseDC(g_hWnd, hdc);
+  g_bTimeThreadRun = false;
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed......");
+  ReleaseDC(g_hWnd, hdc);
+  Sleep(10);
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed.........AccountStreamMgr.Destroy()");
+  ReleaseDC(g_hWnd, hdc);
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed............");
+  Sleep(10);
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed..............ZoneSvrStreamMgr.Destroy()");
+  ReleaseDC(g_hWnd, hdc);
+
+  hdc = GetDC(g_hWnd);
+  SetTextColor(hdc, RGB(255, 0, 0));
+  TextOutFmt(hdc, 10, 480, "Waiting for all objects to be destroyed..........................................");
+  ReleaseDC(g_hWnd, hdc);
+  Sleep(10);
+
+  g_AsyncProcessMgr.Destroy();
+  CNetwork::m_cpSelf->CleanupNetwork();
+
+  g_uTimePeriodResult = timeEndPeriod(1);
+  if (g_uTimePeriodResult != 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2723, "timeEndPeriod failed, ret %u\n", g_uTimePeriodResult);
+  }
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2725, "server terminated -------------------");
+
+  CAccessibleMapInfoList::DestroyInstance();
+  CCharSlotChange::DestroyInstance();
+  CCharacterDB::DestroyInstance();
+  CCharacterLogDB::DestroyInstance();
+  CIPInfoDB::DestroyInstance();
+  CGlobalInfoDB::DestroyInstance();
+  InstanceNODBCSessionMgr()->Stop();
+  NODBCSessionMgr::DestroyInstance();
+  CUserVerify::DestroyInstance();
+  CUserList::DestroyInstance();
+  CLoginRequestMgr::DestroyInstance();
+  CNetwork::DestroyInstance();
+  CAsyncWorkMgr::DestroyInstance();
+  CProcessMgr::DestroyInstance();
+  CClientMgr::DestroyInstance();
+  CServerMgr::DestroyInstance();
+  NNetworkMgr::DestroyInstance();
+  CStartMapMgr::DestroyInstance();
+  CServerInfoList::DestroyInstance();
+  CIdentifyEnterTraceLog::DestroyInstance();
+  CEnterTraceLog::DestroyInstance();
+  CCriticalErrorLog::DestroyInstance();
+  CHsvrSchedulerIdentity::DestroyInstance();
+  NOutputTextMgr::DestroyInstance();
+  CMyMiniDumpUnhandledExceptionHandler::DestroyInstance();
+  CSecondPasswdMgr::DestroyInstance();
+  CCharacterConfig::DestroyInstance();
+  NMessageMgr::DestroyInstance();
+  NDataTransferMgr::DestroyInstance();
 }
 
 // OFFSET: 0x00404C64

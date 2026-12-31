@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "NLinearPacketQueue.h"
+#include "NNetworkMgr.h"
 #include "NPacketHandler.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
 
@@ -18,27 +19,6 @@ public:
   // OFFSET: 0x0041EF3E
   // FUNCTION: fn_00863
   virtual ~NStreamOperationPacketLength() {}
-};
-
-class NNetworkMgr {
-public:
-  static NNetworkMgr* m_cpSelf;
-
-  // INLINED
-  static NNetworkMgr* GetObj() {
-    return m_cpSelf;
-  }
-
-  /* 0004 */ bool m_bOK;
-  /* 0008 */ HANDLE m_hIOCP;
-
-  // INLINED
-  virtual ~NNetworkMgr() {}
-
-  // INLINED
-  HANDLE GetIOCPHandle() const {
-    return m_hIOCP;
-  }
 };
 
 class NStreamObject : public NRecycleObject {

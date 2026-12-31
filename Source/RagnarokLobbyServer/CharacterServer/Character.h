@@ -54,6 +54,7 @@ extern int g_nBillUserSlot;
 extern int g_nDefaultProducibleSlot;
 extern char g_szCurrentTime[1024];
 
+void CleanUp();
 void ClearCharPasswdMap(int in_AID);
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow);
 BOOL IsCharPasswdAuthed(int in_AID, int in_GID);

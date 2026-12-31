@@ -72,3 +72,8 @@ public:
     return m_bOK;
   }
 };
+
+// INLINED
+inline NODBCSessionMgr* InstanceNODBCSessionMgr() {
+  return NODBCSessionMgr::m_cpSelf;
+}

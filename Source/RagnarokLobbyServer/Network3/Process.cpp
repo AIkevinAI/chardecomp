@@ -17,6 +17,16 @@ CProcess::CProcess() {
 // FUNCTION: fn_02570
 CProcess::~CProcess() {}
 
+// OFFSET: 0x004590DA
+// FUNCTION: fn_02571
+void* CProcess::ScalarDeletingDestructor(unsigned int in_uFlags) {
+  this->CProcess::~CProcess();
+  if (in_uFlags & 1) {
+    ::operator delete(this);
+  }
+  return this;
+}
+
 // OFFSET: 0x004590F9
 // FUNCTION: fn_02572
 void CProcess::Open(unsigned int in_dwSessionID, unsigned int in_dwIP) {

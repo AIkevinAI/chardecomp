@@ -17,6 +17,8 @@ public:
   CProcess();
   virtual ~CProcess();
 
+  void* ScalarDeletingDestructor(unsigned int in_uFlags);
+
   virtual bool CloseOuter(DWORD dwSessionID, DWORD dwTime);
   virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast);
   virtual bool OnRecv(char* buffer, int* len) = 0;

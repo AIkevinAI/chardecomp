@@ -82,6 +82,12 @@ int CAccessibleMapInfoList::GetMapStatus(const char* in_pMapName) {
   return -1;
 }
 
+// OFFSET: 0x00401EA8
+// FUNCTION: fn_00060
+bool CAccessibleMapInfoList::Init() {
+  return LoadAccessibleMapListFromFile() != 0;
+}
+
 // OFFSET: 0x00401EB3
 // FUNCTION: fn_00061
 void CAccessibleMapInfoList::InsertEscape(int in_ZSID, std::string in_MapName, int in_X, int in_Y) {

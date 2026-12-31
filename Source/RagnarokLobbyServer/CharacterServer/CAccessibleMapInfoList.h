@@ -52,4 +52,6 @@ public:
   bool IsAccessible(const char* in_pMapName, int in_ZSID);
   bool IsJail(std::string in_MapName);
   bool UpdateStatus();
+  bool Init();
+  bool LoadAccessibleMapListFromFile();
 };

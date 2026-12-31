@@ -1,0 +1,102 @@
+#pragma once
+
+#include <windows.h>
+
+#include <memory>
+#include <set>
+
+template <typename T>
+class NSchedulerTask {
+public:
+  /* 0004 */ unsigned int m_Identity;
+  /* 0008 */ unsigned long m_Time;
+
+  virtual bool operator()(T* in_cpOwner) = 0;
+
+  // INLINED
+  virtual ~NSchedulerTask() {}
+
+  // INLINED
+  __forceinline unsigned long GetTime() const {
+    return m_Time;
+  }
+};
+
+template <typename T>
+class NScheduler {
+public:
+  class lcTaskCompare {
+  public:
+    // INLINED
+    bool operator()(const std::tr1::shared_ptr<NSchedulerTask<T> >& in_lhs, const std::tr1::shared_ptr<NSchedulerTask<T> >& in_rhs) const {
+      return in_lhs->GetTime() < in_rhs->GetTime();
+    }
+  };
+
+  typedef std::multiset<std::tr1::shared_ptr<NSchedulerTask<T> >, lcTaskCompare> TASKCONTAINER;
+
+  /* 0004 */ TASKCONTAINER m_Tasks;
+
+  virtual ~NScheduler();
+
+  NScheduler();
+  void Insert(std::tr1::shared_ptr<NSchedulerTask<T> >& in_Task);
+  bool Process(T* in_cpOwner);
+
+  // INLINED
+  void Init() {
+    m_Tasks.clear();
+  }
+};
+
+// OFFSET: 0x00422DBC
+// FUNCTION: fn_01046
+// OFFSET: 0x00424957
+// FUNCTION: fn_01127
+template <typename T>
+NScheduler<T>::NScheduler() {}
+
+// OFFSET: 0x00422EE6
+// FUNCTION: fn_01049
+// OFFSET: 0x00424A96
+// FUNCTION: fn_01131
+// OFFSET: 0x0041EE2D
+// FUNCTION: fn_00859
+template <typename T>
+NScheduler<T>::~NScheduler() {
+  m_Tasks.clear();
+}
+
+// OFFSET: 0x00423158
+// FUNCTION: fn_01063
+// OFFSET: 0x00424CBD
+// FUNCTION: fn_01144
+template <typename T>
+void NScheduler<T>::Insert(std::tr1::shared_ptr<NSchedulerTask<T> >& in_Task) {
+  if (in_Task.get() != NULL) {
+    m_Tasks.insert(in_Task);
+  }
+}
+
+// OFFSET: 0x00423265
+// FUNCTION: fn_01066
+// OFFSET: 0x00424D67
+// FUNCTION: fn_01146
+template <typename T>
+bool NScheduler<T>::Process(T* in_cpOwner) {
+  typename TASKCONTAINER::iterator iter = m_Tasks.begin();
+  if (iter == m_Tasks.end()) {
+    return false;
+  }
+
+  std::tr1::shared_ptr<NSchedulerTask<T> > Task = *iter;
+  if (Task->GetTime() > timeGetTime()) {
+    return false;
+  }
+
+  m_Tasks.erase(iter);
+  if (!(*Task)(in_cpOwner)) {
+    this->Insert(Task);
+  }
+  return true;
+}

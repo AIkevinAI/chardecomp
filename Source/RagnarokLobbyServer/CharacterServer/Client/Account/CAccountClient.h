@@ -5,6 +5,7 @@
 #include "CAccountClientPacketHandler.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/CClient.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NScheduler.h"
 
 class NStreamObject;
 
@@ -33,7 +34,7 @@ public:
   static CAccountClient* m_cpSelf;
 
   /* 0034 */ lcProcessStep m_ProcessStep;
-  /* 0040 */ char unknown_0040[0xC];
+  /* 0040 */ NScheduler<CAccountClient> m_Scheduler;
   /* 004C */ NMessageQueue m_MessageQueue;
   /* 0084 */ CAccountClientPacketHandler m_PacketHandler;
   /* 00E0 */ NStreamObject* m_pStreamObject;

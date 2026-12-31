@@ -9,67 +9,8 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NScheduler.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObject.h"
-
-#include <memory>
-#include <set>
-
-template <typename T>
-class NSchedulerTask {
-public:
-  /* 0004 */ unsigned int m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  virtual bool operator()(T* in_pOwner) = 0;
-
-  // INLINED
-  virtual ~NSchedulerTask() {}
-
-  // INLINED
-  unsigned long GetTime() const {
-    return m_Time;
-  }
-};
-
-template <typename T>
-class NScheduler {
-public:
-  class lcCompare {
-  public:
-    // INLINED
-    bool operator()(const std::shared_ptr<NSchedulerTask<T> >& in_lhs, const std::shared_ptr<NSchedulerTask<T> >& in_rhs) const {
-      return in_lhs->GetTime() < in_rhs->GetTime();
-    }
-  };
-
-  typedef std::multiset<std::shared_ptr<NSchedulerTask<T> >, lcCompare> TASK_CONTAINER;
-  typedef typename TASK_CONTAINER::iterator TASK_CONTAINER_ITER;
-
-  /* 0004 */ TASK_CONTAINER m_TaskContainer;
-
-  virtual ~NScheduler();
-
-  NScheduler();
-  void Insert(std::shared_ptr<NSchedulerTask<T> >& in_Task);
-  bool Process(T* in_pOwner);
-
-  // INLINED
-  void Init() {
-    m_TaskContainer.clear();
-  }
-};
-
-// OFFSET: 0x00424957
-// FUNCTION: fn_01127
-template <typename T>
-NScheduler<T>::NScheduler() {}
-
-// OFFSET: 0x00424A96
-// FUNCTION: fn_01131
-template <typename T>
-NScheduler<T>::~NScheduler() {
-  m_TaskContainer.clear();
-}
 
 class CZoneSessionObject : public NInter, public NRecycleObject, public NObject {
 public:

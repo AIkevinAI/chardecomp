@@ -3,6 +3,7 @@
 #include "CAccountClient.h"
 
 #include "CAccountClientPacketLengthMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 // GLOBAL: gl_00039
@@ -16,6 +17,13 @@ namespace {
 // OFFSET: 0x0041EE13
 // FUNCTION: fn_00858
 CAccountClient::lcProcessStep::lcProcessStep() : m_Step(STEP_NONE), m_Time(timeGetTime()) {}
+
+// OFFSET: 0x0041EEC2
+// FUNCTION: fn_00862
+CAccountClient::~CAccountClient() {
+  this->Destroy();
+  NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
 
 // OFFSET: 0x0041F50B
 // FUNCTION: fn_00884

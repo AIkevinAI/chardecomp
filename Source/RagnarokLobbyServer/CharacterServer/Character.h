@@ -20,6 +20,7 @@ public:
   int Load(const char* in_pFileName, int in_Unused);
 };
 
+extern const char* g_szGlobalDBName;
 extern const char* g_szIPInfoDBName;
 extern const char* g_szCharacterLogDBName;
 extern const char* g_szCharacterDBName;

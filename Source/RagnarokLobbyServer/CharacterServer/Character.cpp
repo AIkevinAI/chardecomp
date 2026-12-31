@@ -33,6 +33,9 @@ enum {
   IDC_IDENTIFY_ENTER_TRACE_LOG = 24,
 };
 
+// GLOBAL: gl_00199
+const char* g_szGlobalDBName = "global";
+
 // GLOBAL: gl_00103
 const char* g_szIPInfoDBName = "ipinfo";
 

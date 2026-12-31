@@ -24,6 +24,7 @@ class CServerInfoList {
 public:
   static CServerInfoList* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   /* 0004 */ bool m_bOK;
@@ -34,7 +35,13 @@ public:
 
   CServerInfoList();
 
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
   int GetSID(unsigned long in_IP, int in_Type);
   std::vector<SSERVERINFO> GetServerInfoList(const int in_Type, const int in_DestinationOneSID);
   BOOL GetServerInfo(SSERVERINFO* out_pServerInfo, int in_SID);
+  std::tuple<bool, std::string, std::string, int> Init();
 };

@@ -32,7 +32,7 @@ struct USERINFO {
   /* 00E4 */ char unknown_00E4[2];
   /* 00E6 */ bool unknown_00E6;
   /* 00E7 */ bool bAuthSecondPW;
-  /* 00E8 */ char unknown_00E8;
+  /* 00E8 */ bool unknown_00E8;
   /* 00E9 */ bool unknown_00E9;
   /* 00EA */ char unknown_00EA[2];
 };
@@ -108,6 +108,7 @@ public:
   bool SendCharInfo(int in_GID);
   bool ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
+  bool SendCharInfoPerPage();
   bool ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_pPacket);

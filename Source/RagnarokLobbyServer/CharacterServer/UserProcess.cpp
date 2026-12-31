@@ -45,6 +45,7 @@
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <algorithm>
+#include <malloc.h>
 #include <string>
 
 #include <string.h>
@@ -69,6 +70,7 @@ enum {
   HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD = 0x8C4,
   HEADER_HC_ACK_CHANGE_CHARACTER_SLOT = 0x8D5,
   HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_HC_ACK_CHARINFO_PER_PAGE = 0x99D,
   HEADER_HC_REFUSE_SELECTCHAR = 0x2CA,
   HEADER_HC_DELETE_CHAR3_RESERVED = 0x828,
   HEADER_HA_LOGIN = 0x2905,
@@ -180,6 +182,13 @@ struct PACKET_HC_CHAR_INFO {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ CHARACTER_INFO CharacterInfo;
 };
+
+struct PACKET_HC_ACK_CHARINFO_PER_PAGE {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ short PacketLength;
+};
+
+C_ASSERT(sizeof(PACKET_HC_ACK_CHARINFO_PER_PAGE) == 4);
 
 struct PACKET_CH_ENTER {
   /* 0000 */ unsigned short PacketType;
@@ -2208,6 +2217,63 @@ bool CUserProcess::ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket)
     packet.PacketType = HEADER_HA_PING_LIVE;
     packet.AID = p->AID;
     CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
+  }
+  return true;
+}
+
+// OFFSET: 0x00418BE8
+// FUNCTION: fn_00687
+bool CUserProcess::SendCharInfoPerPage() {
+  int nMaxPage = (g_nMaxUserSlot + 2) / 3;
+  if (m_SendChar.m_SendCount >= nMaxPage) {
+    CloseOuter(m_dwSessionID, 0);
+    return false;
+  }
+  ++m_SendChar.m_SendCount;
+  if (m_SendChar.m_bComplete) {
+    return true;
+  }
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return false;
+  }
+
+  PACKET_HC_ACK_CHARINFO_PER_PAGE* pPacket =
+    static_cast<PACKET_HC_ACK_CHARINFO_PER_PAGE*>(_malloca(sizeof(PACKET_HC_ACK_CHARINFO_PER_PAGE) + sizeof(CHARACTER_INFO) * 3));
+  if (pPacket != NULL) {
+    pPacket->PacketType = HEADER_HC_ACK_CHARINFO_PER_PAGE;
+    CHARACTER_INFO* pCharacterInfo = reinterpret_cast<CHARACTER_INFO*>(pPacket + 1);
+    int nCount = 0;
+    int nIndex = m_SendChar.m_Index;
+    for (CCharInfoList::iterator it = m_CharInfoList.begin() + nIndex; it != m_CharInfoList.end(); ++it, ++pCharacterInfo) {
+      if (nIndex >= g_nMaxUserSlot || it->GID == 0) {
+        break;
+      }
+      CHARINFO charInfo = *it;
+      MakeCharacterInfo(GetIPAddr(), &charInfo, pCharacterInfo);
+      ++nIndex;
+      m_SendChar.m_Index = nIndex;
+      if (++nCount >= 3) {
+        break;
+      }
+    }
+    pPacket->PacketLength = static_cast<short>(sizeof(PACKET_HC_ACK_CHARINFO_PER_PAGE) + sizeof(CHARACTER_INFO) * nCount);
+    Send(reinterpret_cast<char*>(pPacket), pPacket->PacketLength, m_dwSessionID, false);
+
+    if (static_cast<size_t>(m_SendChar.m_Index) >= m_CharInfoList.size()) {
+      m_SendChar.m_bComplete = true;
+      if (nCount >= 3) {
+        PACKET_HC_ACK_CHARINFO_PER_PAGE packet = {0};
+        packet.PacketType = HEADER_HC_ACK_CHARINFO_PER_PAGE;
+        packet.PacketLength = sizeof(packet);
+        Send(reinterpret_cast<char*>(&packet), packet.PacketLength, m_dwSessionID, false);
+      }
+    }
+    _freea(pPacket);
+  }
+  if (m_SendChar.m_bComplete) {
+    SendSecondPasswdLogin(m_dwAID, m_dwSessionID, userInfo.bAuthSecondPW, userInfo.unknown_00E8);
   }
   return true;
 }

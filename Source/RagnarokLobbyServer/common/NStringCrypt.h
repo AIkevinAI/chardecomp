@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 class NStringCrypt {
 public:
@@ -11,4 +12,6 @@ public:
 
   NStringCrypt(const unsigned long in_Seed, const unsigned long in_Multiplier, const unsigned long in_Increment, const std::string in_Key);
   virtual ~NStringCrypt();
+
+  std::pair<bool, std::string> Decrypt(const std::string in_Text) const;
 };

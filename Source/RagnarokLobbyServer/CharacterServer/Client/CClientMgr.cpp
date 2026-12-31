@@ -51,6 +51,13 @@ CClientMgr::CClientMgr() {
   }
 }
 
+// OFFSET: 0x00420E12
+// FUNCTION: fn_00957
+CClientMgr::~CClientMgr() {
+  this->Destroy();
+  NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
+
 // OFFSET: 0x00420FA5
 // FUNCTION: fn_00964
 bool CClientMgr::Create() {
@@ -88,6 +95,14 @@ bool CClientMgr::CreateInstance() {
     return false;
   }
   return true;
+}
+
+// OFFSET: 0x004210F3
+// FUNCTION: fn_00966
+void CClientMgr::Destroy() {
+  m_ClientContainer.clear();
+  CAccountClient::DestroyInstance();
+  CClientConnectThread::DestroyInstance();
 }
 
 // OFFSET: 0x00421112

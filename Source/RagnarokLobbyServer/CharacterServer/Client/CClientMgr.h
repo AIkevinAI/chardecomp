@@ -19,6 +19,7 @@ public:
   static void DestroyInstance();
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  virtual ~CClientMgr();
 
   /* 000C */ bool m_bOK;
   /* 0010 */ NMessageQueue m_MessageQueue;
@@ -33,6 +34,7 @@ public:
   }
 
   bool Create();
+  void Destroy();
   CClient* GetClient(const unsigned int in_ClientID);
   bool Insert(CClient* in_pClient);
   void ProcessMessage();

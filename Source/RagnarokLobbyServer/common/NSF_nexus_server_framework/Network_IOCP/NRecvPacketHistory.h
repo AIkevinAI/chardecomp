@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <string>
 #include <utility>
 
 class NRecvPacketHistory {
@@ -12,4 +13,5 @@ public:
   virtual ~NRecvPacketHistory();
 
   void Add(const int in_Header, const int in_Length);
+  std::string Get() const;
 };

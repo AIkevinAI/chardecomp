@@ -25,4 +25,5 @@ public:
   virtual void Reset() = 0;
 
   std::string GetIPAddr();
+  std::string GetName();
 };

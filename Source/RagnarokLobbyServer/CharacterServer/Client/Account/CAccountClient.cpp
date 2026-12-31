@@ -3,7 +3,12 @@
 #include "CAccountClient.h"
 
 #include "CAccountClientPacketLengthMgr.h"
+#include "RagnarokLobbyServer/CharacterServer/Client/CClientMgr.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NRecvPacketHistory.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 #include <new>
@@ -11,9 +16,90 @@
 // GLOBAL: gl_00039
 CAccountClient* CAccountClient::m_cpSelf = NULL;
 
+// GLOBAL: gl_00040
+NRecvPacketHistory g_RecvPacketHistory(5);
+
 namespace {
-  // GLOBAL: gl_00041
-  NStreamOperationPacketLength g_PacketLength;
+#pragma pack(push, 1)
+struct PACKET_HA_LIVE_PING {
+  /* 0000 */ short PacketType;
+};
+#pragma pack(pop)
+
+class NClientStreamOperationPacketLength : public NStreamOperationPacketLength {
+public:
+  virtual int GetPacketLength(const char* in_pBuf, const unsigned int in_DataLength);
+};
+
+class lcCAccountClientLivePing : public NSchedulerTask<CAccountClient> {
+public:
+  virtual bool operator()(CAccountClient* in_cpOwner);
+
+  lcCAccountClientLivePing();
+};
+
+// GLOBAL: gl_00041
+NClientStreamOperationPacketLength g_PacketLength;
+
+// OFFSET: 0x0041EF58
+// FUNCTION: fn_00866
+int NClientStreamOperationPacketLength::GetPacketLength(const char* in_pBuf, const unsigned int in_DataLength) {
+  if (in_DataLength < 2) {
+    return 0;
+  }
+
+  const unsigned short packetID = *(const unsigned short*)in_pBuf;
+  const CAccountClientPacketLengthMgr::lcPacketLength length = CAccountClientPacketLengthMgr::m_cpSelf->GetPacketLength(packetID);
+  unsigned short packetSize;
+  if (length.m_Type == CAccountClientPacketLengthMgr::lcPacketLength::TYPE_FIXED) {
+    packetSize = length.m_MinSize;
+  } else if (length.m_Type == CAccountClientPacketLengthMgr::lcPacketLength::TYPE_VARIABLE) {
+    if (in_DataLength < 4) {
+      return 0;
+    }
+
+    packetSize = *(const unsigned short*)&in_pBuf[2];
+    if (packetSize < length.m_MinSize || packetSize > length.m_MaxSize) {
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("Client\\Account\\CAccountClient.cpp", 85, "[ASVR] unknown packet received header(%d)", packetID);
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("Client\\Account\\CAccountClient.cpp", 86, "[ASVR] history:%s", g_RecvPacketHistory.Get().c_str());
+      return -1;
+    }
+  } else {
+    CCriticalErrorLog::m_cpSelf->WriteFmtAlways("Client\\Account\\CAccountClient.cpp", 92, "[ASVR] unknown packet received header(%d)", packetID);
+    CCriticalErrorLog::m_cpSelf->WriteFmtAlways("Client\\Account\\CAccountClient.cpp", 93, "[ASVR] history:%s", g_RecvPacketHistory.Get().c_str());
+    return -1;
+  }
+
+  if (packetSize > in_DataLength) {
+    return 0;
+  }
+
+  g_RecvPacketHistory.Add(packetID, packetSize);
+  return packetSize;
+}
+
+// OFFSET: 0x0041EDD1
+// FUNCTION: fn_00857
+lcCAccountClientLivePing::lcCAccountClientLivePing() : NSchedulerTask<CAccountClient>(1, timeGetTime() + 3000) {}
+
+// OFFSET: 0x0041F077
+// FUNCTION: fn_00868
+bool lcCAccountClientLivePing::operator()(CAccountClient* in_cpOwner) {
+  const unsigned long curTime = timeGetTime();
+  if (curTime - in_cpOwner->m_PacketHandler.m_LastRecvTime > 18000) {
+    in_cpOwner->AddDisconnectReqCnt("Client\\Account\\CAccountClient.cpp", 182);
+    return true;
+  }
+
+  if (curTime - in_cpOwner->m_LastSendTime > 3000) {
+    PACKET_HA_LIVE_PING packet;
+    packet.PacketType = 0x2ADC;
+    in_cpOwner->Send(reinterpret_cast<const char*>(&packet), sizeof(packet));
+  }
+
+  m_Time += 3000;
+  return false;
+}
 }
 
 // OFFSET: 0x0041ECD8
@@ -36,6 +122,44 @@ CAccountClient::lcProcessStep::lcProcessStep() : m_Step(STEP_NONE), m_Time(timeG
 CAccountClient::~CAccountClient() {
   this->Destroy();
   NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
+
+// OFFSET: 0x0041F240
+// FUNCTION: fn_00879
+void CAccountClient::AddDisconnectReqCnt(const char* in_pFileName, const int in_Line) {
+  ++m_DisconnectReqCnt;
+  CCriticalErrorLog::m_cpSelf->WriteFmtAlways(in_pFileName, in_Line, "CAccountClient::AddDisconnectReqCnt");
+}
+
+// OFFSET: 0x0041F263
+// FUNCTION: fn_00880
+bool CAccountClient::AsyncSend(const char* in_pBuf, const unsigned int in_Size) {
+  return this->Send(in_pBuf, in_Size);
+}
+
+// OFFSET: 0x0041F26C
+// FUNCTION: fn_00881
+void CAccountClient::Slot18(SOCKET in_hSocket) {
+  if (m_pStreamObject == NULL) {
+    closesocket(in_hSocket);
+    return;
+  }
+  if (!m_pStreamObject->Open(in_hSocket)) {
+    closesocket(in_hSocket);
+    return;
+  }
+
+  m_ProcessStep.Set(lcProcessStep::STEP_CONNECT);
+  m_DisconnectReqCnt = 0;
+  m_bConnected = true;
+  m_LastSendTime = timeGetTime();
+  m_Scheduler.Insert(std::tr1::shared_ptr<NSchedulerTask<CAccountClient> >(new (std::nothrow) lcCAccountClientLivePing()));
+
+  NOutputTextMgr::m_cpSelf->InsertFmt("[%s] connect complete %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\Account\\CAccountClient.cpp", 244, "[acc connection] [%s] connect complete %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
+
+  m_PacketHandler.OnConnect();
+  g_RecvPacketHistory.m_History.clear();
 }
 
 // OFFSET: 0x0041F40B
@@ -84,10 +208,25 @@ void CAccountClient::Destroy() {
   CAccountClientPacketLengthMgr::DestroyInstance();
 }
 
+// OFFSET: 0x0041F531
+// FUNCTION: fn_00885
+void CAccountClient::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
 // OFFSET: 0x0041F54A
 // FUNCTION: fn_00886
 int CClient::GetField30() {
   return this->m_DisconnectReqCnt;
+}
+
+// OFFSET: 0x0041F54E
+// FUNCTION: fn_00887
+std::string CClient::GetName() {
+  return m_Name;
 }
 
 // OFFSET: 0x0041F580
@@ -101,6 +240,26 @@ std::string CClient::GetIPAddr() {
 void CAccountClient::Reset() {
   m_pStreamObject->Init(&m_PacketHandler, &g_PacketLength);
 }
+
+// OFFSET: 0x0041F605
+// FUNCTION: fn_00891
+void CAccountClient::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) == WAIT_OBJECT_0) {
+    std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> ret = m_MessageQueue.Get();
+    if (std::get<0>(ret) == true) {
+      const unsigned int message = std::get<1>(ret);
+      const unsigned int wParam = std::get<2>(ret);
+      const unsigned int lParam = std::get<3>(ret);
+      if (message == 0x20000) {
+        if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+          this->AddDisconnectReqCnt(NDataTransferMgr::m_cpSelf->GetStr(wParam).c_str(), lParam);
+        }
+      }
+    }
+  }
+}
+
+
 
 // OFFSET: 0x0041F954
 // FUNCTION: fn_00894

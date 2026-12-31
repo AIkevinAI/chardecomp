@@ -29,11 +29,18 @@ public:
     virtual ~lcProcessStep() {}
 
     lcProcessStep();
+
+    // INLINED
+    void Set(const enumStep in_Step) {
+      m_Step = in_Step;
+      m_Time = timeGetTime();
+    }
   };
 
   static CAccountClient* m_cpSelf;
 
   static bool CreateInstance(const NIPAddr in_IPAddr, const int in_Port);
+  static void DestroyInstance();
 
   /* 0034 */ lcProcessStep m_ProcessStep;
   /* 0040 */ NScheduler<CAccountClient> m_Scheduler;
@@ -59,8 +66,11 @@ public:
     return m_bOK;
   }
 
+  bool AsyncSend(const char* in_pBuf, const unsigned int in_Size);
   void Destroy();
   bool Init();
+  void ProcessClose();
+  void ProcessMessage();
 };
 
 static_assert(offsetof(CAccountClient, m_bConnected) == 0xE4, "");

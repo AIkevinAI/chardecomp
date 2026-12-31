@@ -9,7 +9,8 @@
 
 class NStreamOperationPacketLength {
 public:
-  // FOLDED: fn_00867
+  // OFFSET: 0x0041F071
+  // FUNCTION: fn_00867
   virtual int GetPacketLength(const char* in_pBuf, const unsigned int in_DataLength) {
     return -1;
   }

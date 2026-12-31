@@ -11,7 +11,11 @@ public:
   /* 0004 */ unsigned int m_Identity;
   /* 0008 */ unsigned long m_Time;
 
-  virtual bool operator()(T* in_cpOwner) = 0;
+  // OFFSET: 0x0041EF53
+  // FUNCTION: fn_00865
+  virtual bool operator()(T* in_cpOwner) {
+    return true;
+  }
 
   // INLINED
   virtual ~NSchedulerTask() {}
@@ -76,6 +80,8 @@ NScheduler<T>::~NScheduler() {
 // FUNCTION: fn_01063
 // OFFSET: 0x00424CBD
 // FUNCTION: fn_01144
+// OFFSET: 0x0041F5E7
+// FUNCTION: fn_00890
 template <typename T>
 void NScheduler<T>::Insert(std::tr1::shared_ptr<NSchedulerTask<T> >& in_Task) {
   if (in_Task.get() != NULL) {

@@ -243,6 +243,55 @@ bool CCharacterDB::HasCharacterPasswordColumn() {
   return true;
 }
 
+// OFFSET: 0x0040ACB1
+// FUNCTION: fn_00322
+BOOL CCharacterDB::MakeCharInfo(CHARINFO& in_Info) {
+  NODBCSessionHandler handler(g_szCharacterDBName);
+
+  char charName[24] = {0};
+  char mapName[16] = {0};
+  char restartMapName[16] = {0};
+  _snprintf_s(charName, sizeof(charName), _TRUNCATE, "%s", in_Info.charname);
+  _snprintf_s(mapName, sizeof(mapName), _TRUNCATE, "%s", in_Info.mapname);
+  _snprintf_s(restartMapName, sizeof(restartMapName), _TRUNCATE, "%s", in_Info.restartMapname);
+
+  SQLINTEGER cbNumber = 0;
+  SQLINTEGER cbString = SQL_NTS;
+  int result = 0;
+  handler.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &result, 0, &cbNumber);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(charName), 0, charName, 0, &cbString);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.AID, 0, &cbNumber);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(mapName), 0, mapName, 0, &cbString);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.xPos, 0, &cbNumber);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.yPos, 0, &cbNumber);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.CharNum, 0, &cbNumber);
+  handler.BindParameter(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.restartXPos, 0, &cbNumber);
+  handler.BindParameter(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.restartYPos, 0, &cbNumber);
+  handler.BindParameter(10, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(restartMapName), 0, restartMapName, 0, &cbString);
+  handler.BindParameter(11, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.head, 0, &cbNumber);
+  handler.BindParameter(12, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.headpalette, 0, &cbNumber);
+  handler.BindParameter(13, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Info.job, 0, &cbNumber);
+  handler.BindParameter(14, SQL_PARAM_INPUT, SQL_C_TINYINT, SQL_INTEGER, 0, 0, &in_Info.sex, 0, &cbNumber);
+
+  SQLRETURN ret = handler.ExecDirect("{ ? = call usp_MakeCharInfo_Tribe( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,? )}");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 233, "%s", handler.GetErrorString().c_str());
+      handler.Disconnect();
+    }
+    return FALSE;
+  }
+
+  while ((ret = handler.MoreResults()) != SQL_NO_DATA) {
+    if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 245, "%s", handler.GetErrorString().c_str());
+      handler.Disconnect();
+      return FALSE;
+    }
+  }
+
+  return result > 0;
+}
 
 // OFFSET: 0x0040AFED
 // FUNCTION: fn_00323
@@ -364,6 +413,39 @@ bool CCharacterDB::UpdateCharacterPassword(int in_AID, int in_Password, int in_N
   return false;
 }
 
+// OFFSET: 0x0040B54F
+// FUNCTION: fn_00328
+std::pair<bool, int> CCharacterDB::UpdateDeleteReservedDate(int in_AID, int in_GID, __time32_t in_Date) {
+  NODBCSessionHandler handler(g_szCharacterDBName);
+
+  int result = 0;
+  TIMESTAMP_STRUCT timestamp = NDateTime(in_Date);
+  SQLINTEGER cbNumber = 0;
+  SQLINTEGER cbTimestamp = sizeof(timestamp);
+  handler.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &result, 0, &cbNumber);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_AID, 0, &cbNumber);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_GID, 0, &cbNumber);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &cbTimestamp);
+
+  SQLRETURN ret = handler.ExecDirect("{ ? = call usp_chr_update_delrevdate_kor2( ?, ?, ? ) }");
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 421, "%s", handler.GetErrorString().c_str());
+      handler.Disconnect();
+    }
+    return std::make_pair(false, -1);
+  }
+
+  while ((ret = handler.MoreResults()) != SQL_NO_DATA) {
+    if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+      CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 433, "%s", handler.GetErrorString().c_str());
+      handler.Disconnect();
+      return std::make_pair(false, -1);
+    }
+  }
+
+  return std::make_pair(true, result);
+}
 
 // OFFSET: 0x0040B722
 // FUNCTION: fn_00329

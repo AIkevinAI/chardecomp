@@ -81,6 +81,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Client/CClientConnectThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/CClientMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgrScript.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServer.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/CServerMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServer.cpp": 1,

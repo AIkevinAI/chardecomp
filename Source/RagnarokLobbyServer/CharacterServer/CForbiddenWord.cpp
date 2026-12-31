@@ -20,6 +20,12 @@ bool CForbiddenWord::ContainsForbidden(const char* pWord) {
 }
 
 
+// OFFSET: 0x0040DA7C
+// FUNCTION: fn_00422
+bool CompareWordLength(char* pLeft, char* pRight) {
+  return strlen(pLeft) < strlen(pRight);
+}
+
 // OFFSET: 0x0040E2D9
 // FUNCTION: fn_00431
 void CForbiddenWord::AddForbiddenWord(const char* pWord) {

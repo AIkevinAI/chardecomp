@@ -1,5 +1,7 @@
 #include "CUserServerPacketLengthMgr.h"
 
+#include "RagnarokLobbyServer/common/CPacketLengthMap.h"
+
 #include <new>
 
 // GLOBAL: gl_00053
@@ -41,4 +43,17 @@ void CUserServerPacketLengthMgr::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = NULL;
   }
+}
+
+// OFFSET: 0x00422CB2
+// FUNCTION: fn_01043
+CUserServerPacketLengthMgr::lcPacketLength CUserServerPacketLengthMgr::GetPacketLength(const int in_PacketID) {
+  CPacketLengthMap::lcFindResult result;
+  result = g_PacketLengthMap.Find(in_PacketID);
+  if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_FIXED) {
+    return lcPacketLength(result.m_Length, result.m_Length, lcPacketLength::TYPE_FIXED);
+  } else if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_VARIABLE) {
+    return lcPacketLength(5120, result.m_Length, lcPacketLength::TYPE_VARIABLE);
+  }
+  return lcPacketLength(0, 0, lcPacketLength::TYPE_INVALID);
 }

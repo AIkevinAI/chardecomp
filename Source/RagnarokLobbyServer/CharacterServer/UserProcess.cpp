@@ -56,6 +56,22 @@ void CUserProcess::SetSession(CUserSessionObject* in_pSession) {
 }
 
 
+// OFFSET: 0x00414A68
+// FUNCTION: fn_00656
+CHARINFO* CUserProcess::GetCharInfoByGID(DWORD in_dwGID) {
+  struct FindCharInfo {
+    DWORD m_dwGID;
+    bool operator()(const CHARINFO& in_Info) const {
+      return in_Info.GID == m_dwGID;
+    }
+  } finder;
+  finder.m_dwGID = in_dwGID;
+  CCharInfoList::iterator it = std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), finder);
+  if (it == m_CharInfoList.end()) {
+    return NULL;
+  }
+  return &*it;
+}
 
 // OFFSET: 0x00414A8A
 // FUNCTION: fn_00657

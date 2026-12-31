@@ -33,6 +33,8 @@ public:
 
   static CAccountClient* m_cpSelf;
 
+  static bool CreateInstance(const NIPAddr in_IPAddr, const int in_Port);
+
   /* 0034 */ lcProcessStep m_ProcessStep;
   /* 0040 */ NScheduler<CAccountClient> m_Scheduler;
   /* 004C */ NMessageQueue m_MessageQueue;
@@ -50,7 +52,15 @@ public:
   virtual void Slot18(SOCKET in_hSocket);
   virtual void Reset();
 
+  CAccountClient(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port);
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
   void Destroy();
+  bool Init();
 };
 
 static_assert(offsetof(CAccountClient, m_bConnected) == 0xE4, "");

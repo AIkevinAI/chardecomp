@@ -53,6 +53,8 @@ public:
 // FUNCTION: fn_01046
 // OFFSET: 0x00424957
 // FUNCTION: fn_01127
+// OFFSET: 0x0041EC71
+// FUNCTION: fn_00854
 template <typename T>
 NScheduler<T>::NScheduler() {}
 

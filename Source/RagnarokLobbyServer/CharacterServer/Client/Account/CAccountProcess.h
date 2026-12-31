@@ -22,6 +22,8 @@ public:
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
   bool ProcessPacket_CheckServer(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_Disconnect(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_LivingAccount(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_LimitLevel(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_RemainTime(DWORD dwSessionID, char* pPacket);

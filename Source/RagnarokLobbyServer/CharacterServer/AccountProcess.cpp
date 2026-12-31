@@ -1,6 +1,8 @@
 #include "AccountProcess.h"
 
 #include "Character.h"
+#include "CLoginRequestMgr.h"
+#include "CUserVerify.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountProcess.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
@@ -8,15 +10,41 @@
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/Network.h"
+#include "UserList.h"
+#include "UserProcess.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
 
+enum {
+  BAN_NOT_SETTLED = 6,
+  BAN_IP_OVERFLOW = 9,
+  BAN_PAY_OUT = 10,
+  BAN_PAY_SUSPEND = 11,
+  BAN_PAY_CHANGE = 12,
+  BAN_PAY_WRONGIP = 13,
+  BAN_PAY_PNGAMEROOM = 14,
+  BAN_PC_IP_UNFAIR = 100,
+  BAN_SHUTDOWN_TEENAGER = 113,
+  BAN_BILLING_SERVER_ERROR = 114,
+};
+
 #pragma pack(push, 1)
+struct PACKET_NOTIFY_BAN {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+
 struct PACKET_CHECK_SERVER {
   /* 0000 */ short PacketType;
   /* 0002 */ int SID;
+};
+
+struct PACKET_DISCONNECT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ unsigned char ErrorCode;
 };
 
 struct PACKET_REMAINTIME {
@@ -30,6 +58,28 @@ struct PACKET_LIVING_ACCOUNT {
   /* 0002 */ char unknown_0002[12];
 };
 
+struct PACKET_LIMIT_INFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ int unknown_000A;
+  /* 000E */ char unknown_000E[20];
+  /* 0022 */ float unknown_0022;
+  /* 0026 */ float unknown_0026;
+  /* 002A */ float unknown_002A;
+  /* 002E */ short unknown_002E;
+  /* 0030 */ char unknown_0030[6];
+};
+
+struct PACKET_REQ_LIMIT_INFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned short Result;
+  /* 0004 */ DWORD AID;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ int unknown_000C;
+  /* 0010 */ int unknown_0010;
+};
+
 struct PACKET_LIMIT_LEVEL {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
@@ -37,9 +87,13 @@ struct PACKET_LIMIT_LEVEL {
 };
 #pragma pack(pop)
 
+C_ASSERT(sizeof(PACKET_NOTIFY_BAN) == 0x03);
 C_ASSERT(sizeof(PACKET_CHECK_SERVER) == 0x06);
+C_ASSERT(sizeof(PACKET_DISCONNECT) == 0x07);
 C_ASSERT(sizeof(PACKET_REMAINTIME) == 0x12);
 C_ASSERT(sizeof(PACKET_LIVING_ACCOUNT) == 0x0E);
+C_ASSERT(sizeof(PACKET_LIMIT_INFO) == 0x36);
+C_ASSERT(sizeof(PACKET_REQ_LIMIT_INFO) == 0x14);
 C_ASSERT(sizeof(PACKET_LIMIT_LEVEL) == 0x0A);
 
 // GLOBAL: gl_00089
@@ -115,6 +169,108 @@ bool CAccountProcess::ProcessPacket_CheckServer(DWORD dwSessionID, char* pPacket
   pServerInfoList->GetServerInfo(&serverInfo, pServerInfoList->GetSID(g_dwServerIP, 0));
   if (p->SID == serverInfo.SID) {
     CZoneServer::m_cpSelf->SendAll(pPacket, sizeof(PACKET_CHECK_SERVER));
+  }
+  return true;
+}
+
+// OFFSET: 0x00412DC5
+// FUNCTION: fn_00601
+bool CAccountProcess::ProcessPacket_Disconnect(DWORD dwSessionID, char* pPacket) {
+  PACKET_DISCONNECT* p = reinterpret_cast<PACKET_DISCONNECT*>(pPacket);
+  PACKET_DISCONNECT zonePacket;
+  zonePacket.AID = p->AID;
+  zonePacket.ErrorCode = p->ErrorCode;
+  if (0x2973 == p->PacketType) {
+    zonePacket.PacketType = 0x2974;
+  } else {
+    zonePacket.PacketType = 0x290E;
+  }
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
+
+  CUserVerify::m_cpSelf->DeleteUserVerify(p->AID);
+  if (g_bUseCharacterPassword) {
+    ClearCharPasswdMap(p->AID);
+  }
+
+  CLoginRequestMgr::lcRequest request;
+  memset(&request, 0, sizeof(request));
+  const BOOL bRequest = CLoginRequestMgr::m_cpSelf->Pop(p->AID, &request);
+  USERINFO userInfo = {0};
+  const BOOL bUser = CUserList::m_cpSelf->Pop(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo));
+  if (!bRequest && !bUser) {
+    return true;
+  }
+
+  PACKET_NOTIFY_BAN packet = {0x81};
+  packet.ErrorCode = p->ErrorCode;
+  switch (packet.ErrorCode) {
+  case BAN_IP_OVERFLOW:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1629, "ProcessPacket_Disconnect - %s  reason: BAN_IP_OVERFLOW(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_PAY_OUT:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1640, "ProcessPacket_Disconnect - %s  reason: BAN_PAY_OUT(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_PAY_SUSPEND:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1651, "ProcessPacket_Disconnect - %s  reason: BAN_PAY_SUSPEND(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_PAY_CHANGE:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1662, "ProcessPacket_Disconnect - %s  reason: BAN_PAY_CHANGE(%d)\n", userInfo.ID, packet.ErrorCode);
+    packet.ErrorCode = p->ErrorCode;
+    break;
+  case BAN_PAY_WRONGIP:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1680, "ProcessPacket_Disconnect - %s  reason: BAN_PAY_WRONGIP(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_PAY_PNGAMEROOM:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1691, "ProcessPacket_Disconnect - %s  reason: BAN_PAY_PNGAMEROOM(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_NOT_SETTLED:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1702, "ProcessPacket_Disconnect - %s  reason: BAN_NOT_SETTLED(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_PC_IP_UNFAIR:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1713, "ProcessPacket_Disconnect - %s  reason: BAN_PC_IP_UNFAIR(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_SHUTDOWN_TEENAGER:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1739, "ProcessPacket_Disconnect - %s  reason: (BAN_SHUTDOWN_TEENAGER || BAN_PLANNED_TIME_SHUTDOWN) - (%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  case BAN_BILLING_SERVER_ERROR:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 1751, "ProcessPacket_Disconnect - %s  reason: BAN_BILLING_SERVER_ERROR(%d)\n", userInfo.ID, packet.ErrorCode);
+    break;
+  }
+
+  if (bRequest) {
+    if (request.m_pProcess != NULL) {
+      request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
+      request.m_pProcess->CloseOuter(request.unknown_0004, 5000);
+    }
+  } else if (bUser) {
+    if (userInfo.pProcess != NULL) {
+      userInfo.pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), userInfo.dwSessionID, false);
+      userInfo.pProcess->CloseOuter(userInfo.dwSessionID, 5000);
+    }
+  }
+  return true;
+}
+
+// OFFSET: 0x00413083
+// FUNCTION: fn_00602
+bool CAccountProcess::ProcessPacket_LimitInfo(DWORD dwSessionID, char* pPacket) {
+  PACKET_REQ_LIMIT_INFO* p = reinterpret_cast<PACKET_REQ_LIMIT_INFO*>(pPacket);
+  switch (p->Result) {
+  case 1: {
+    USERINFO userInfo = {0};
+    if (CUserList::m_cpSelf->Pop(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
+      userInfo.unknown_00DC = p->unknown_000C;
+      userInfo.unknown_00E9 = false;
+
+      PACKET_LIMIT_INFO packet;
+      memset(&packet, 0, sizeof(packet));
+      MakePacketLimitInfo(&packet, &userInfo, userInfo.unknown_0008);
+      packet.unknown_000A = 1;
+      CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+      CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+    }
+    break;
+  }
   }
   return true;
 }

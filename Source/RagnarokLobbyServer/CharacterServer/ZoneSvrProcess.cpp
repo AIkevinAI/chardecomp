@@ -288,6 +288,11 @@ void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
   }
 }
 
+// FOLDED: fn_00721
+int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown) {
+  return 0;
+}
+
 // OFFSET: 0x00419F38
 // FUNCTION: fn_00723
 bool CZoneSvrProcess::OnPacket2908(DWORD dwSessionID, char* pPacket) {

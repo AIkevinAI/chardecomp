@@ -32,6 +32,7 @@ extern bool g_bMakeCharacter;
 extern bool g_bTimeThreadRun;
 extern bool g_bCheckPermissionIP;
 extern int g_nServerSID;
+extern bool g_bUseCharacterPassword;
 extern DWORD g_dwServerIP;
 extern int g_nServerType;
 extern int g_nMaxUserSlot;

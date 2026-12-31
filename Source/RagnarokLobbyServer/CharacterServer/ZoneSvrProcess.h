@@ -6,6 +6,8 @@
 #include "RagnarokLobbyServer/Network3/Process.h"
 
 class CZoneSessionObject;
+struct PACKET_LIMIT_INFO;
+struct USERINFO;
 
 class CZoneSvrProcess : public CProcess, public CAsyncProcess {
 public:
@@ -36,3 +38,5 @@ public:
   void UpdateUserCount(int nServerID, int nUserCount);
   bool OnPacket2908(DWORD dwSessionID, char* pPacket);
 };
+
+int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown);

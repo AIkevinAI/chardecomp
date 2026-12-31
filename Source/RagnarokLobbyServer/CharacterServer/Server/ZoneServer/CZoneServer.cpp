@@ -71,6 +71,34 @@ void CZoneServer::SendAll(const char* in_pBuf, const unsigned int in_Size) {
   }
 }
 
+// OFFSET: 0x00423FC0
+// FUNCTION: fn_01105
+bool CZoneServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize) {
+  if (!CZoneServerPacketLengthMgr::CreateInstance()) {
+    return false;
+  }
+
+  m_pSessionObjectMgr = new (std::nothrow) CZoneSessionObjectMgr(in_MinSize);
+  if (m_pSessionObjectMgr == NULL) {
+    return false;
+  }
+  if (!m_pSessionObjectMgr->m_bOK) {
+    delete m_pSessionObjectMgr;
+    m_pSessionObjectMgr = NULL;
+    return false;
+  }
+
+  m_pAcceptThread = new (std::nothrow) CZoneServerAcceptThread(this->GetMyID(), in_IPAddr, in_Port);
+  if (m_pAcceptThread == NULL) {
+    return false;
+  }
+  if (!m_pAcceptThread->m_bOK) {
+    delete m_pAcceptThread;
+    m_pAcceptThread = NULL;
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x00424167
 // FUNCTION: fn_01107
@@ -141,6 +169,14 @@ void CZoneServer::Accept(const SOCKET in_Socket, const unsigned long in_IP) {
   NOutputTextMgr::m_cpSelf->InsertFmt("[%s] accept session object %s", m_Name.c_str(), NIPAddrc(NIPAddr(in_IP)));
 }
 
+// OFFSET: 0x004243FC
+// FUNCTION: fn_01111
+bool CZoneServer::Start() {
+  if (!m_pAcceptThread->Begin()) {
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x0042431B
 // FUNCTION: fn_01110

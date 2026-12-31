@@ -6,12 +6,12 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 
+#include <hash_map>
 #include <string>
-#include <unordered_map>
 
 class CClientMgr : public NInter, public NObject {
 public:
-  typedef std::unordered_map<std::string, CClient*> CLIENTCONTAINER;
+  typedef stdext::hash_map<std::string, CClient*> CLIENTCONTAINER;
 
   static CClientMgr* m_cpSelf;
 
@@ -23,6 +23,7 @@ public:
   /* 0068 */ NScheduler<CClientMgr> m_Scheduler;
 
   CClient* GetClient(const unsigned int in_ClientID);
+  bool Insert(CClient* in_pClient);
   void ProcessMessage();
   void OnConnectFail(const unsigned int in_ClientID);
   void OnCreateSocketFail(const unsigned int in_ClientID);

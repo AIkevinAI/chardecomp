@@ -59,6 +59,15 @@ CClient* CClientMgr::GetClient(const unsigned int in_ClientID) {
   return NULL;
 }
 
+// OFFSET: 0x00421172
+// FUNCTION: fn_00970
+bool CClientMgr::Insert(CClient* in_pClient) {
+  if (m_ClientContainer.insert(CLIENTCONTAINER::value_type(in_pClient->GetName(), in_pClient)).second) {
+    return true;
+  }
+  return false;
+}
+
 // OFFSET: 0x004211DE
 // FUNCTION: fn_00971
 void CClientMgr::ProcessMessage() {

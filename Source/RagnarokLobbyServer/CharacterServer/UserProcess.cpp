@@ -190,6 +190,14 @@ struct PACKET_HC_ACK_CHARINFO_PER_PAGE {
 
 C_ASSERT(sizeof(PACKET_HC_ACK_CHARINFO_PER_PAGE) == 4);
 
+struct PACKET_CH_SELECT_ACCESSIBLE_MAPNAME {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned char CharNum;
+  /* 0003 */ unsigned char MapIndex;
+};
+
+C_ASSERT(sizeof(PACKET_CH_SELECT_ACCESSIBLE_MAPNAME) == 4);
+
 struct PACKET_CH_ENTER {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ DWORD AID;
@@ -2313,5 +2321,100 @@ bool CUserProcess::SendCharInfoPerPage() {
   if (m_SendChar.m_bComplete) {
     SendSecondPasswdLogin(m_dwAID, m_dwSessionID, userInfo.bAuthSecondPW, userInfo.unknown_00E8);
   }
+  return true;
+}
+
+// OFFSET: 0x004187BC
+// FUNCTION: fn_00685
+bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSessionID, char* in_pPacket) {
+  // GLOBAL: gl_00238
+  static CCharacterDB* pAccessibleCharDB = CCharacterDB::m_cpSelf;
+  // GLOBAL: gl_00239
+  static CMapInfoList* pAccessibleMapList = CMapInfoList::m_cpSelf;
+  // GLOBAL: gl_00240
+  static CZoneServerInfoList* pAccessibleZoneList = CZoneServerInfoList::m_cpSelf;
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return false;
+  }
+
+  PACKET_CH_SELECT_ACCESSIBLE_MAPNAME packet = *reinterpret_cast<const PACKET_CH_SELECT_ACCESSIBLE_MAPNAME*>(in_pPacket);
+  int nCharIndex = -1;
+  int nIndex = 0;
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end() && nIndex < g_nMaxUserSlot; ++it, ++nIndex) {
+    if (it->GID != 0 && it->CharNum == packet.CharNum) {
+      nCharIndex = nIndex;
+      break;
+    }
+  }
+  if (nCharIndex == -1) {
+    return false;
+  }
+
+  int nMapIndex = packet.MapIndex;
+  bool bAccessible = CAccessibleMapInfoList::m_cpSelf->IsAccessible(nMapIndex);
+  if (unknown_0058 == 0 || unknown_0058 != static_cast<int>(m_CharInfoList[nCharIndex].GID)) {
+    std::string ip = CNetwork::m_cpSelf->GetTextIP(m_dwIP);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp",
+      0x12C7,
+      "Unexpected PACKET_CH_SELECT_ACCESSIBLE_MAPNAME %s[%d] by Client[AID:%d IP:%s]\n",
+      bAccessible ? "Y" : "N",
+      nMapIndex,
+      m_dwAID,
+      ip.c_str());
+    return false;
+  }
+
+  if (!bAccessible) {
+    CAccessibleMapInfoList::m_cpSelf->UpdateStatus();
+    PACKET_HC_NOTIFY_ACCESSIBLE_MAPNAME mapPacket;
+    mapPacket.PacketType = HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME;
+    std::vector<SACCESSIBLEMAPINFO> mapList = CAccessibleMapInfoList::m_cpSelf->GetAccessibleMapList();
+    int nMapListSize = mapList.size() * sizeof(SACCESSIBLEMAPINFO);
+    mapPacket.PacketLength = static_cast<short>(sizeof(mapPacket) + nMapListSize);
+    Send(reinterpret_cast<char*>(&mapPacket), sizeof(mapPacket), in_dwSessionID, false);
+    Send(reinterpret_cast<char*>(mapList.data()), nMapListSize, in_dwSessionID, false);
+    return true;
+  }
+
+  if (nCharIndex >= g_nMaxUserSlot) {
+    return false;
+  }
+  std::pair<bool, SESCAPEINFO> escapeInfo = CAccessibleMapInfoList::m_cpSelf->GetEscapeInfo(nMapIndex);
+  if (!escapeInfo.first) {
+    return false;
+  }
+  if (!pAccessibleCharDB->UpdateAccessibleMapInfo(
+        m_CharInfoList[nCharIndex].GID, escapeInfo.second.MapName.c_str(), escapeInfo.second.X, escapeInfo.second.Y)) {
+    return false;
+  }
+  strncpy_s(m_CharInfoList[nCharIndex].mapname, sizeof(m_CharInfoList[nCharIndex].mapname), escapeInfo.second.MapName.c_str(), _TRUNCATE);
+
+  int nServerID = escapeInfo.second.ZSID;
+  if (nServerID == -1) {
+    return false;
+  }
+  SZONESERVERINFO zoneServerInfo;
+  SecureZeroMemory(&zoneServerInfo, sizeof(zoneServerInfo));
+  if (!pAccessibleZoneList->GetZoneServerInfo(nServerID, &zoneServerInfo)) {
+    return false;
+  }
+
+  const CHARINFO& charInfo = m_CharInfoList[nCharIndex];
+  userInfo.unknown_0008 = charInfo.GID;
+  userInfo.unknown_000C = charInfo.CharNum;
+  SetUserInfoServerID(&userInfo, nServerID);
+  userInfo.unknown_0080 = m_dwIP;
+  CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_NOTIFY_ZONESVR zonePacket = {0};
+  zonePacket.PacketType = HEADER_HC_NOTIFY_ZONESVR;
+  zonePacket.GID = charInfo.GID;
+  zonePacket.IP = zoneServerInfo.IP;
+  zonePacket.Port = zoneServerInfo.Port;
+  memcpy(zonePacket.MapName, charInfo.mapname, sizeof(zonePacket.MapName));
+  Send(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket), in_dwSessionID, false);
   return true;
 }

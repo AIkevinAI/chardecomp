@@ -109,6 +109,7 @@ public:
   bool ProcessPacket_CH_PING(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
   bool SendCharInfoPerPage();
+  bool ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_pPacket);

@@ -105,7 +105,10 @@ int CAccessibleMapInfoList::GetMapStatus(const char* in_pMapName) {
 // OFFSET: 0x00401EA8
 // FUNCTION: fn_00060
 bool CAccessibleMapInfoList::Init() {
-  return LoadAccessibleMapListFromFile() != 0;
+  if (!LoadAccessibleMapListFromFile()) {
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x00401EB3
@@ -236,7 +239,7 @@ int CAccessibleMapInfoList::InsertEscape(lua_State* L) {
   int zsid = CMapInfoList::m_cpSelf->GetServerID(mapName.c_str());
   int x = static_cast<int>(fn_01232(L, -2));
   int y = static_cast<int>(fn_01232(L, -1));
-  m_cpSelf->InsertEscape(zsid, mapName, x, y);
+  InstanceCAccessibleMapInfoList()->InsertEscape(zsid, mapName, x, y);
   fn_01201(L, 1);
   fn_01209(L, MakeFormatString("good").c_str());
   return 2;
@@ -252,7 +255,7 @@ int CAccessibleMapInfoList::InsertJail(lua_State* L) {
   }
 
   std::string mapName = fn_01231(L, -1, NULL);
-  m_cpSelf->InsertJail(mapName);
+  InstanceCAccessibleMapInfoList()->InsertJail(mapName);
   fn_01201(L, 1);
   fn_01209(L, MakeFormatString("good").c_str());
   return 2;

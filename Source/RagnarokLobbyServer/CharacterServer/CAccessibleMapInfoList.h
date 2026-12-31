@@ -59,3 +59,8 @@ public:
   bool Init();
   bool LoadAccessibleMapListFromFile();
 };
+
+// INLINED
+inline CAccessibleMapInfoList* InstanceCAccessibleMapInfoList() {
+  return CAccessibleMapInfoList::m_cpSelf;
+}

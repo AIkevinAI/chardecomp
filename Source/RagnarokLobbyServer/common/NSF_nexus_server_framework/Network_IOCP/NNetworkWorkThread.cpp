@@ -3,6 +3,14 @@
 #include "NStreamObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
+// OFFSET: 0x004533AC
+// FUNCTION: fn_02363
+NNetworkWorkThread::NNetworkWorkThread() : NThread("NetworkWorkThread") {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+  m_bOK = true;
+}
+
 // OFFSET: 0x00453440
 // FUNCTION: fn_02364
 NNetworkWorkThread::~NNetworkWorkThread() {

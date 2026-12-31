@@ -194,8 +194,9 @@ bool NStreamObject::OnRecv(const unsigned long in_TransferBytes) {
         m_RecvOperation.m_DataLength - packetLength
       );
       m_RecvOperation.m_DataLength -= packetLength;
-      m_RecvOperation.m_WSABuf.len = sizeof(m_RecvOperation.m_Buffer) - m_RecvOperation.m_DataLength;
-      m_RecvOperation.m_WSABuf.buf = &m_RecvOperation.m_Buffer[m_RecvOperation.m_DataLength];
+      const unsigned int remainLength = m_RecvOperation.m_DataLength;
+      m_RecvOperation.m_WSABuf.len = sizeof(m_RecvOperation.m_Buffer) - remainLength;
+      m_RecvOperation.m_WSABuf.buf = m_RecvOperation.m_Buffer + remainLength;
     }
   }
 

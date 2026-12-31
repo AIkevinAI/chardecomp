@@ -1,0 +1,31 @@
+#pragma once
+
+#include <windows.h>
+
+#include <list>
+#include <map>
+
+struct SMapName {
+  /* 0000 */ char name[25];
+};
+
+class CRestrictedMapNameList {
+public:
+  /* 0000 */ std::list<SMapName> m_List;
+
+  int Load(const char* in_pFileName, int in_Unused);
+};
+
+extern char szTitle[];
+extern char szWindowClass[];
+extern HWND g_hWnd;
+extern HINSTANCE g_hInst;
+extern std::map<int, std::map<int, int> > g_CharPasswdMap;
+
+void ClearCharPasswdMap(int in_AID);
+BOOL InitInstance(HINSTANCE hInstance, int nCmdShow);
+BOOL IsCharPasswdAuthed(int in_AID, int in_GID);
+void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pFmt, ...);
+void OutputServerIdentityLog(const char* in_pText);
+void SetCharPasswdAuthed(int in_AID, int in_GID);
+void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...);

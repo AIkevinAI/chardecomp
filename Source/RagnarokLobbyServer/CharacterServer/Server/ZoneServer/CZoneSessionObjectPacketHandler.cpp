@@ -31,7 +31,7 @@ const NIPAddr CZoneSessionObject::GetIPAddr() const {
 // FUNCTION: fn_01169
 void CZoneSessionObjectPacketHandler::Init(CZoneSessionObject* in_pSession) {
   m_pSession = in_pSession;
-  m_Process.m_cpZoneSessionObject = in_pSession;
+  m_Process.SetSession(in_pSession);
   m_Process.Open(0, in_pSession->GetIPAddr().m_IPAddr);
 }
 

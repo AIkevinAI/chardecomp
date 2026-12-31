@@ -25,6 +25,7 @@ public:
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
+  void SetSession(CZoneSessionObject* in_pSession);
   void DisconnectUser(DWORD dwAID, BYTE byType, int nUserCount);
   void MoveServerUser(DWORD dwSessionID, DWORD dwAID, int nUserCount);
   void OnPingLive(DWORD dwSessionID, char* pPacket);

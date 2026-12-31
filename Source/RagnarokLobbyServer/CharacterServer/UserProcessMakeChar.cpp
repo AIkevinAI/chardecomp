@@ -5,16 +5,23 @@
 #include "CPreventNameList.h"
 #include "Character.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/SyncObject.h"
 #include "UserProcess.h"
 
 #include <string.h>
 
 enum {
   HEADER_HC_REFUSE_ENTER = 0x6C,
+  HEADER_HC_ACCEPT_MAKECHAR = 0x6D,
   HEADER_HC_REFUSE_MAKECHAR = 0x6E,
 };
 
 #pragma pack(push, 1)
+struct PACKET_HC_ACCEPT_MAKECHAR {
+  /* 0000 */ short PacketType;
+  /* 0002 */ CHARACTER_INFO CharacterInfo;
+};
+
 struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ short PacketType;
   /* 0002 */ unsigned char ErrorCode;
@@ -131,6 +138,31 @@ std::pair<bool, bool> CheckMakeCharName(DWORD in_dwSessionID, const USERINFO& in
   return std::pair<bool, bool>(true, true);
 }
 
+// OFFSET: 0x004118CE
+// FUNCTION: fn_00558
+std::tuple<bool, bool, CHARINFO*> CUserProcess::AddMakeCharInfo(DWORD in_dwSessionID, const USERINFO& in_UserInfo, int in_nCharNum) {
+  SyncObject sync(&m_CS.m_cs);
+
+  CHARINFO charInfo = {0};
+  int nIndex = -1;
+  int nCount = 0;
+  for (std::vector<CHARINFO>::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it, ++nCount) {
+    if (it->GID != 0 && it->CharNum == in_nCharNum) {
+      charInfo = *it;
+      nIndex = nCount;
+      break;
+    }
+  }
+
+  if (nIndex >= g_nMaxUserSlot) {
+    SendRefuseMakeChar(in_dwSessionID, this, 3);
+    return std::tuple<bool, bool, CHARINFO*>(false, false, &charInfo);
+  }
+
+  SendAcceptMakeChar(in_dwSessionID, this, &charInfo);
+  return std::tuple<bool, bool, CHARINFO*>(true, true, &m_CharInfoList[nIndex]);
+}
+
 // OFFSET: 0x004119CB
 // FUNCTION: fn_00559
 std::pair<bool, bool> CheckMakeCharRateType(
@@ -167,6 +199,15 @@ std::pair<bool, bool> CheckMakeCharRateType(
   }
 
   return std::pair<bool, bool>(true, true);
+}
+
+// OFFSET: 0x00411E36
+// FUNCTION: fn_00562
+void SendAcceptMakeChar(DWORD in_dwSessionID, CUserProcess* in_pProcess, const CHARINFO* in_pCharInfo) {
+  PACKET_HC_ACCEPT_MAKECHAR packet;
+  packet.PacketType = HEADER_HC_ACCEPT_MAKECHAR;
+  MakeCharacterInfo(in_pProcess->GetIPAddr(), in_pCharInfo, &packet.CharacterInfo);
+  in_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
 }
 
 // OFFSET: 0x00411E9D

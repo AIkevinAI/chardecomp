@@ -16,5 +16,6 @@ std::pair<bool, bool> CheckMakeCharName(DWORD in_dwSessionID, const USERINFO& in
 std::pair<bool, bool> CheckMakeCharRateType(
   DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, int in_nCharNum, const char* in_pCharName
 );
+void SendAcceptMakeChar(DWORD in_dwSessionID, CUserProcess* in_pProcess, const CHARINFO* in_pCharInfo);
 void SendRefuseEnter(DWORD in_dwSessionID, CUserProcess* in_pProcess, unsigned char in_ErrorCode);
 void SendRefuseMakeChar(DWORD in_dwSessionID, CUserProcess* in_pProcess, unsigned char in_ErrorCode);

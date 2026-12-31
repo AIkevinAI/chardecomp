@@ -5,6 +5,8 @@
 #include "RagnarokLobbyServer/Network3/Process.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 
+#include <tuple>
+
 class CUserSessionObject;
 
 struct USERINFO {
@@ -40,6 +42,7 @@ public:
   void Open(unsigned int in_0030, unsigned int in_002C);
   void SetSession(CUserSessionObject* in_pSession);
   NIPAddr GetIPAddr();
+  std::tuple<bool, bool, CHARINFO*> AddMakeCharInfo(DWORD in_dwSessionID, const USERINFO& in_UserInfo, int in_nCharNum);
   CHARINFO* GetCharInfoByGID(DWORD in_dwGID);
 };
 

@@ -1,9 +1,17 @@
 #include "ZoneSvrProcess.h"
 
+#include "CUserVerify.h"
+#include "CZoneServerInfoList.h"
+#include "Character.h"
+#include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/Network.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+#include "SecondPasswdMgr.h"
+#include "UserList.h"
+
+#include <utility>
 
 class CAccountClient {
 public:
@@ -13,6 +21,34 @@ public:
 };
 
 #pragma pack(push, 1)
+struct PACKET_290B {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ BYTE unknown_0006;
+};
+
+struct PACKET_290C {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD unknown_0002;
+  /* 0006 */ DWORD AID;
+  /* 000A */ BYTE unknown_000A;
+};
+
+struct PACKET_290F {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
+struct PACKET_2913 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
+struct PACKET_2932 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
 struct PACKET_HZ_PING_LIVE {
   /* 0000 */ short PacketType;
 };
@@ -20,6 +56,31 @@ struct PACKET_HZ_PING_LIVE {
 struct PACKET_ZH_REQ_REMAINTIME {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
+};
+
+struct PACKET_2A24 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int ServerID;
+  /* 0006 */ bool bConnected;
+  /* 0007 */ bool bFull;
+};
+
+struct PACKET_2A25 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int MaxUserCount;
+  /* 0006 */ int UserCount;
+};
+
+struct PACKET_2A33 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int UserCount;
+};
+
+struct PACKET_2A34 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ BYTE unknown_0006;
+  /* 0007 */ int UserCount;
 };
 #pragma pack(pop)
 
@@ -46,12 +107,74 @@ bool CZoneSvrProcess::OnConnect() {
   return true;
 }
 
+// OFFSET: 0x0041975D
+// FUNCTION: fn_00706
+void CZoneSvrProcess::DisconnectUser(DWORD dwAID, BYTE byType, int nUserCount) {
+  if (nUserCount >= 0) {
+    int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+    UpdateUserCount(nServerID, nUserCount);
+  }
+
+  if (byType != 1) {
+    CUserList::m_cpSelf->Delete(dwAID);
+    CUserVerify::m_cpSelf->DeleteUserVerify(dwAID);
+    ClearCharPasswdMap(dwAID);
+  }
+
+  if (byType == 0) {
+    PACKET_290C packet = {0};
+    packet.PacketType = 0x290C;
+    packet.unknown_000A = 0;
+    packet.AID = dwAID;
+    CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+  }
+}
+
+// OFFSET: 0x004197FC
+// FUNCTION: fn_00707
+void CZoneSvrProcess::MoveServerUser(DWORD dwSessionID, DWORD dwAID, int nUserCount) {
+  if (nUserCount >= 0) {
+    int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+    UpdateUserCount(nServerID, nUserCount);
+  }
+
+  CUserList::m_cpSelf->Delete(dwAID);
+  CUserVerify::m_cpSelf->DeleteUserVerify(dwAID);
+  CSecondPasswdMgr::m_cpSelf->SetMoveServerUser(dwAID);
+
+  PACKET_290F packet;
+  packet.PacketType = 0x290F;
+  packet.AID = dwAID;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
+}
+
 // OFFSET: 0x00419872
 // FUNCTION: fn_00708
 void CZoneSvrProcess::OnPingLive(DWORD dwSessionID, char* pPacket) {
   PACKET_HZ_PING_LIVE packet;
   packet.PacketType = 0x2A92;
   Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
+}
+
+// OFFSET: 0x00419A67
+// FUNCTION: fn_00710
+bool CZoneSvrProcess::OnDisconnectUser(DWORD dwSessionID, char* pPacket) {
+  PACKET_290B* p = reinterpret_cast<PACKET_290B*>(pPacket);
+  DisconnectUser(p->AID, p->unknown_0006, -1);
+  return true;
+}
+
+// OFFSET: 0x00419B3C
+// FUNCTION: fn_00712
+bool CZoneSvrProcess::OnUpdateUserVerify(DWORD dwSessionID, char* pPacket) {
+  PACKET_2913* p = reinterpret_cast<PACKET_2913*>(pPacket);
+  CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
+
+  PACKET_2932 packet;
+  packet.PacketType = 0x2932;
+  packet.AID = p->AID;
+  CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+  return true;
 }
 
 // OFFSET: 0x00419B7F
@@ -63,11 +186,52 @@ bool CZoneSvrProcess::OnReqRemainTime(DWORD dwSessionID, char* pPacket) {
   return true;
 }
 
+// OFFSET: 0x00419BA1
+// FUNCTION: fn_00714
+bool CZoneSvrProcess::OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A34* p = reinterpret_cast<PACKET_2A34*>(pPacket);
+  DisconnectUser(p->AID, p->unknown_0006, p->UserCount);
+  return true;
+}
+
+// OFFSET: 0x00419DB3
+// FUNCTION: fn_00716
+bool CZoneSvrProcess::OnMaxUserCount(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A25* p = reinterpret_cast<PACKET_2A25*>(pPacket);
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+  CZoneServerInfoList::m_cpSelf->SetMaxUserCount(nServerID, p->MaxUserCount);
+  UpdateUserCount(nServerID, p->UserCount);
+  return true;
+}
+
+// OFFSET: 0x00419DF4
+// FUNCTION: fn_00717
+bool CZoneSvrProcess::OnUserCount(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A33* p = reinterpret_cast<PACKET_2A33*>(pPacket);
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+  UpdateUserCount(nServerID, p->UserCount);
+  return true;
+}
+
 // OFFSET: 0x00419E20
 // FUNCTION: fn_00718
 void CZoneSvrProcess::Send(char* buf, int len, DWORD dwSessionID, bool bBroadcast) {
   if (m_cpZoneSessionObject != NULL) {
     m_cpZoneSessionObject->Send(buf, len);
+  }
+}
+
+// OFFSET: 0x00419E46
+// FUNCTION: fn_00720
+void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
+  std::pair<bool, bool> result = CZoneServerInfoList::m_cpSelf->SetUserCount(nServerID, nUserCount);
+  if (result.first == true) {
+    PACKET_2A24 packet;
+    packet.PacketType = 0x2A24;
+    packet.ServerID = nServerID;
+    packet.bConnected = true;
+    packet.bFull = result.second;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
   }
 }
 

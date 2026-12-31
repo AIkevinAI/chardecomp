@@ -41,7 +41,15 @@ public:
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
+  void DisconnectUser(DWORD dwAID, BYTE byType, int nUserCount);
+  void MoveServerUser(DWORD dwSessionID, DWORD dwAID, int nUserCount);
   void OnPingLive(DWORD dwSessionID, char* pPacket);
+  bool OnDisconnectUser(DWORD dwSessionID, char* pPacket);
+  bool OnUpdateUserVerify(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
+  bool OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket);
+  bool OnMaxUserCount(DWORD dwSessionID, char* pPacket);
+  bool OnUserCount(DWORD dwSessionID, char* pPacket);
+  void UpdateUserCount(int nServerID, int nUserCount);
   bool OnPacket2908(DWORD dwSessionID, char* pPacket);
 };

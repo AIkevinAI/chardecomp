@@ -15,6 +15,9 @@ namespace {
   NServerStreamOperationPacketLength InstanceNServerStreamOperationPacketLength;
 }
 
+// GLOBAL: gl_00167
+CZoneServer* CZoneServer::m_cpSelf = NULL;
+
 // OFFSET: 0x00423D8B
 // FUNCTION: fn_01099
 CZoneServer::CZoneServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize)

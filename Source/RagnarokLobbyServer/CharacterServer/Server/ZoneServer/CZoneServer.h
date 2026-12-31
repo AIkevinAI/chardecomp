@@ -10,6 +10,8 @@ class CZoneServer : public CServer {
 public:
   typedef std::map<__int64, CZoneSessionObject*> SESSIONCONTAINER;
 
+  static CZoneServer* m_cpSelf;
+
   /* 0024 */ bool m_bOK;
   /* 0028 */ NMessageQueue m_MessageQueue;
   /* 0060 */ CZoneServerAcceptThread* m_pAcceptThread;

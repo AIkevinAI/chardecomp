@@ -18,6 +18,10 @@
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 #include "Character.h"
+#include "RagnarokLobbyServer/CharacterServer/CForbiddenWord.h"
+#include "RagnarokLobbyServer/CharacterServer/CPreventNameList.h"
+#include "RagnarokLobbyServer/CharacterServer/CharSlotChange.h"
+#include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.h"
 
 #include <string.h>
@@ -46,6 +50,10 @@ enum {
   HEADER_HC_DELETE_CHAR3_CANCEL = 0x82C,
   HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME = 0x840,
   HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_HC_ACK_CHANGE_CHARACTER_SLOT = 0x8D5,
+  HEADER_HC_ACK_CHANGE_CHARACTERNAME = 0x8FD,
+  HEADER_HC_CHARLIST_NOTIFY = 0x9A0,
+  HEADER_HZ_CHANGE_CHARACTERNAME = 0x29E7,
   HEADER_HC_SECOND_PASSWD_LOGIN = 0x8B9,
   HEADER_HC_MAKE_SECOND_PASSWD = 0x8BB,
   HEADER_HC_DELETE_SECOND_PASSWD = 0x8BD,
@@ -107,6 +115,53 @@ struct PACKET_HC_CHAR_INFO {
   /* 0002 */ CHARACTER_INFO CharacterInfo;
 };
 
+struct PACKET_CH_REQ_CHANGE_CHARACTER_SLOT {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ short SourceSlot;
+  /* 0004 */ short DestSlot;
+  /* 0006 */ short RemainCount;
+};
+
+C_ASSERT(sizeof(PACKET_CH_REQ_CHANGE_CHARACTER_SLOT) == 8);
+
+struct PACKET_HC_ACK_CHANGE_CHARACTER_SLOT {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ short Result;
+  /* 0006 */ short RemainCount;
+};
+
+C_ASSERT(sizeof(PACKET_HC_ACK_CHANGE_CHARACTER_SLOT) == 8);
+
+struct PACKET_HC_CHARLIST_NOTIFY {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ int PageCount;
+};
+
+C_ASSERT(sizeof(PACKET_HC_CHARLIST_NOTIFY) == 6);
+
+struct PACKET_CH_REQ_CHANGE_CHARACTERNAME {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD GID;
+  /* 0006 */ char CharName[24];
+};
+
+C_ASSERT(sizeof(PACKET_CH_REQ_CHANGE_CHARACTERNAME) == 30);
+
+struct PACKET_HC_ACK_CHANGE_CHARACTERNAME {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ int Result;
+};
+
+C_ASSERT(sizeof(PACKET_HC_ACK_CHANGE_CHARACTERNAME) == 6);
+
+struct PACKET_HZ_CHANGE_CHARACTERNAME {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD GID;
+};
+
+C_ASSERT(sizeof(PACKET_HZ_CHANGE_CHARACTERNAME) == 6);
+
 struct PACKET_CH_SECOND_PASSWD {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ DWORD AID;
@@ -141,6 +196,25 @@ struct PACKET_HC_SECOND_PASSWD_LOGIN {
 
 C_ASSERT(sizeof(PACKET_HC_SECOND_PASSWD_LOGIN) == 12);
 #pragma pack(pop)
+
+namespace {
+  class lcSortCharSlotData {
+  public:
+    /* 0004 */ int m_CharNum;
+    /* 0008 */ DWORD m_GID;
+
+    // INLINED
+    virtual ~lcSortCharSlotData() {}
+
+    // INLINED
+    lcSortCharSlotData(const int in_CharNum, const DWORD in_GID) : m_CharNum(in_CharNum), m_GID(in_GID) {}
+
+    // INLINED
+    bool operator<(const lcSortCharSlotData& in_Data) const {
+      return m_CharNum < in_Data.m_CharNum;
+    }
+  };
+}
 
 // OFFSET: 0x0041459B
 // FUNCTION: fn_00641
@@ -482,6 +556,18 @@ bool CUserProcess::UpdateMapnameByRestart(int in_CharNum) {
   }
   return false;
 }
+
+struct IsSameChangeNameGID {
+  /* 0000 */ PACKET_CH_REQ_CHANGE_CHARACTERNAME m_Packet;
+
+  // INLINED
+  IsSameChangeNameGID(const PACKET_CH_REQ_CHANGE_CHARACTERNAME& in_Packet) : m_Packet(in_Packet) {}
+
+  // INLINED
+  bool operator()(const CHARINFO& in_CharInfo) const {
+    return in_CharInfo.GID == m_Packet.GID;
+  }
+};
 
 struct IsSameGID {
   DWORD m_dwGID;
@@ -1033,5 +1119,219 @@ bool CUserProcess::ProcessPacket_CH_Second_Passwd_Ack(DWORD in_dwSessionID, char
   packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
   packet.Result = 0;
   Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x00417304
+// FUNCTION: fn_00679
+bool CUserProcess::ProcessPacket_CH_REQ_CHANGE_CHARACTER_SLOT(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_REQ_CHANGE_CHARACTER_SLOT* p = reinterpret_cast<const PACKET_CH_REQ_CHANGE_CHARACTER_SLOT*>(in_pPacket);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x196C, "[STEP] CHR Slot Change - Not Exists User. AID(%d)", m_dwAID);
+    return false;
+  }
+
+  int nSourceGID = GetGIDByCharNum(m_CharInfoList, p->SourceSlot);
+  if (nSourceGID == 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1978, "[STEP] CHR Slot Change - Not Exists Slot(%d) AID(%d)", p->SourceSlot, m_dwAID);
+    CloseOuter(m_dwSessionID, 1000);
+    return false;
+  }
+
+  int nDestGID = GetGIDByCharNum(m_CharInfoList, p->DestSlot);
+  if (nDestGID == 0) {
+    int nProducibleSlot = GetProducibleSlot(m_dwAID);
+    if (0 > p->SourceSlot || p->SourceSlot >= nProducibleSlot || 0 > p->DestSlot || p->DestSlot >= nProducibleSlot) {
+      PACKET_HC_ACK_CHANGE_CHARACTER_SLOT packet = {0};
+      packet.PacketType = HEADER_HC_ACK_CHANGE_CHARACTER_SLOT;
+      packet.PacketLength = sizeof(packet);
+      packet.Result = 1;
+      Send(reinterpret_cast<char*>(&packet), packet.PacketLength, in_dwSessionID, false);
+      CloseOuter(m_dwSessionID, 1000);
+      return false;
+    }
+  }
+
+  if (!CCharSlotChange::m_cpSelf->ChangeCharSlot(userInfo.AID, nSourceGID, nDestGID, p->RemainCount, p->SourceSlot, p->DestSlot)) {
+    PACKET_HC_ACK_CHANGE_CHARACTER_SLOT packet = {0};
+    packet.PacketType = HEADER_HC_ACK_CHANGE_CHARACTER_SLOT;
+    packet.PacketLength = sizeof(packet);
+    packet.Result = 1;
+    Send(reinterpret_cast<char*>(&packet), packet.PacketLength, in_dwSessionID, false);
+    return true;
+  }
+
+  m_CharInfoList.clear();
+  if (!CCharacterDB::m_cpSelf->GetCharInfo(m_dwAID, m_CharInfoList, 1).first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x19AD, "[STEP] CHR Slot Change - GetCharInfo AID(%d)", m_dwAID);
+    CloseOuter(m_dwSessionID, 1000);
+    return false;
+  }
+
+  PACKET_HC_ACK_CHANGE_CHARACTER_SLOT packet = {0};
+  packet.PacketType = HEADER_HC_ACK_CHANGE_CHARACTER_SLOT;
+  packet.PacketLength = sizeof(packet);
+  packet.Result = 0;
+  Send(reinterpret_cast<char*>(&packet), packet.PacketLength, in_dwSessionID, false);
+
+  PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
+  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
+  m_SendChar.Reset();
+  return true;
+}
+
+// OFFSET: 0x00417963
+// FUNCTION: fn_00681
+bool CUserProcess::ProcessPacket_ChangeCharacterName(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_REQ_CHANGE_CHARACTERNAME* p = reinterpret_cast<const PACKET_CH_REQ_CHANGE_CHARACTERNAME*>(in_pPacket);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return false;
+  }
+
+  char szCharName[24] = {0};
+  memcpy_s(szCharName, sizeof(szCharName), p->CharName, sizeof(p->CharName));
+  szCharName[sizeof(szCharName) - 1] = '\0';
+  if (!IsExistChar(p->GID)) {
+    CloseOuter(m_dwSessionID, 1000);
+    return true;
+  }
+  if (CPreventNameList::m_cpSelf->IsPreventName(szCharName) == 1) {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 8;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (CForbiddenWord::m_cpSelf->IsForbidden(szCharName) == true) {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 9;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::string beforeCharName;
+  CCharInfoList::iterator it = std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), IsSameChangeNameGID(*p));
+  if (it != m_CharInfoList.end()) {
+    const CHARINFO& charInfo = *it;
+    beforeCharName = std::string(std::string(charInfo.charname, charInfo.charname + sizeof(charInfo.charname)).c_str());
+  }
+
+  switch (CCharacterDB::m_cpSelf->UpdateCharName(p->GID, szCharName)) {
+  case 1: {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (!SendCharInfo(p->GID)) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcess.cpp", 0x14BD, "%s -UpdateCharInfoFromGID(%d) return false", __FUNCTION__, p->GID);
+      CloseOuter(m_dwSessionID, 1000);
+      return true;
+    }
+
+    PACKET_HZ_CHANGE_CHARACTERNAME zonePacket = {0};
+    zonePacket.GID = p->GID;
+    zonePacket.PacketType = HEADER_HZ_CHANGE_CHARACTERNAME;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
+
+    SYSTEMTIME localTime;
+    GetLocalTime(&localTime);
+    char szFileName[64] = {0};
+    char szServerName[26] = {0};
+    memcpy_s(szServerName, sizeof(szServerName), g_ServerInfo.Name, sizeof(g_ServerInfo.Name));
+    std::string serverName(szServerName);
+    _snprintf_s(
+      szFileName,
+      sizeof(szFileName),
+      "ChangeCharName_Log_[%s]_%d%d%d.txt",
+      serverName.c_str(),
+      localTime.wYear,
+      localTime.wMonth,
+      localTime.wDay);
+    CCriticalErrorLog::m_cpSelf->WriteLogFile(
+      szFileName,
+      "AID[%d] | GID[%d] | BeforeCharName[%s] | AfterCharName[%s] | Date[%d-%d-%d %d:%d:%d )",
+      userInfo.AID,
+      p->GID,
+      beforeCharName.c_str(),
+      szCharName,
+      localTime.wYear,
+      localTime.wMonth,
+      localTime.wDay,
+      localTime.wHour,
+      localTime.wMinute,
+      localTime.wMilliseconds);
+    break;
+  }
+  case 2: {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 4;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    break;
+  }
+  case 3: {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 5;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    break;
+  }
+  case 4: {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 6;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    break;
+  }
+  case 5:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x14F3, " \xC4\xC9\xB8\xAF\xB8\xED \xBA\xAF\xB0\xE6\xC8\xBD\xBC\xF6 \xBF\xC0\xB7\xF9 AID(%d) GID(%d)", m_dwAID, p->GID);
+    CloseOuter(m_dwSessionID, 1000);
+    break;
+  default: {
+    PACKET_HC_ACK_CHANGE_CHARACTERNAME packet = {HEADER_HC_ACK_CHANGE_CHARACTERNAME};
+    packet.Result = 10;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x14FF, " \xBE\xCB \xBC\xF6 \xBE\xF8\xB4\xC2 \xBF\xC0\xB7\xF9 AID(%d) GID(%d)", m_dwAID, p->GID);
+    break;
+  }
+  }
+  return true;
+}
+
+// OFFSET: 0x00418E29
+// FUNCTION: fn_00689
+bool CUserProcess::SortCharSlot(int in_nExceptCharNum) {
+  SyncObject sync(&m_CS.m_cs);
+  int nProducibleSlot = GetProducibleSlot(m_dwAID);
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it) {
+    if (nProducibleSlot - 1 < it->CharNum) {
+      std::vector<lcSortCharSlotData> sortList;
+      for (CCharInfoList::iterator iter = m_CharInfoList.begin(); iter != m_CharInfoList.end(); ++iter) {
+        if (in_nExceptCharNum != iter->CharNum) {
+          sortList.push_back(lcSortCharSlotData(iter->CharNum, iter->GID));
+        }
+      }
+      std::sort(sortList.begin(), sortList.end());
+
+      int nCharNum = 0;
+      for (std::vector<lcSortCharSlotData>::iterator iter = sortList.begin(); iter != sortList.end(); ++iter) {
+        CCharacterDB::m_cpSelf->UpdateCharNum(iter->m_GID, nCharNum++);
+      }
+      break;
+    }
+  }
+
+  m_CharInfoList.clear();
+  std::pair<bool, int> result = CCharacterDB::m_cpSelf->GetCharInfo(m_dwAID, m_CharInfoList, 1);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1A74, "CCharacterDBBase::GetCharInfo failed with AID[%d]", m_dwAID);
+    return false;
+  }
+
+  PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
+  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
+  m_SendChar.Reset();
   return true;
 }

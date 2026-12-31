@@ -105,6 +105,9 @@ public:
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
   bool SendCharInfo(int in_GID);
+  bool ProcessPacket_CH_REQ_CHANGE_CHARACTER_SLOT(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_ChangeCharacterName(DWORD in_dwSessionID, char* in_pPacket);
+  bool SortCharSlot(int in_nExceptCharNum);
   bool ProcessPacket_CH_DELETE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_EDIT_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_MAKE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);

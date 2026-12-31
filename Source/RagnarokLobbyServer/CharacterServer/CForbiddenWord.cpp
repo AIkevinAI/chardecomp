@@ -102,6 +102,38 @@ int Tokenize(const std::string& in_str, std::vector<std::string>& out_tokens, co
   return out_tokens.size() - nOldCount;
 }
 
+// OFFSET: 0x0040DDE5
+// FUNCTION: fn_00427
+bool CForbiddenWord::LoadCharacterTable(const char* pFileName) {
+  std::ostringstream contents;
+  if (!ReadFileWithoutComments(pFileName, contents, ' ')) {
+    m_bUseCharacterTable = false;
+    return false;
+  }
+
+  std::vector<std::string> tokens;
+  if (Tokenize(contents.str(), tokens, " ,\t\n\r") != 256) {
+    return false;
+  }
+
+  for (unsigned int i = 0; i < 256; ++i) {
+    unsigned char index = static_cast<unsigned char>(i);
+    switch (tokens[i].at(0)) {
+    case '0':
+      m_cCharacterTable[index] = 1;
+      break;
+    case '1':
+      m_cCharacterTable[index] = 2;
+      break;
+    case '2':
+      m_cCharacterTable[index] = 3;
+      break;
+    default:
+      return false;
+    }
+  }
+  return true;
+}
 
 // OFFSET: 0x0040DF1E
 // FUNCTION: fn_00428

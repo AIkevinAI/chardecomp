@@ -1235,6 +1235,11 @@ struct CCharCtypeAccess : std::ctype<char> {
 
 
 
+// OFFSET: 0x00404059
+// FUNCTION: fn_00141
+void __fastcall fn_00141(std::basic_filebuf<char>* in_pThis) {
+  in_pThis->std::basic_filebuf<char>::~basic_filebuf();
+}
 
 template <class T, class U>
 // INLINED
@@ -1278,4 +1283,15 @@ struct SCharMapTreeMove {
   SCharMapTreeMove* MoveFrom(std::map<int, int>* in_pOther, const void* in_pAlloc);
 };
 
+// OFFSET: 0x00403A2A
+// FUNCTION: fn_00120
+SCharMapTreeMove* SCharMapTreeMove::MoveFrom(std::map<int, int>* in_pOther, const void* in_pAlloc) {
+  ::new (static_cast<void*>(&m_Map)) std::map<int, int>(std::move(*in_pOther));
+  return this;
+}
 
+// OFFSET: 0x00403FF1
+// FUNCTION: fn_00139
+void __fastcall fn_00139(std::map<int, std::map<int, int> >* in_pThis) {
+  in_pThis->std::map<int, std::map<int, int> >::~map();
+}

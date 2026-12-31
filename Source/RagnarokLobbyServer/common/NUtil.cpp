@@ -6,5 +6,6 @@
 // FUNCTION: fn_01456
 std::string MaskODBCConnectionPassword(std::string in_ConnStr) {
   std::regex pattern("PWD=.*?;");
-  return std::regex_replace(in_ConnStr, pattern, std::string("PWD=XXX;"));
+  std::string replacement("PWD=XXX;");
+  return std::regex_replace(in_ConnStr, pattern, replacement);
 }

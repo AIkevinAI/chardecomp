@@ -152,6 +152,7 @@ public:
 
   CUserSessionObject();
   const NIPAddr GetIPAddr() const;
+  void Open(NStreamObject* in_pStreamObject, const unsigned long in_IPAddr);
   bool Process();
   void ProcessClose();
   void ProcessMessage();

@@ -6,6 +6,9 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
 
+// GLOBAL: gl_00182
+static CSessionIdentityKeyGenerator g_SessionIdentityKeyGenerator;
+
 #pragma pack(push, 1)
 struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ short PacketType;
@@ -52,6 +55,29 @@ void CUserSessionObject::AddDisconnectReqCnt(const char* in_pFileName, const int
 // FUNCTION: fn_01060
 int CUserSessionObject::GetDisconnectReqCnt() {
   return m_DisconnectReqCnt;
+}
+
+// OFFSET: 0x004230B9
+// FUNCTION: fn_01061
+void CUserSessionObject::Open(NStreamObject* in_pStreamObject, const unsigned long in_IPAddr) {
+  m_pStreamObject = in_pStreamObject;
+  unknown_0138 = false;
+  m_IPAddr.m_IPAddr = in_IPAddr;
+
+  m_PacketHandler.Close();
+  m_PacketHandler.Init(this);
+  m_Scheduler.m_Tasks.clear();
+  m_MessageQueue.Clear();
+
+  m_ProcessStep.m_Step = lcProcessStep::STEP_CONNECT;
+  m_ProcessStep.m_Time = timeGetTime();
+  m_DisconnectReqCnt = 0;
+  m_DisconnectTime = 0;
+  m_DisconnectType = 0;
+  m_PacketHandler.OnOpen();
+
+  m_SessionIdentityKey = g_SessionIdentityKeyGenerator();
+  unknown_0034 = 0;
 }
 
 // OFFSET: 0x00423146

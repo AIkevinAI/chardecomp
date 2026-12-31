@@ -222,12 +222,13 @@ std::tuple<bool, std::string, std::string, int> NODBCSessionMgr::InsertSession(
   NSyncObject sync(m_CS);
 
   std::pair<SESSIONMAP::iterator, bool> insertResult = m_SessionMap.insert(std::make_pair(in_Name, lcSession(in_Name, in_ConnectionStr, in_MaxSessionCnt)));
+  lcSession& session = insertResult.first->second;
   if (!insertResult.second) {
     return std::tuple<bool, std::string, std::string, int>(false, "m_SessionMap.insert()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 238);
   }
 
-  for (unsigned int i = 1; i <= insertResult.first->second.m_MaxSessionCnt; ++i) {
-    NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(insertResult.first->second.m_Name, insertResult.first->second.m_ConnectionStr);
+  for (unsigned int i = 1; i <= session.m_MaxSessionCnt; ++i) {
+    NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(session.m_Name, session.m_ConnectionStr);
     if (cpSessionObject == NULL) {
       return std::tuple<bool, std::string, std::string, int>(false, "new( nothrow ) NODBCSessionObject()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 245);
     }
@@ -235,16 +236,16 @@ std::tuple<bool, std::string, std::string, int> NODBCSessionMgr::InsertSession(
       delete cpSessionObject;
       return std::tuple<bool, std::string, std::string, int>(false, "cpSessionObject->isOK()", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 246);
     }
-    insertResult.first->second.m_SessionList.push_back(cpSessionObject);
+    session.m_SessionList.push_back(cpSessionObject);
   }
 
-  for (std::vector<NODBCSessionObject*>::iterator objIter = insertResult.first->second.m_SessionList.begin(); objIter != insertResult.first->second.m_SessionList.end(); ++objIter) {
+  for (std::vector<NODBCSessionObject*>::iterator objIter = session.m_SessionList.begin(); objIter != session.m_SessionList.end(); ++objIter) {
     NODBCSessionObject* cpSessionObject = *objIter;
     std::tuple<bool, std::string, std::string, int> connectResult = cpSessionObject->Connect();
     if (!std::get<0>(connectResult)) {
       return connectResult;
     }
-    insertResult.first->second.m_FreeList.push_back(cpSessionObject);
+    session.m_FreeList.push_back(cpSessionObject);
   }
 
   return std::tuple<bool, std::string, std::string, int>(true, "good", "NSF(nexus server framework)\\ODBC(open database connectivity)\\NODBCSessionMgr.cpp", 260);

@@ -18,6 +18,7 @@
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 #include "Character.h"
+#include "RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.h"
 
 #include <string.h>
 #include "RagnarokLobbyServer/common/SyncObject.h"
@@ -30,6 +31,7 @@
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <algorithm>
+#include <string>
 
 #include <string.h>
 
@@ -44,6 +46,12 @@ enum {
   HEADER_HC_DELETE_CHAR3_CANCEL = 0x82C,
   HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME = 0x840,
   HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_HC_SECOND_PASSWD_LOGIN = 0x8B9,
+  HEADER_HC_MAKE_SECOND_PASSWD = 0x8BB,
+  HEADER_HC_DELETE_SECOND_PASSWD = 0x8BD,
+  HEADER_HC_EDIT_SECOND_PASSWD = 0x8BF,
+  HEADER_CH_NOT_AVAILABLE_SECOND_PASSWD = 0x8C3,
+  HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD = 0x8C4,
   HEADER_CH_MAKE_CHAR_NOT_STATS = 0x970,
 };
 
@@ -98,6 +106,40 @@ struct PACKET_HC_CHAR_INFO {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ CHARACTER_INFO CharacterInfo;
 };
+
+struct PACKET_CH_SECOND_PASSWD {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char KeyIndex[4];
+};
+
+C_ASSERT(sizeof(PACKET_CH_SECOND_PASSWD) == 10);
+
+struct PACKET_CH_EDIT_SECOND_PASSWD {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char OldKeyIndex[4];
+  /* 000A */ char NewKeyIndex[4];
+};
+
+C_ASSERT(sizeof(PACKET_CH_EDIT_SECOND_PASSWD) == 14);
+
+struct PACKET_HC_SECOND_PASSWD_RESULT {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ short Result;
+  /* 0004 */ DWORD Seed;
+};
+
+C_ASSERT(sizeof(PACKET_HC_SECOND_PASSWD_RESULT) == 8);
+
+struct PACKET_HC_SECOND_PASSWD_LOGIN {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD Seed;
+  /* 0006 */ DWORD AID;
+  /* 000A */ short Result;
+};
+
+C_ASSERT(sizeof(PACKET_HC_SECOND_PASSWD_LOGIN) == 12);
 #pragma pack(pop)
 
 // OFFSET: 0x0041459B
@@ -529,4 +571,467 @@ bool CUserProcess::SendCharInfo(int in_GID) {
     }
   }
   return false;
+}
+
+// OFFSET: 0x00416542
+// FUNCTION: fn_00675
+bool CUserProcess::ProcessPacket_CH_DELETE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_SECOND_PASSWD*>(in_pPacket);
+
+  USERINFO userInfo;
+  memset(&userInfo, 0, sizeof(userInfo));
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER};
+    packet.ErrorCode = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1781, "%s - Not Exists User. AID(%d)", __FUNCTION__, p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  char szSecondPW[5] = {0};
+  DWORD dwSeed = CSecondPasswdMgr::m_cpSelf->GetUserSeed(p->AID, true);
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->KeyIndex, sizeof(p->KeyIndex))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x178A, "%s - Make SecondPWD Failed, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {HEADER_HC_DELETE_SECOND_PASSWD};
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::pair<bool, int> result = CSecondPasswdMgr::m_cpSelf->ConfirmSecondPW(p->AID, szSecondPW);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1797, "%s - SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {HEADER_HC_DELETE_SECOND_PASSWD};
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 0) {
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {HEADER_HC_DELETE_SECOND_PASSWD};
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  if (!CSecondPasswdMgr::m_cpSelf->DeleteSecondPW(p->AID, szSecondPW).first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x17B1, "%s - Delete SecondPWD DB FAILED, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {HEADER_HC_DELETE_SECOND_PASSWD};
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+  PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+  packet.PacketType = HEADER_HC_DELETE_SECOND_PASSWD;
+  packet.Result = 0;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x004167A3
+// FUNCTION: fn_00676
+bool CUserProcess::ProcessPacket_CH_EDIT_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_EDIT_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_EDIT_SECOND_PASSWD*>(in_pPacket);
+
+  USERINFO userInfo;
+  memset(&userInfo, 0, sizeof(userInfo));
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER};
+    packet.ErrorCode = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x17EE, "%s - Not Exists User. AID(%d)", __FUNCTION__, p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  char szSecondPW[5] = {0};
+  DWORD dwSeed = CSecondPasswdMgr::m_cpSelf->GetUserSeed(p->AID, true);
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->OldKeyIndex, sizeof(p->OldKeyIndex))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x17F8, "%s - Make SecondPWD Failed, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  std::pair<bool, int> result = CSecondPasswdMgr::m_cpSelf->ConfirmSecondPW(p->AID, szSecondPW);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1808, "%s - SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 0) {
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  memset(szSecondPW, 0, sizeof(szSecondPW));
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->NewKeyIndex, sizeof(p->NewKeyIndex))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1825, "%s - Make SecondPWD Failed, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (CSecondPasswdMgr::m_cpSelf->GetRestrictSecondPW(szSecondPW) == true) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1833, "%s - Input the Restrict SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 2;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::string birthday(userInfo.Birthday);
+  if (strstr(birthday.c_str(), szSecondPW) != NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1847, "%s - Input SecondPWD same User Birth Data, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 3;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    return true;
+  }
+  result = CSecondPasswdMgr::m_cpSelf->EditSecondPW(p->AID, szSecondPW);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x185C, "%s - Edit SecondPWD DB FAILED, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  userInfo.bAuthSecondPW = true;
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_SECOND_PASSWD_RESULT resultPacket = {0};
+  resultPacket.PacketType = HEADER_HC_EDIT_SECOND_PASSWD;
+  resultPacket.Result = 0;
+  Send(reinterpret_cast<char*>(&resultPacket), sizeof(resultPacket), in_dwSessionID, false);
+
+  PACKET_HC_SECOND_PASSWD_LOGIN loginPacket = {0};
+  loginPacket.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+  loginPacket.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+  loginPacket.AID = p->AID;
+  loginPacket.Result = 1;
+  Send(reinterpret_cast<char*>(&loginPacket), sizeof(loginPacket), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x00416C52
+// FUNCTION: fn_00677
+bool CUserProcess::ProcessPacket_CH_MAKE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_SECOND_PASSWD*>(in_pPacket);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER};
+    packet.ErrorCode = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x170A, "%s - Not Exists User. AID(%d)", __FUNCTION__, p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  char szSecondPW[5] = {0};
+  DWORD dwSeed = CSecondPasswdMgr::m_cpSelf->GetUserSeed(p->AID, true);
+  if (dwSeed == 0) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0};
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1718, "%s - User Random Seed Value Not Found. AID(%d)", __FUNCTION__, p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->KeyIndex, sizeof(p->KeyIndex))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x171F, "%s - Make SecondPWD Failed, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+    packet.Result = 4;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (CSecondPasswdMgr::m_cpSelf->GetRestrictSecondPW(szSecondPW) == true) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x172B, "%s - Input the Restrict SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+    packet.Result = 2;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::string birthday(userInfo.Birthday);
+  if (strstr(birthday.c_str(), szSecondPW) != NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x173E, "%s - Input SecondPWD same User Birth Data, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+    packet.Result = 3;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::pair<bool, int> result = CSecondPasswdMgr::m_cpSelf->MakeSecondPW(p->AID, szSecondPW, true);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x174C, "%s - Make SecondPWD DB FAILED, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+    packet.Result = 4;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 0) {
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  userInfo.bAuthSecondPW = true;
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_SECOND_PASSWD_RESULT resultPacket = {0};
+  resultPacket.PacketType = HEADER_HC_MAKE_SECOND_PASSWD;
+  resultPacket.Result = 0;
+  Send(reinterpret_cast<char*>(&resultPacket), sizeof(resultPacket), in_dwSessionID, false);
+
+  PACKET_HC_SECOND_PASSWD_LOGIN loginPacket = {0};
+  loginPacket.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+  loginPacket.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+  loginPacket.AID = p->AID;
+  loginPacket.Result = 1;
+  Send(reinterpret_cast<char*>(&loginPacket), sizeof(loginPacket), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x00417048
+// FUNCTION: fn_00678
+bool CUserProcess::ProcessPacket_CH_NOT_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_SECOND_PASSWD*>(in_pPacket);
+
+  if (!CSecondPasswdMgr::m_cpSelf->GetUsedSecondPWNotAvail()) {
+    SendRefuseEnterAndClose(this, in_dwSessionID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp",
+      0x18D7,
+      "\xBA\xBB\xBC\xB7\xBF\xA1\xBC\xAD \xBC\xBC\xC4\xC1\xB5\xE5 \xBA\xF1\xB9\xF8 \xC0\xCC\xBF\xEB\xBE\xC8\xC7\xCF\xB1\xE2 \xB1\xE2\xB4\xC9\xC0\xBB \xBB\xE7\xBF\xEB\xC7\xD2 \xBC\xF6 \xBE\xF8\xC0\xBD. AID[%d]",
+      p->AID);
+    return false;
+  }
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    SendRefuseEnterAndClose(this, in_dwSessionID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x18DF, "%s - Not Exists User. AID(%d)", __FUNCTION__, p->AID);
+    return true;
+  }
+
+  char szSecondPW[5] = {0};
+  DWORD dwSeed = CSecondPasswdMgr::m_cpSelf->GetUserSeed(p->AID, true);
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->KeyIndex, sizeof(p->KeyIndex))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x18E7, "%s - Make SecondPWD Failed, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  std::pair<bool, int> result = CSecondPasswdMgr::m_cpSelf->ConfirmSecondPW(p->AID, szSecondPW);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x18F5, "%s - SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 0) {
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  if (!CSecondPasswdMgr::m_cpSelf->NotAvailSecondPW(p->AID, szSecondPW).first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1910, "%s - Delete SecondPWD DB FAILED, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+    packet.PacketType = HEADER_CH_NOT_AVAILABLE_SECOND_PASSWD;
+    packet.Result = 1;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  userInfo.bAuthSecondPW = true;
+  userInfo.unknown_00E6 = true;
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
+  packet.PacketType = HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD;
+  packet.Result = 0;
+  packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x004175D6
+// FUNCTION: fn_00680
+bool CUserProcess::ProcessPacket_CH_Second_Passwd_Ack(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_SECOND_PASSWD* p = reinterpret_cast<const PACKET_CH_SECOND_PASSWD*>(in_pPacket);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER};
+    packet.ErrorCode = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1604, "CH_SecondPW_ACK : g_UserList.Get() Failed. AID(%d)", p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  DWORD dwSeed = CSecondPasswdMgr::m_cpSelf->GetUserSeed(p->AID, true);
+  if (dwSeed == 0) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0};
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1613, "%s - Wrong SecondPW Seed Value, AID[%d]", __FUNCTION__, p->AID);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  char szSecondPW[5] = {0};
+  if (!CSecondPasswdMgr::m_cpSelf->RandNumSeq(szSecondPW, sizeof(szSecondPW), dwSeed, p->KeyIndex, sizeof(p->KeyIndex))) {
+    bool bClose = CSecondPasswdMgr::m_cpSelf->CheckFailCount(p->AID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1630, "%s - SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+    packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+    packet.Result = 8;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (bClose == true) {
+      CloseOuter(in_dwSessionID, 5000);
+    }
+    return true;
+  }
+  if (CSecondPasswdMgr::m_cpSelf->GetRestrictSecondPW(szSecondPW) == true) {
+    bool bClose = CSecondPasswdMgr::m_cpSelf->CheckFailCount(p->AID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1644, "%s - Input the Restrict SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+    packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+    packet.Result = 5;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (bClose == true) {
+      CloseOuter(in_dwSessionID, 5000);
+    }
+    return true;
+  }
+
+  std::string birthday(userInfo.Birthday);
+  if (strstr(birthday.c_str(), szSecondPW) != NULL) {
+    bool bClose = CSecondPasswdMgr::m_cpSelf->CheckFailCount(p->AID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x165F, "%s - Input SecondPWD same User Birth Data, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+    packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+    packet.Result = 6;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (bClose == true) {
+      CloseOuter(in_dwSessionID, 5000);
+    }
+    return true;
+  }
+
+  std::pair<bool, int> result = CSecondPasswdMgr::m_cpSelf->ConfirmSecondPW(p->AID, szSecondPW);
+  if (!result.first) {
+    bool bClose = CSecondPasswdMgr::m_cpSelf->CheckFailCount(p->AID);
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x1672, "%s - SecondPWD Error, AID[%d]", __FUNCTION__, p->AID);
+    PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+    packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+    packet.Result = 8;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (bClose == true) {
+      CloseOuter(in_dwSessionID, 5000);
+    }
+    return true;
+  }
+  if (result.second == 0) {
+    bool bClose = CSecondPasswdMgr::m_cpSelf->CheckFailCount(p->AID);
+    PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+    packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+    packet.Result = 8;
+    packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(p->AID);
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    if (bClose == true) {
+      CloseOuter(in_dwSessionID, 5000);
+    }
+    return true;
+  }
+
+  userInfo.bAuthSecondPW = true;
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+  packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+  packet.Result = 0;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
 }

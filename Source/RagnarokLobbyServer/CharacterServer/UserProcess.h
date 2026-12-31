@@ -105,6 +105,11 @@ public:
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
   bool SendCharInfo(int in_GID);
+  bool ProcessPacket_CH_DELETE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_EDIT_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_MAKE_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_NOT_Available_Second_Passwd(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_Second_Passwd_Ack(DWORD in_dwSessionID, char* in_pPacket);
   bool CheckAccessibleMap(DWORD in_dwSessionID, int in_GID, const char* in_pMapName, int in_ZSID);
   CHARINFO* FindCharInfo(DWORD in_dwGID);
   bool ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, char* in_pPacket);

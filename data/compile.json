@@ -53,6 +53,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClientPacketLengthMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserServerPacketLengthMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerAcceptThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerPacketLengthMgr.cpp": 1,
   "Source/RagnarokLobbyServer/Network3/AsyncProcessMgr.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,

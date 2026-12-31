@@ -806,4 +806,130 @@ NSTLMapNodePtr NSTLTreeBuy::Buy(pair<int, array<char, 2048> >&& _Val) {
   return (_Pnode);
 }
 
+struct NSTLVectorLoop : vector<_Loop_vals_t> {
+  _Loop_vals_t* Ucopy(_Loop_vals_t* _First, _Loop_vals_t* _Last, _Loop_vals_t* _Ptr);
+  _Loop_vals_t* Umove(_Loop_vals_t* _First, _Loop_vals_t* _Last, _Loop_vals_t* _Ptr);
+};
 
+// OFFSET: 0x00429DB2
+// FUNCTION: fn_01362
+_Loop_vals_t* NSTLVectorLoop::Ucopy(_Loop_vals_t* _First, _Loop_vals_t* _Last, _Loop_vals_t* _Ptr) {
+  _Wrap_alloc<allocator<_Loop_vals_t> > _Alval(this->_Getal());
+  typedef _Loop_vals_t* (*_Fn5)(_Loop_vals_t*, _Loop_vals_t*, _Loop_vals_t*, _Wrap_alloc<allocator<_Loop_vals_t> >&, _Nonscalar_ptr_iterator_tag);
+  _Fn5 _Fn = (_Fn5)(&NSTL_Uninit_move_l<_Loop_vals_t*, _Loop_vals_t*, allocator<_Loop_vals_t>, _Loop_vals_t>);
+  return (_Fn(_First, _Last, _Ptr, _Alval, _Ptr_cat(_First, _Ptr)));
+}
+
+// OFFSET: 0x00429E12
+// FUNCTION: fn_01365
+_Loop_vals_t* NSTLVectorLoop::Umove(_Loop_vals_t* _First, _Loop_vals_t* _Last, _Loop_vals_t* _Ptr) {
+  _Wrap_alloc<allocator<_Loop_vals_t> > _Alval(this->_Getal());
+  return NSTL_Uninit_move_l(_First, _Last, _Ptr, _Alval, (_Loop_vals_t*)0, _Ptr_cat(_First, _Ptr));
+}
+
+struct NSTLVectorUInt : vector<unsigned int> {
+  unsigned int* Ucopy(_Vector_const_iterator<_Vector_val<_Simple_types<unsigned int> > > _First,
+                      _Vector_const_iterator<_Vector_val<_Simple_types<unsigned int> > > _Last,
+                      unsigned int* _Ptr);
+};
+
+// OFFSET: 0x00429DD2
+// FUNCTION: fn_01363
+unsigned int* NSTLVectorUInt::Ucopy(_Vector_const_iterator<_Vector_val<_Simple_types<unsigned int> > > _First,
+                                    _Vector_const_iterator<_Vector_val<_Simple_types<unsigned int> > > _Last,
+                                    unsigned int* _Ptr) {
+  _Wrap_alloc<allocator<unsigned int> > _Alval(this->_Getal());
+  return NSTL_Uninit_copy_u(_First, _Last, _Ptr, _Alval, _Ptr_cat(_First, _Ptr));
+}
+
+struct NSTLVectorGrp : vector<NSTLGrp> {
+  NSTLGrp* Ucopy(_Vector_const_iterator<_Vector_val<_Simple_types<NSTLGrp> > > _First,
+                 _Vector_const_iterator<_Vector_val<_Simple_types<NSTLGrp> > > _Last,
+                 NSTLGrp* _Ptr);
+};
+
+// OFFSET: 0x00429DF2
+// FUNCTION: fn_01364
+NSTLGrp* NSTLVectorGrp::Ucopy(_Vector_const_iterator<_Vector_val<_Simple_types<NSTLGrp> > > _First,
+                              _Vector_const_iterator<_Vector_val<_Simple_types<NSTLGrp> > > _Last,
+                              NSTLGrp* _Ptr) {
+  _Wrap_alloc<allocator<NSTLGrp> > _Alval(this->_Getal());
+  return NSTL_Uninit_copy_g(_First, _Last, _Ptr, _Alval, _Ptr_cat(_First, _Ptr));
+}
+
+struct NSTLVectorSub : vector<sub_match<const char*> > {
+  sub_match<const char*>* Umove(sub_match<const char*>* _First,
+                                sub_match<const char*>* _Last,
+                                sub_match<const char*>* _Ptr);
+};
+
+// OFFSET: 0x00429E34
+// FUNCTION: fn_01366
+sub_match<const char*>* NSTLVectorSub::Umove(sub_match<const char*>* _First,
+                                             sub_match<const char*>* _Last,
+                                             sub_match<const char*>* _Ptr) {
+  _Wrap_alloc<allocator<sub_match<const char*> > > _Alval(this->_Getal());
+  return NSTL_Uninit_move_s(_First, _Last, _Ptr, _Alval, (sub_match<const char*>*)0, _Ptr_cat(_First, _Ptr));
+}
+
+struct NSTLVectorChar : vector<char> {
+  void Insert(const_iterator _Where,
+              _String_iterator<_String_val<_Simple_types<char> > > _First,
+              _String_iterator<_String_val<_Simple_types<char> > > _Last,
+              forward_iterator_tag);
+  iterator InsertRange(const_iterator _Where,
+              _String_iterator<_String_val<_Simple_types<char> > > _First,
+              _String_iterator<_String_val<_Simple_types<char> > > _Last);
+};
+
+// OFFSET: 0x0042939D
+// FUNCTION: fn_01348
+void NSTLVectorChar::Insert(const_iterator _Where,
+                            _String_iterator<_String_val<_Simple_types<char> > > _First,
+                            _String_iterator<_String_val<_Simple_types<char> > > _Last,
+                            forward_iterator_tag) {
+  size_type _Count = 0;
+  _Distance(_First, _Last, _Count);
+  if (_Count == 0)
+    ;
+  else if (_Unused_capacity() < _Count) {
+    if (max_size() - size() < _Count)
+      _Xlen();
+    size_type _Capacity = _Grow_to(size() + _Count);
+    pointer _Newvec = this->_Getal().allocate(_Capacity);
+    pointer _Ptr = _Newvec;
+    _TRY_BEGIN
+    _Ptr = _Umove(this->_Myfirst, _VIPTR(_Where), _Newvec);
+    _Ptr = _Ucopy(_First, _Last, _Ptr);
+    _Umove(_VIPTR(_Where), this->_Mylast, _Ptr);
+    _CATCH_ALL
+    _Destroy(_Newvec, _Ptr);
+    this->_Getal().deallocate(_Newvec, _Capacity);
+    _RERAISE;
+    _CATCH_END
+    _Count += size();
+    if (this->_Myfirst != pointer()) {
+      _Destroy(this->_Myfirst, this->_Mylast);
+      this->_Getal().deallocate(this->_Myfirst, this->_Myend - this->_Myfirst);
+    }
+    this->_Orphan_all();
+    this->_Myend = _Newvec + _Capacity;
+    this->_Mylast = _Newvec + _Count;
+    this->_Myfirst = _Newvec;
+  } else {
+    _Ucopy(_First, _Last, this->_Mylast);
+    _STD rotate(_VIPTR(_Where), this->_Mylast, this->_Mylast + _Count);
+    this->_Mylast += _Count;
+    _Orphan_range(_VIPTR(_Where), this->_Mylast);
+  }
+}
+
+// OFFSET: 0x0042A142
+// FUNCTION: fn_01381
+NSTLVectorChar::iterator NSTLVectorChar::InsertRange(const_iterator _Where,
+                                                     _String_iterator<_String_val<_Simple_types<char> > > _First,
+                                                     _String_iterator<_String_val<_Simple_types<char> > > _Last) {
+  size_type _Off = _VIPTR(_Where) - this->_Myfirst;
+  Insert(_Where, _First, _Last, forward_iterator_tag());
+  return (begin() + _Off);
+}

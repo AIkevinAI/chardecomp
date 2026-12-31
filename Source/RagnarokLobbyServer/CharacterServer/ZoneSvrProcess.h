@@ -27,6 +27,7 @@ public:
   void MoveServerUser(DWORD dwSessionID, DWORD dwAID, int nUserCount);
   void OnPingLive(DWORD dwSessionID, char* pPacket);
   bool OnDisconnectUser(DWORD dwSessionID, char* pPacket);
+  bool OnMoveServerUser(DWORD dwSessionID, char* pPacket);
   bool OnUpdateUserVerify(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
   bool OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket);

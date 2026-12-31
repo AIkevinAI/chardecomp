@@ -11,6 +11,7 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "SecondPasswdMgr.h"
 #include "UserList.h"
+#include "UserProcess.h"
 
 #include <utility>
 
@@ -43,6 +44,19 @@ struct PACKET_290F {
 struct PACKET_2913 {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
+};
+
+struct PACKET_2914 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD unknown_0006;
+  /* 000A */ int ServerID;
+};
+
+struct PACKET_2915 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD unknown_0006;
 };
 
 struct PACKET_2932 {
@@ -179,6 +193,27 @@ void CZoneSvrProcess::OnPingLive(DWORD dwSessionID, char* pPacket) {
 bool CZoneSvrProcess::OnDisconnectUser(DWORD dwSessionID, char* pPacket) {
   PACKET_290B* p = reinterpret_cast<PACKET_290B*>(pPacket);
   DisconnectUser(p->AID, p->unknown_0006, -1);
+  return true;
+}
+
+// OFFSET: 0x00419A82
+// FUNCTION: fn_00711
+bool CZoneSvrProcess::OnMoveServerUser(DWORD dwSessionID, char* pPacket) {
+  PACKET_2914* p = reinterpret_cast<PACKET_2914*>(pPacket);
+
+  USERINFO userInfo = {0};
+  if (CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
+    SetUserInfoServerID(&userInfo, p->ServerID);
+    userInfo.unknown_0014 = 0;
+    userInfo.unknown_00E9 = true;
+    CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+  }
+
+  PACKET_2915 packet;
+  packet.PacketType = 0x2915;
+  packet.AID = p->AID;
+  packet.unknown_0006 = p->unknown_0006;
+  this->Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
   return true;
 }
 

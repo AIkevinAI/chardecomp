@@ -1,5 +1,6 @@
 #include "CProcessMgr.h"
 
+#include "RagnarokLobbyServer/CharacterServer/AsyncDBLog/CAsyncDBLogMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 #include <new>
@@ -58,4 +59,17 @@ void CProcessMgr::PostThreadQuitMessage() {
 // FOLDED: fn_02369
 void CProcessMgr::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// OFFSET: 0x0040BE00
+// FUNCTION: fn_00356
+std::tuple<bool, std::string, std::string, int> CProcessMgr::Startup() {
+  if (!CAsyncDBLogMgr::CreateInstance(10)) {
+    return std::tuple<bool, std::string, std::string, int>(false, "CAsyncDBLogMgr::CreateInstance()", "CProcessMgr.cpp", 86);
+  }
+  if (!CAsyncDBLogMgr::m_cpSelf->Start()) {
+    return std::tuple<bool, std::string, std::string, int>(false, "InstanceCAsyncDBLogMgr()->Start()", "CProcessMgr.cpp", 87);
+  }
+
+  return std::tuple<bool, std::string, std::string, int>(true, "good", "CProcessMgr.cpp", 90);
 }

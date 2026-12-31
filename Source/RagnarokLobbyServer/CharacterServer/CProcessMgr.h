@@ -5,6 +5,9 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.h"
 
+#include <string>
+#include <tuple>
+
 class CProcessMgr : public NThread, public NInter, public NObject {
 public:
   enum {
@@ -25,4 +28,5 @@ public:
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
   CProcessMgr();
+  std::tuple<bool, std::string, std::string, int> Startup();
 };

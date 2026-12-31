@@ -176,6 +176,22 @@ BOOL CZoneServerInfoList::IsZoneServer(unsigned long in_IP, int in_Port) {
   return bRet;
 }
 
+// OFFSET: 0x004123FF
+// FUNCTION: fn_00583
+unsigned int CZoneServerInfoList::SetConnect(int in_SID, int in_bConnect) {
+  SyncObject sync(&m_cs.m_cs);
+  SZONESERVERINFO* pInfo = Find(in_SID);
+  if (pInfo == NULL) {
+    return 0;
+  }
+  unsigned int seq = InstancelcUpdateSeqGenerator();
+  pInfo->bConnect = in_bConnect;
+  pInfo->UpdateSeq = seq;
+  pInfo->IsBusy = false;
+  pInfo->MaxUserCount = 0;
+  CAccessibleMapInfoList::m_cpSelf->UpdateStatus();
+  return pInfo->UpdateSeq;
+}
 
 // OFFSET: 0x0041246B
 // FUNCTION: fn_00584

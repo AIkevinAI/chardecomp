@@ -651,8 +651,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
   memset(&packet, 0, sizeof(packet));
   switch (g_nLimitLevel) {
   case 4:
-  case 7:
-  case 26: {
+  case 7: {
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
     const float rate = static_cast<float>(1.0 - static_cast<float>(p->unknown_0006 - 1) * 0.5);
@@ -710,6 +709,17 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
     packet.unknown_000A = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
+  case 26: {
+    packet.PacketType = 0x29B5;
+    packet.AID = p->AID;
+    const float rate = static_cast<float>(1.0 - static_cast<float>(p->unknown_0006 - 1) * 0.5);
+    packet.unknown_0022 = rate;
+    packet.unknown_002A = rate;
+    packet.unknown_0026 = 1.0f;
+    packet.unknown_000A = 1;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+    break;
+  }
   case 31:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;

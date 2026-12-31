@@ -54,6 +54,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CForbiddenWord.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CLoginRequestMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CProcessMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharSlotChange.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Character.cpp": 1,

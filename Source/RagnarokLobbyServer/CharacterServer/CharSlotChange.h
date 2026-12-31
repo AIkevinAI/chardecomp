@@ -19,4 +19,6 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+
+  bool ChangeCharSlot(int in_AID, int in_SourceGID, int in_DestGID, int in_ChrSlotCnt, int in_SourceSlot, int in_DestSlot);
 };

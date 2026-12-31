@@ -12,6 +12,15 @@
 
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
+// GLOBAL: gl_00103
+const char* g_szIPInfoDBName = "ipinfo";
+
+// GLOBAL: gl_00104
+const char* g_szCharacterLogDBName = "characterlog";
+
+// GLOBAL: gl_00105
+const char* g_szCharacterDBName = "character";
+
 // GLOBAL: gl_00059
 char szTitle[] = "CHARACTER SERVER - (Feb  5 202008:55:01)";
 

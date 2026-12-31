@@ -16,4 +16,6 @@ public:
 
   // INLINED
   virtual ~CIPInfoDB() {}
+
+  void LoadMapInfo();
 };

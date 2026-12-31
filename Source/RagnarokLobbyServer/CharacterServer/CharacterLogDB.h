@@ -1,5 +1,7 @@
 #pragma once
 
+#include <windows.h>
+
 class CCharacterLogDB {
 public:
   static CCharacterLogDB* m_cpSelf;
@@ -14,4 +16,6 @@ public:
 
   // INLINED
   virtual ~CCharacterLogDB() {}
+
+  BOOL DeleteCharLog(int in_GID, int in_AID, const char* in_pCharName, const char* in_pIP);
 };

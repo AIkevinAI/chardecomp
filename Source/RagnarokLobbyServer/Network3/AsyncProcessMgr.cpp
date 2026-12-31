@@ -1,13 +1,8 @@
 #include "AsyncProcessMgr.h"
+#include "Process.h"
 
 #include <errno.h>
 #include <process.h>
-
-class CProcess {
-public:
-  virtual ~CProcess() = 0;
-  virtual bool CloseOuter(DWORD dwSessionID, DWORD dwTime) = 0;
-};
 
 template <typename T>
 struct MEMBER_THREAD_PARAM {

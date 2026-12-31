@@ -3,6 +3,7 @@
 #include "CUserVerify.h"
 #include "CZoneServerInfoList.h"
 #include "Character.h"
+#include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "Character.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
@@ -22,13 +23,6 @@
 
 #include <vector>
 #include <vector>
-
-class CAccountClient {
-public:
-  static CAccountClient* m_cpSelf;
-
-  void Send(char* buf, int len);
-};
 
 #pragma pack(push, 1)
 struct PACKET_290B {
@@ -323,7 +317,7 @@ void CZoneSvrProcess::DisconnectUser(DWORD dwAID, BYTE byType, int nUserCount) {
     packet.PacketType = 0x290C;
     packet.unknown_000A = 0;
     packet.AID = dwAID;
-    CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+    CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
   }
 }
 
@@ -445,7 +439,7 @@ bool CZoneSvrProcess::OnUpdateUserVerify(DWORD dwSessionID, char* pPacket) {
   PACKET_2932 packet;
   packet.PacketType = 0x2932;
   packet.AID = p->AID;
-  CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+  CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
   return true;
 }
 
@@ -457,7 +451,7 @@ bool CZoneSvrProcess::OnPacket29DA(DWORD dwSessionID, char* pPacket) {
   PACKET_2932 packet;
   packet.PacketType = 0x2932;
   packet.AID = p->AID;
-  CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+  CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
   return true;
 }
 
@@ -466,7 +460,7 @@ bool CZoneSvrProcess::OnPacket29DA(DWORD dwSessionID, char* pPacket) {
 bool CZoneSvrProcess::OnReqRemainTime(DWORD dwSessionID, char* pPacket) {
   PACKET_ZH_REQ_REMAINTIME* p = reinterpret_cast<PACKET_ZH_REQ_REMAINTIME*>(pPacket);
   p->PacketType = 0x297F;
-  CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(p), sizeof(PACKET_ZH_REQ_REMAINTIME));
+  CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(p), sizeof(PACKET_ZH_REQ_REMAINTIME));
   return true;
 }
 
@@ -642,7 +636,7 @@ bool CZoneSvrProcess::OnVerifyUser(DWORD dwSessionID, char* pPacket) {
     if (g_nLimitLevel != 0) {
       PACKET_29B8 packet = {0x29B8};
       packet.AID = p->AID;
-      CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+      CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
     }
   } else {
     PACKET_2974 packet = {0x2974};

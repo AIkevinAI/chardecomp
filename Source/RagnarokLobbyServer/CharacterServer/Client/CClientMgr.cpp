@@ -41,6 +41,13 @@ bool lCRequestConnectTask::operator()(CClientMgr* in_cpOwner) {
 }
 }
 
+// OFFSET: 0x00420D58
+// FUNCTION: fn_00952
+template <>
+NScheduler<CClientMgr>::~NScheduler() {
+  m_Tasks.clear();
+}
+
 // OFFSET: 0x00420C7F
 // FUNCTION: fn_00950
 CClientMgr::CClientMgr() {

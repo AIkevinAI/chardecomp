@@ -16,6 +16,9 @@ public:
   virtual void Slot14(int, int);
   virtual void Slot18(int);
   virtual void Slot1C(int);
-  virtual void SetRecvQueue(NLinearPacketQueue* in_pRecvQueue) = 0;
+  // INLINED
+  virtual void SetRecvQueue(NLinearPacketQueue* in_pRecvQueue) {
+    m_pRecvQueue = in_pRecvQueue;
+  }
   virtual ~NPacketHandler();
 };

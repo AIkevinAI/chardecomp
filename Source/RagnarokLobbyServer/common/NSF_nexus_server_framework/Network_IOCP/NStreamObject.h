@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "NLinearPacketQueue.h"
+#include "NPacketHandler.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
 
 class NStreamOperationPacketLength {
@@ -12,22 +13,6 @@ public:
 
   // INLINED
   virtual ~NStreamOperationPacketLength() {}
-};
-
-class NPacketHandler {
-public:
-  virtual unsigned int GetOwnerID() = 0;
-  virtual void Slot04() = 0;
-  virtual void Slot08() = 0;
-  virtual void Slot0C() = 0;
-  virtual void Slot10() = 0;
-  virtual void Slot14() = 0;
-  virtual void Slot18() = 0;
-  virtual void Slot1C() = 0;
-  virtual void SetRecvQueue(NLinearPacketQueue* in_pRecvQueue) = 0;
-
-  // INLINED
-  virtual ~NPacketHandler() {}
 };
 
 class NNetworkMgr {

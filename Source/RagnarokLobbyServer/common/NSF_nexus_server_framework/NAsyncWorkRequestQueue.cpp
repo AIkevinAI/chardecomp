@@ -54,8 +54,8 @@ NAsyncWorkPtr NAsyncWorkRequestQueue::Get() {
       break;
     }
 
-    if (std::find(m_ProcessingList.begin(), m_ProcessingList.end(), iter->m_pWork->m_Time) == m_ProcessingList.end()) {
-      m_ProcessingList.push_back(iter->m_pWork->m_Time);
+    if (std::find(m_ProcessingList.begin(), m_ProcessingList.end(), iter->m_pWork->GetTime()) == m_ProcessingList.end()) {
+      m_ProcessingList.push_back(iter->m_pWork->GetTime());
       NAsyncWorkPtr Work(std::move(*iter));
       m_Queue.erase(iter);
       return Work;

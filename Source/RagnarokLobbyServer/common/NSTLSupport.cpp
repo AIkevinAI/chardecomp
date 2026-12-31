@@ -72,7 +72,7 @@ _BidIt1 NSTL_Compare(_BidIt1 _Begin1, _BidIt1 _End1, _BidIt2 _Begin2, _BidIt2 _E
   if (_Sflags & regex_constants::collate)
     _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_collate<_RxTraits>(_Traits), _Partial);
   else if (_Sflags & regex_constants::icase)
-    _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_icase<_RxTraits>(_Traits), _Partial);
+    _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_icase<_Regex_traits<char> >(_Traits), _Partial);
   else
     _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_cs<_RxTraits>(), _Partial);
   return (_Res);

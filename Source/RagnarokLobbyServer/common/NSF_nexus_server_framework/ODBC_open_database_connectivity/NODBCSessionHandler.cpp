@@ -1,9 +1,24 @@
 #include "NODBCSessionHandler.h"
 
+#include "NODBCSessionMgr.h"
 #include "NODBCSessionObject.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 
 #include <string.h>
+
+// OFFSET: 0x00436E0A
+// FUNCTION: fn_01827
+NODBCSessionHandler::~NODBCSessionHandler() {
+  if (m_hStmt != SQL_NULL_HSTMT) {
+    SQLCloseCursor(m_hStmt);
+    SQLFreeHandle(SQL_HANDLE_STMT, m_hStmt);
+    m_hStmt = SQL_NULL_HSTMT;
+  }
+  if (m_cpODBCSessionObject != NULL) {
+    NODBCSessionMgr::m_cpSelf->ReleaseSession(m_cpODBCSessionObject);
+    m_cpODBCSessionObject = NULL;
+  }
+}
 
 // OFFSET: 0x00436E68
 // FUNCTION: fn_01829

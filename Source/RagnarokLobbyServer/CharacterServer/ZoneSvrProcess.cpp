@@ -47,6 +47,11 @@ struct PACKET_290F {
   /* 0002 */ DWORD AID;
 };
 
+struct PACKET_2910 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
 struct PACKET_2913 {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
@@ -150,6 +155,12 @@ struct PACKET_2ABB {
   /* 000D */ int unknown_000D;
   /* 0011 */ int unknown_0011;
   /* 0015 */ int unknown_0015;
+};
+
+struct PACKET_2A35 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ int UserCount;
 };
 
 struct PACKET_2A3D {
@@ -256,6 +267,60 @@ void CZoneSvrProcess::OnPingLive(DWORD dwSessionID, char* pPacket) {
   Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
 }
 
+// OFFSET: 0x00419893
+// FUNCTION: fn_00709
+bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize) {
+  switch (wPacketType) {
+  case 0x211:
+  case 0x2904:
+  case 0x2912:
+  case 0x29BB:
+  case 0x29EB:
+  case 0x2A7F:
+    return true;
+  case 0x2908:
+    return OnPacket2908(dwSessionID, pPacket);
+  case 0x290B:
+    return OnDisconnectUser(dwSessionID, pPacket);
+  case 0x2910: {
+    PACKET_2910* p = reinterpret_cast<PACKET_2910*>(pPacket);
+    MoveServerUser(dwSessionID, p->AID, -1);
+    return true;
+  }
+  case 0x2913:
+    return OnUpdateUserVerify(dwSessionID, pPacket);
+  case 0x2914:
+    return OnMoveServerUser(dwSessionID, pPacket);
+  case 0x297E:
+    return OnReqRemainTime(dwSessionID, pPacket);
+  case 0x29DA:
+    return OnPacket29DA(dwSessionID, pPacket);
+  case 0x2A25:
+    return OnMaxUserCount(dwSessionID, pPacket);
+  case 0x2A33:
+    return OnUserCount(dwSessionID, pPacket);
+  case 0x2A34:
+    return OnDisconnectUserWithCount(dwSessionID, pPacket);
+  case 0x2A35: {
+    PACKET_2A35* p = reinterpret_cast<PACKET_2A35*>(pPacket);
+    MoveServerUser(dwSessionID, p->AID, p->UserCount);
+    return true;
+  }
+  case 0x2A3D:
+    return OnZoneAuth(dwSessionID, pPacket);
+  case 0x2A84:
+    return OnReqUserData(dwSessionID, pPacket);
+  case 0x2A85:
+    return OnVerifyUser(dwSessionID, pPacket);
+  case 0x2A91:
+    OnPingLive(dwSessionID, pPacket);
+    return true;
+  }
+
+  CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 414, "Header not found, sent from Zone Server %d\n", wPacketType);
+  return false;
+}
+
 // OFFSET: 0x00419A67
 // FUNCTION: fn_00710
 bool CZoneSvrProcess::OnDisconnectUser(DWORD dwSessionID, char* pPacket) {
@@ -288,6 +353,18 @@ bool CZoneSvrProcess::OnMoveServerUser(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x00419B3C
 // FUNCTION: fn_00712
 bool CZoneSvrProcess::OnUpdateUserVerify(DWORD dwSessionID, char* pPacket) {
+  PACKET_2913* p = reinterpret_cast<PACKET_2913*>(pPacket);
+  CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
+
+  PACKET_2932 packet;
+  packet.PacketType = 0x2932;
+  packet.AID = p->AID;
+  CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+  return true;
+}
+
+// FOLDED: fn_00712
+bool CZoneSvrProcess::OnPacket29DA(DWORD dwSessionID, char* pPacket) {
   PACKET_2913* p = reinterpret_cast<PACKET_2913*>(pPacket);
   CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
 

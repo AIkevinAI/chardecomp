@@ -31,6 +31,7 @@ public:
   bool OnDisconnectUser(DWORD dwSessionID, char* pPacket);
   bool OnMoveServerUser(DWORD dwSessionID, char* pPacket);
   bool OnUpdateUserVerify(DWORD dwSessionID, char* pPacket);
+  bool OnPacket29DA(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
   bool OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket);
   bool OnZoneAuth(DWORD dwSessionID, char* pPacket);

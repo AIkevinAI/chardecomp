@@ -661,13 +661,13 @@ NSTLBuilder::NSTLBuilder(const regex_traits<char>& _Tr, regex_constants::syntax_
 struct NSTLBasicRegex {
   /* 0000 */ _Root_node* _Rep;
   /* 0004 */ regex_traits<char> _Traits;
-  NSTLBasicRegex(const char* _Ptr);
-  void Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags);
+  NSTLBasicRegex(const char* _Ptr, regex_constants::syntax_option_type _Flags = regex_constants::ECMAScript);
+  void Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags, forward_iterator_tag);
 };
 
 // OFFSET: 0x00429D16
 // FUNCTION: fn_01360
-void NSTLBasicRegex::Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags) {
+void NSTLBasicRegex::Reset(const char* _First, const char* _Last, regex_constants::syntax_option_type _Flags, forward_iterator_tag) {
   _Parser<const char*, char, regex_traits<char> > _Prs(_Traits, _First, _Last, _Flags);
   _Root_node* _Rx = _Prs._Compile();
   if (_Rx != 0)
@@ -680,8 +680,8 @@ void NSTLBasicRegex::Reset(const char* _First, const char* _Last, regex_constant
 
 // OFFSET: 0x0042A829
 // FUNCTION: fn_01399
-NSTLBasicRegex::NSTLBasicRegex(const char* _Ptr) : _Rep(0), _Traits() {
-  Reset(_Ptr, _Ptr + regex_traits<char>::length(_Ptr), regex_constants::ECMAScript);
+NSTLBasicRegex::NSTLBasicRegex(const char* _Ptr, regex_constants::syntax_option_type _Flags) : _Rep(0) {
+  Reset(_Ptr, _Ptr + regex_traits<char>::length(_Ptr), _Flags, random_access_iterator_tag());
 }
 
 struct NSTLNodeBase {

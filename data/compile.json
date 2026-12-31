@@ -88,6 +88,7 @@
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/CMapInfoList.cpp": 0,
+  "Source/RagnarokLobbyServer/common/CMyMiniDumpUnhandledExceptionHandler.cpp": 0,
   "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,
   "Source/RagnarokLobbyServer/common/Database.cpp": 0,
   "Source/RagnarokLobbyServer/common/IPInfoDB.cpp": 0,

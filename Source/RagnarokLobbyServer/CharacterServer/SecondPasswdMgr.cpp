@@ -202,7 +202,8 @@ bool CSecondPasswdMgr::GetMoveServerUser(const DWORD in_dwAID) {
 bool CSecondPasswdMgr::GetRestrictSecondPW(const char* in_pszSecondPW) {
   NSyncObject sync(m_CS);
 
-  if (std::find(m_RestrictSecondPWList.begin(), m_RestrictSecondPWList.end(), in_pszSecondPW) != m_RestrictSecondPWList.end()) {
+  std::vector<std::string>::iterator iter = std::find(m_RestrictSecondPWList.begin(), m_RestrictSecondPWList.end(), in_pszSecondPW);
+  if (iter != m_RestrictSecondPWList.end()) {
     return true;
   }
   return false;

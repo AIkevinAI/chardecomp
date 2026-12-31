@@ -213,7 +213,50 @@ bool CAccessibleMapInfoList::UpdateStatus() {
   return true;
 }
 
+// OFFSET: 0x00402AEC
+// FUNCTION: fn_00087
+int CAccessibleMapInfoList::InsertEscape(lua_State* L) {
+  if (!fn_01193(L, -3)) {
+    fn_01201(L, 0);
+    fn_01209(L, MakeFormatString("argment 1st is must string").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -2)) {
+    fn_01201(L, 0);
+    fn_01209(L, MakeFormatString("argment 2nd is must number").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -1)) {
+    fn_01201(L, 0);
+    fn_01209(L, MakeFormatString("argment 3rd is must number").c_str());
+    return 2;
+  }
 
+  std::string mapName = fn_01231(L, -3, NULL);
+  int zsid = CMapInfoList::m_cpSelf->GetServerID(mapName.c_str());
+  int x = static_cast<int>(fn_01232(L, -2));
+  int y = static_cast<int>(fn_01232(L, -1));
+  m_cpSelf->InsertEscape(zsid, mapName, x, y);
+  fn_01201(L, 1);
+  fn_01209(L, MakeFormatString("good").c_str());
+  return 2;
+}
+
+// OFFSET: 0x00402C91
+// FUNCTION: fn_00088
+int CAccessibleMapInfoList::InsertJail(lua_State* L) {
+  if (!fn_01193(L, -1)) {
+    fn_01201(L, 0);
+    fn_01209(L, MakeFormatString("argment 1st is must string").c_str());
+    return 2;
+  }
+
+  std::string mapName = fn_01231(L, -1, NULL);
+  m_cpSelf->InsertJail(mapName);
+  fn_01201(L, 1);
+  fn_01209(L, MakeFormatString("good").c_str());
+  return 2;
+}
 
 // OFFSET: 0x00414A36
 // FUNCTION: fn_00655

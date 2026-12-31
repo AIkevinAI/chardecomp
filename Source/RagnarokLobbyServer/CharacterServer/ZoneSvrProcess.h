@@ -39,6 +39,7 @@ public:
   void UpdateUserCount(int nServerID, int nUserCount);
   bool OnPacket2908(DWORD dwSessionID, char* pPacket);
   bool OnReqUserData(DWORD dwSessionID, char* pPacket);
+  bool OnVerifyUser(DWORD dwSessionID, char* pPacket);
 };
 
 int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown);

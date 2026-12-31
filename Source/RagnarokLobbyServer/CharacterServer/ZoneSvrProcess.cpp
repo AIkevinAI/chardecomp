@@ -79,6 +79,17 @@ struct PACKET_ZH_REQ_REMAINTIME {
   /* 0002 */ DWORD AID;
 };
 
+struct PACKET_2974 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char unknown_0006;
+};
+
+struct PACKET_29B8 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+};
+
 struct PACKET_2A24 {
   /* 0000 */ short PacketType;
   /* 0002 */ int ServerID;
@@ -109,6 +120,14 @@ struct PACKET_2A84 {
   /* 0002 */ DWORD AID;
   /* 0006 */ DWORD unknown_0006;
   /* 000A */ DWORD unknown_000A;
+};
+
+struct PACKET_2A85 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD unknown_0006;
+  /* 000A */ DWORD unknown_000A;
+  /* 000E */ int UserCount;
 };
 
 struct PACKET_2A9C {
@@ -443,5 +462,29 @@ bool CZoneSvrProcess::OnReqUserData(DWORD dwSessionID, char* pPacket) {
   packet.AID = p->AID;
   packet.bResult = false;
   Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x0041A0BE
+// FUNCTION: fn_00725
+bool CZoneSvrProcess::OnVerifyUser(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A85* p = reinterpret_cast<PACKET_2A85*>(pPacket);
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
+  UpdateUserCount(nServerID, p->UserCount);
+
+  USERINFO userInfo = {0};
+  if (CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true && p->unknown_000A == userInfo.unknown_007C &&
+      p->unknown_0006 == userInfo.unknown_0008 && nServerID == userInfo.ServerID) {
+    CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
+    if (g_nLimitLevel != 0) {
+      PACKET_29B8 packet = {0x29B8};
+      packet.AID = p->AID;
+      CAccountClient::m_cpSelf->Send(reinterpret_cast<char*>(&packet), sizeof(packet));
+    }
+  } else {
+    PACKET_2974 packet = {0x2974};
+    packet.AID = p->AID;
+    CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+  }
   return true;
 }

@@ -4,8 +4,18 @@
 
 #include <string.h>
 
+#include <new>
+
 // GLOBAL: gl_00124
 CLoginRequestMgr* CLoginRequestMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x00410613
+// FUNCTION: fn_00513
+CLoginRequestMgr::CLoginRequestMgr() {
+  m_bOK = false;
+  InitializeCriticalSection(&m_CS);
+  m_bOK = true;
+}
 
 // FOLDED: fn_00533
 CLoginRequestMgr::~CLoginRequestMgr() {
@@ -24,6 +34,25 @@ bool CLoginRequestMgr::Pop(const unsigned long in_AID, lcRequest* out_pRequest) 
     result = true;
   }
   return result;
+}
+
+// OFFSET: 0x0041071F
+// FUNCTION: fn_00516
+bool CLoginRequestMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CLoginRequestMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->m_bOK) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x00410790

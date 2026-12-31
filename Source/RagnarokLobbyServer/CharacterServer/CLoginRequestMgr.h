@@ -19,12 +19,14 @@ public:
 
   static CLoginRequestMgr* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   /* 0000 */ bool m_bOK;
   /* 0004 */ REQUESTCONTAINER m_RequestContainer;
   /* 000C */ CRITICAL_SECTION m_CS;
 
+  CLoginRequestMgr();
   ~CLoginRequestMgr();
 
   bool Pop(const unsigned long in_AID, lcRequest* out_pRequest);

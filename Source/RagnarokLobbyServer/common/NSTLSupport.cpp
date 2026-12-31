@@ -1154,6 +1154,51 @@ NSTLMatcher::NSTLMatcher(const char* _Pfirst, const char* _Plast, const regex_tr
   _Loop_vals.resize(_Re->_Loops);
 }
 
+// OFFSET: 0x0042995F
+// FUNCTION: fn_01355
+bool NSTLMatcher::Match(match_results<const char*, allocator<sub_match<const char*> > >* _Matches, bool _Full_match) {
+  _Begin = _First;
+  _Tgt_state._Cur = _First;
+  _Tgt_state._Grp_valid.resize(_Ncap);
+  _Tgt_state._Grps.resize(_Ncap);
+  _Cap = _Matches != 0;
+  _Full = _Full_match;
+  _Max_complexity_count = _REGEX_MAX_COMPLEXITY_COUNT;
+  _Max_stack_count = _REGEX_MAX_STACK_COUNT;
+  _Matched = false;
+  if (reinterpret_cast<_Matcher<const char*, char, regex_traits<char>, const char*>*>(this)->_Match_pat(_Rep))
+    ;
+  else if ((_Mflags & regex_constants::_Match_partial) != 0 && _Tgt_state._Cur == _End && _First != _End) {
+    _Res = _Tgt_state;
+    _Matched = true;
+  } else
+    return (false);
+  if (_Matches) {
+    _Matches->_Resize(_Ncap);
+    for (int _Idx = 0; _Idx < _Ncap; ++_Idx) {
+      if (_Res._Grp_valid[_Idx]) {
+        _Matches->_At(_Idx).matched = true;
+        _Matches->_At(_Idx).first = _Res._Grps[_Idx]._Begin;
+        _Matches->_At(_Idx).second = _Res._Grps[_Idx]._End;
+      } else {
+        _Matches->_At(_Idx).matched = false;
+        _Matches->_At(_Idx).first = _End;
+        _Matches->_At(_Idx).second = _End;
+      }
+    }
+    _Matches->_Org = _Begin;
+    _Matches->_Pfx().matched = true;
+    _Matches->_Pfx().first = _Begin;
+    _Matches->_Pfx().second = _Matches->_At(0).first;
+    _Matches->_Sfx().matched = true;
+    _Matches->_Sfx().first = _Matches->_At(0).second;
+    _Matches->_Sfx().second = _End;
+    _Matches->_Null().first = _End;
+    _Matches->_Null().second = _End;
+    _Matches->_Ready = true;
+  }
+  return (true);
+}
 
 struct NSTLParser {
   const char* _Pat;

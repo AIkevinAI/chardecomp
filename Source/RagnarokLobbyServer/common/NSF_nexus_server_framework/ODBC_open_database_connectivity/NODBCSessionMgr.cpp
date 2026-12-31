@@ -114,35 +114,30 @@ NODBCSessionObject* NODBCSessionMgr::GetSession(const std::string in_Name) {
   NSyncObject sync(m_CS);
 
   SESSIONMAP::iterator iter = m_SessionMap.find(in_Name);
-  if (iter == m_SessionMap.end()) {
-    return NULL;
-  }
+  if (iter != m_SessionMap.end()) {
+    lcSession& session = iter->second;
+    if (session.m_FreeList.size() != 0) {
+      NODBCSessionObject* cpSessionObject = session.m_FreeList.front();
+      session.m_FreeList.pop_front();
+      return cpSessionObject;
+    }
 
-  if (!iter->second.m_FreeList.empty()) {
-    NODBCSessionObject* cpSessionObject = iter->second.m_FreeList.front();
-    iter->second.m_FreeList.pop_front();
-    return cpSessionObject;
+    this->MessageProcess();
+    if (session.m_DisConnectList.empty()) {
+      NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(session.m_Name, session.m_ConnectionStr);
+      if (cpSessionObject != NULL) {
+        if (!cpSessionObject->isOK()) {
+          delete cpSessionObject;
+        } else {
+          session.m_SessionList.push_back(cpSessionObject);
+          session.m_DisConnectList.push_back(cpSessionObject);
+          NMessageMgr::m_cpSelf->Post(
+            m_cpThread->GetMyID(), NODBCSessionThread::MSG_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0
+          );
+        }
+      }
+    }
   }
-
-  this->MessageProcess();
-  if (!iter->second.m_DisConnectList.empty()) {
-    return NULL;
-  }
-
-  NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(iter->second.m_Name, iter->second.m_ConnectionStr);
-  if (cpSessionObject == NULL) {
-    return NULL;
-  }
-  if (!cpSessionObject->isOK()) {
-    delete cpSessionObject;
-    return NULL;
-  }
-
-  iter->second.m_SessionList.push_back(cpSessionObject);
-  iter->second.m_DisConnectList.push_back(cpSessionObject);
-  NMessageMgr::m_cpSelf->Post(
-    m_cpThread->GetMyID(), NODBCSessionThread::MSG_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0
-  );
   return NULL;
 }
 

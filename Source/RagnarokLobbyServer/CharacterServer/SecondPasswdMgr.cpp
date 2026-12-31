@@ -99,6 +99,16 @@ bool CSecondPasswdMgr::GetMoveServerUser(const DWORD in_dwAID) {
   return true;
 }
 
+// OFFSET: 0x0041C6F6
+// FUNCTION: fn_00759
+bool CSecondPasswdMgr::GetRestrictSecondPW(const char* in_pszSecondPW) {
+  NSyncObject sync(m_CS);
+
+  if (std::find(m_RestrictSecondPWList.begin(), m_RestrictSecondPWList.end(), in_pszSecondPW) != m_RestrictSecondPWList.end()) {
+    return true;
+  }
+  return false;
+}
 
 // OFFSET: 0x0041C742
 // FUNCTION: fn_00760
@@ -139,6 +149,16 @@ DWORD CSecondPasswdMgr::GetUserSeed(const DWORD in_dwAID, const bool in_bDelete)
   return dwSeed;
 }
 
+// OFFSET: 0x0041CB3F
+// FUNCTION: fn_00766
+std::string MakeFormatString(const char* in_pFmt, ...) {
+  char Buffer[2048 + 1] = {0};
+  va_list va;
+  va_start(va, in_pFmt);
+  _vsnprintf_s(Buffer, 2048, _TRUNCATE, in_pFmt, va);
+  va_end(va);
+  return Buffer;
+}
 
 // OFFSET: 0x0041CE4A
 // FUNCTION: fn_00769
@@ -169,5 +189,43 @@ bool CSecondPasswdMgr::RandNumSeq(char* out_pBuffer, const int in_nBufSize, cons
   return true;
 }
 
+// OFFSET: 0x0041CF4D
+// FUNCTION: fn_00770
+bool CSecondPasswdMgr::SetMoveServerUser(const DWORD in_dwAID) {
+  NSyncObject sync(m_CS);
 
+  std::list<DWORD>::iterator iter = std::find(m_MoveServerUserList.begin(), m_MoveServerUserList.end(), in_dwAID);
+  if (iter != m_MoveServerUserList.end()) {
+    return false;
+  }
 
+  m_MoveServerUserList.push_back(in_dwAID);
+  return true;
+}
+
+// OFFSET: 0x0041CFAC
+// FUNCTION: fn_00771
+bool CSecondPasswdMgr::SetRestrictSecondPW(const char* in_pszSecondPW) {
+  m_RestrictSecondPWList.push_back(std::string(in_pszSecondPW));
+  return true;
+}
+
+// OFFSET: 0x0041D013
+// FUNCTION: fn_00773
+DWORD CSecondPasswdMgr::SetUserSeed(const DWORD in_dwAID) {
+  NSyncObject sync(m_CS);
+  DWORD dwSeed = 0;
+
+  if (in_dwAID == 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 379, "%s : in_dwAID is NULL.", "CSecondPasswdMgr::SetUserSeed");
+  } else {
+    dwSeed = timeGetTime();
+    std::map<DWORD, DWORD>::const_iterator iter = m_UserSeedList.find(in_dwAID);
+    if (iter != m_UserSeedList.end()) {
+      dwSeed = iter->second;
+    } else {
+      m_UserSeedList.insert(std::map<DWORD, DWORD>::value_type(in_dwAID, dwSeed));
+    }
+  }
+  return dwSeed;
+}

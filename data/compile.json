@@ -49,6 +49,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CFPS.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CProcessMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharSlotChange.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClientPacketLengthMgr.cpp": 1,

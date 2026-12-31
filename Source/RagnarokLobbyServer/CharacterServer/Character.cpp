@@ -154,6 +154,9 @@ unsigned int g_nLimitLevel;
 // GLOBAL: gl_00179
 bool g_bUseCharacterPassword;
 
+// GLOBAL: gl_00180
+int g_nAdultCheck;
+
 // GLOBAL: gl_00178
 DWORD g_dwServerIP;
 

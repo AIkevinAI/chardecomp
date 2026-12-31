@@ -7,9 +7,9 @@ class CAccountClient;
 
 class CAccountProcess : public CProcess, public CAsyncProcess {
 public:
-  /* 003C */ unsigned short unknown_003C;
-  /* 0040 */ int unknown_0040;
-  /* 0044 */ int unknown_0044;
+  /* 003C */ short m_BeforePKT;
+  /* 0040 */ int m_BeforePKTRecvSize;
+  /* 0044 */ int m_BeforePKTOrgSize;
   /* 0048 */ CAccountClient* m_pClient;
 
   CAccountProcess();
@@ -21,10 +21,15 @@ public:
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
+  bool ProcessPacket_CheckAccount(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_CheckServer(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_Disconnect(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_LivingAccount(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_Logon(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_Relogon(DWORD dwSessionID, char* pPacket);
+  bool ProcessPacket_ReturnServer(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_LimitLevel(DWORD dwSessionID, char* pPacket);
   bool ProcessPacket_ack_RemainTime(DWORD dwSessionID, char* pPacket);

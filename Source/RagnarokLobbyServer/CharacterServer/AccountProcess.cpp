@@ -1,16 +1,21 @@
 #include "AccountProcess.h"
 
 #include "Character.h"
+#include "CEnterTraceLog.h"
 #include "CLoginRequestMgr.h"
 #include "CUserVerify.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountProcess.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServer.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/CPacketLengthMap.h"
 #include "RagnarokLobbyServer/common/CServerInfoList.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/Network.h"
+#include "RagnarokLobbyServer/Network3/AsyncProcessMgr.h"
+#include "RagnarokLobbyServer/Network3/Stream.h"
+#include "SecondPasswdMgr.h"
 #include "UserList.h"
 #include "UserProcess.h"
 
@@ -19,6 +24,8 @@
 #include <time.h>
 
 enum {
+  BAN_DUPLICATE = 2,
+  BAN_ADULT = 5,
   BAN_NOT_SETTLED = 6,
   BAN_IP_OVERFLOW = 9,
   BAN_PAY_OUT = 10,
@@ -32,6 +39,44 @@ enum {
 };
 
 #pragma pack(push, 1)
+struct PACKET_AH_LOGON {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char ID[24];
+  /* 001E */ char Birthday[24];
+  /* 0036 */ char Email[40];
+  /* 005E */ int unknown_005E;
+  /* 0062 */ WORD RateType;
+  /* 0064 */ char unknown_0064[6];
+  /* 006A */ int unknown_006A;
+};
+
+struct PACKET_AH_MOVE_SERVER {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char ID[24];
+  /* 001E */ char Birthday[24];
+  /* 0036 */ char Email[50];
+  /* 0068 */ int unknown_0068;
+  /* 006C */ DWORD AIDHigh;
+};
+
+struct PACKET_AH_USER_INFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char ID[24];
+  /* 001E */ char Birthday[24];
+  /* 0036 */ char Email[40];
+  /* 005E */ int unknown_005E;
+};
+
+struct PACKET_HA_LOGON_REFUSED {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ DWORD AID;
+  /* 000A */ char unknown_000A;
+};
+
 struct PACKET_NOTIFY_BAN {
   /* 0000 */ short PacketType;
   /* 0002 */ unsigned char ErrorCode;
@@ -94,6 +139,9 @@ struct PACKET_LIMIT_LEVEL {
 };
 #pragma pack(pop)
 
+C_ASSERT(sizeof(PACKET_AH_MOVE_SERVER) == 0x70);
+C_ASSERT(sizeof(PACKET_AH_USER_INFO) == 0x62);
+C_ASSERT(sizeof(PACKET_HA_LOGON_REFUSED) == 0x0B);
 C_ASSERT(sizeof(PACKET_NOTIFY_BAN) == 0x03);
 C_ASSERT(sizeof(PACKET_CHECK_SERVER) == 0x06);
 C_ASSERT(sizeof(PACKET_DISCONNECT) == 0x07);
@@ -110,9 +158,9 @@ bool g_bAccountConnected;
 // OFFSET: 0x004126C8
 // FUNCTION: fn_00590
 CAccountProcess::CAccountProcess() {
-  unknown_003C = 0;
-  unknown_0040 = 0;
-  unknown_0044 = 0;
+  m_BeforePKT = 0;
+  m_BeforePKTRecvSize = 0;
+  m_BeforePKTOrgSize = 0;
   m_pClient = NULL;
 }
 
@@ -162,9 +210,134 @@ bool CAccountProcess::OnConnect() {
   return true;
 }
 
+// OFFSET: 0x00412967
+// FUNCTION: fn_00597
+bool CAccountProcess::OnRecv(char* buffer, int* len) {
+  DWORD dwSessionID;
+  if (m_pStream == NULL || (dwSessionID = m_pStream->m_dwSessionID) == 0) {
+    return false;
+  }
+
+  int nTotal = *len;
+  int nRead = 0;
+  int nRemain;
+  while (nRead < nTotal) {
+    nRemain = nTotal - nRead;
+    if (nRemain < 2) {
+      break;
+    }
+    WORD wPacketType = *reinterpret_cast<WORD*>(buffer);
+    int nPacketSize;
+    CPacketLengthMap::lcFindResult length;
+    length = g_PacketLengthMap.Find(wPacketType);
+    if (length.m_Type == CPacketLengthMap::lcFindResult::TYPE_FIXED) {
+      nPacketSize = length.m_Length;
+    } else if (length.m_Type == CPacketLengthMap::lcFindResult::TYPE_VARIABLE) {
+      if (nRemain < 4) {
+        break;
+      }
+      nPacketSize = *reinterpret_cast<WORD*>(buffer + 2);
+      if (nPacketSize < length.m_Length) {
+        return false;
+      }
+    } else {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "AccountProcess.cpp", 203, "recv not defined [pkt: %d] [len: %d] [BeforePKT: %d] [BeforePKTRecvSize: %d] [BeforePKTOrgSize: %d]", wPacketType, *len,
+        m_BeforePKT, m_BeforePKTRecvSize, m_BeforePKTOrgSize);
+      return false;
+    }
+    if (nPacketSize > 1024 || nPacketSize < 2) {
+      return false;
+    }
+    if (nPacketSize > nRemain) {
+      break;
+    }
+
+    if (wPacketType == 0x29BA || wPacketType == 0x29D0 || wPacketType == 0x29B6 || wPacketType == 0x2906 || wPacketType == 0x2AE0 ||
+        wPacketType == 0x2995 || wPacketType == 0x2A3A) {
+      DWORD AID;
+      if (wPacketType == 0x2995) {
+        AID = reinterpret_cast<PACKET_AH_MOVE_SERVER*>(buffer)->AID;
+      } else {
+        AID = reinterpret_cast<PACKET_AH_LOGON*>(buffer)->AID;
+      }
+      ASYNCPACKET* pPacket = g_AsyncProcessMgr.m_async_packet_pool.Allocate();
+      if (pPacket != NULL) {
+        memset(pPacket, 0, sizeof(ASYNCPACKET));
+        pPacket->dwSessionID = dwSessionID;
+        pPacket->nPacketSize = nPacketSize;
+        memcpy(pPacket->packet, buffer, nPacketSize);
+        pPacket->pProcessPtr = this;
+        pPacket->wPacketType = wPacketType;
+        g_AsyncProcessMgr.PushPacket(pPacket, AID);
+      } else {
+        CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 291, "%s - g_AsyncProcessMgr.AllocPacket() failed\n", __FUNCTION__);
+      }
+    } else if (!ProcessPacket(dwSessionID, buffer, wPacketType, nPacketSize)) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 296, "ProcessPacket Failed. [PKTType: %d], [PKTSize: %d]", wPacketType, nPacketSize);
+      return false;
+    }
+
+    buffer += nPacketSize;
+    nRead += nPacketSize;
+    m_BeforePKT = wPacketType;
+    m_BeforePKTRecvSize = *len;
+    m_BeforePKTOrgSize = nPacketSize;
+  }
+  *len = nRead;
+  return true;
+}
+
+// OFFSET: 0x00412B91
+// FUNCTION: fn_00598
+bool CAccountProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize) {
+  switch (wPacketType) {
+  case 0x0186:
+    return ProcessPacket_CheckServer(dwSessionID, pPacket);
+  case 0x2906:
+  case 0x29B6:
+  case 0x29BA:
+  case 0x29D0:
+  case 0x2A3A:
+  case 0x2ACA:
+  case 0x2AE0:
+    return ProcessPacket_Logon(dwSessionID, pPacket);
+  case 0x2907:
+    return ProcessPacket_Relogon(dwSessionID, pPacket);
+  case 0x290D:
+  case 0x2973:
+    return ProcessPacket_Disconnect(dwSessionID, pPacket);
+  case 0x297D:
+    return true;
+  case 0x2A01:
+    return true;
+  case 0x2A9D:
+    return true;
+  case 0x2980:
+    return ProcessPacket_ack_RemainTime(dwSessionID, pPacket);
+  case 0x2982:
+    return ProcessPacket_LivingAccount(dwSessionID, pPacket);
+  case 0x2995:
+    return ProcessPacket_MoveServer(dwSessionID, pPacket);
+  case 0x2996:
+    return ProcessPacket_ReturnServer(dwSessionID, pPacket);
+  case 0x29B9:
+    return ProcessPacket_ack_LimitInfo(dwSessionID, pPacket);
+  case 0x29C2:
+    return ProcessPacket_ack_LimitLevel(dwSessionID, pPacket);
+  case 0x29E6:
+    return ProcessPacket_LimitInfo(dwSessionID, pPacket);
+  case 0x29EC:
+    return ProcessPacket_CheckAccount(dwSessionID, pPacket);
+  default:
+    CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 429, "Header not found, sent from Account Server %d\n", wPacketType);
+    return false;
+  }
+}
+
 // OFFSET: 0x00412D45
 // FUNCTION: fn_00599
-bool __stdcall OnAccountCheckNeverRecv(CAccountClient* in_pClient, char* in_pPacket) {
+bool CAccountProcess::ProcessPacket_CheckAccount(DWORD dwSessionID, char* pPacket) {
   CCriticalErrorLog::m_cpSelf->WriteFmt("AccountProcess.cpp", 810, "This Message Never Recv CharSvr Check Account\n");
   return true;
 }
@@ -290,6 +463,181 @@ bool CAccountProcess::ProcessPacket_LivingAccount(DWORD dwSessionID, char* pPack
   PACKET_LIVING_ACCOUNT* p = reinterpret_cast<PACKET_LIVING_ACCOUNT*>(pPacket);
   p->PacketType = 0x2983;
   CZoneServer::m_cpSelf->SendAll(pPacket, sizeof(PACKET_LIVING_ACCOUNT));
+  return true;
+}
+
+// OFFSET: 0x0041316B
+// FUNCTION: fn_00604
+bool CAccountProcess::ProcessPacket_Logon(DWORD dwSessionID, char* pPacket) {
+  PACKET_AH_LOGON* p = reinterpret_cast<PACKET_AH_LOGON*>(pPacket);
+  CEnterTraceLog::GetObj()->WriteFmt("AccountProcess.cpp", 871, NIPAddr(0), "[%d] recv AH_LOGON", p->AID);
+
+  CLoginRequestMgr::lcRequest request;
+  if (!CLoginRequestMgr::m_cpSelf->Pop(p->AID, &request)) {
+    CEnterTraceLog::GetObj()->WriteFmt("AccountProcess.cpp", 878, NIPAddr(0), "[%d] fail not request LOGIN at ASVR", p->AID);
+    return true;
+  }
+
+  if (g_nAdultCheck) {
+    const int nAge = GetAge(p->Birthday);
+    if (nAge <= 17) {
+      CEnterTraceLog::GetObj()->WriteFmt("AccountProcess.cpp", 901, NIPAddr(0), "[%d] fail adult world age(%d)", p->AID, nAge);
+      PACKET_NOTIFY_BAN packet;
+      packet.PacketType = 0x81;
+      packet.ErrorCode = BAN_ADULT;
+      if (request.m_pProcess != NULL) {
+        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.unknown_0004, false);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
+        request.m_pProcess->SetDisconnectTime(request.unknown_0004, 5000);
+
+        PACKET_HA_LOGON_REFUSED refused = {0};
+        refused.PacketType = 0x290C;
+        refused.AID = p->AID;
+        refused.unknown_000A = 0;
+        CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&refused), sizeof(refused));
+      }
+      return true;
+    }
+  }
+
+  USERINFO userInfo = {0};
+  if (CUserList::m_cpSelf->Pop(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
+    PACKET_NOTIFY_BAN packet;
+    packet.PacketType = 0x81;
+    packet.ErrorCode = BAN_DUPLICATE;
+    if (userInfo.pProcess != NULL) {
+      userInfo.pProcess->unknown_003D = false;
+      userInfo.pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), userInfo.dwSessionID, false);
+      userInfo.pProcess->SetDisconnectTime(userInfo.dwSessionID, 5000);
+    }
+    CEnterTraceLog::GetObj()->WriteFmt("AccountProcess.cpp", 978, NIPAddr(0), "[%d] fail duplicate UserList", p->AID);
+  }
+
+  PACKET_DISCONNECT zonePacket;
+  zonePacket.PacketType = 0x2974;
+  zonePacket.AID = p->AID;
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
+
+  memset(&userInfo, 0, sizeof(userInfo));
+  userInfo.unknown_007C = request.unknown_0008;
+  userInfo.dwSessionID = request.unknown_0004;
+  userInfo.pProcess = request.m_pProcess;
+  SetUserInfoServerID(&userInfo, -1);
+  userInfo.AID = p->AID;
+  memcpy(userInfo.Birthday, p->Birthday, sizeof(p->Birthday));
+  memcpy(userInfo.Email, p->Email, sizeof(p->Email));
+  _snprintf_s(userInfo.ID, sizeof(userInfo.ID), _TRUNCATE, "%s", p->ID);
+  if (0x2A9B != p->PacketType) {
+    if (p->PacketType == 0x29D0 || p->PacketType == 0x2AC1 || p->PacketType == 0x2AE0) {
+      userInfo.RateType = p->RateType;
+    } else if (p->PacketType == 0x29B6) {
+      userInfo.RateType = p->unknown_006A;
+    }
+  }
+  userInfo.bAuthSecondPW = CSecondPasswdMgr::m_cpSelf->GetMoveServerUser(p->AID);
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+  CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
+  userInfo.pProcess->OnAccountPacket(pPacket, userInfo.dwSessionID, userInfo.RateType);
+  return true;
+}
+
+// OFFSET: 0x00413513
+// FUNCTION: fn_00605
+bool CAccountProcess::ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket) {
+  PACKET_AH_MOVE_SERVER* p = reinterpret_cast<PACKET_AH_MOVE_SERVER*>(pPacket);
+  CLoginRequestMgr::lcRequest request;
+  if (!CLoginRequestMgr::m_cpSelf->Pop(static_cast<unsigned long>((static_cast<__int64>(p->AIDHigh) << 32) | p->AID), &request)) {
+    return true;
+  }
+
+  if (g_nAdultCheck) {
+    if (GetAge(p->Birthday) <= 17) {
+      PACKET_NOTIFY_BAN packet;
+      packet.PacketType = 0x81;
+      packet.ErrorCode = BAN_ADULT;
+      if (request.m_pProcess != NULL) {
+        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.unknown_0004, false);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
+        request.m_pProcess->SetDisconnectTime(request.unknown_0004, 5000);
+      }
+      return true;
+    }
+  }
+
+  USERINFO userInfo = {0};
+  if (CUserList::m_cpSelf->Pop(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
+    PACKET_NOTIFY_BAN packet;
+    packet.PacketType = 0x81;
+    packet.ErrorCode = BAN_DUPLICATE;
+    if (userInfo.pProcess != NULL) {
+      userInfo.pProcess->unknown_003D = false;
+      userInfo.pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), userInfo.dwSessionID, false);
+      userInfo.pProcess->SetDisconnectTime(userInfo.dwSessionID, 5000);
+    }
+  }
+
+  PACKET_DISCONNECT zonePacket;
+  zonePacket.PacketType = 0x2974;
+  zonePacket.AID = p->AID;
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
+
+  memset(&userInfo, 0, sizeof(userInfo));
+  userInfo.AID = p->AID;
+  userInfo.unknown_007C = request.unknown_0008;
+  userInfo.dwSessionID = request.unknown_0004;
+  userInfo.pProcess = request.m_pProcess;
+  SetUserInfoServerID(&userInfo, -1);
+  memcpy(userInfo.Email, p->Email, sizeof(p->Email));
+  memcpy(userInfo.ID, p->ID, sizeof(p->ID));
+  memcpy(userInfo.Birthday, p->Birthday, sizeof(p->Birthday) - 1);
+  CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+  if (userInfo.pProcess != NULL) {
+    PACKET_AH_USER_INFO packet;
+    packet.AID = p->AID;
+    memcpy(packet.Email, p->Email, sizeof(packet.Email));
+    memcpy(packet.ID, p->ID, sizeof(packet.ID));
+    memcpy(packet.Birthday, p->Birthday, sizeof(packet.Birthday));
+    packet.unknown_005E = p->unknown_0068;
+    if (p->PacketType == 0x2995) {
+      packet.PacketType = 0x2906;
+    } else {
+      packet.PacketType = 0x2907;
+    }
+    userInfo.pProcess->OnAccountPacket(reinterpret_cast<char*>(&packet), userInfo.dwSessionID, 0);
+  }
+  return true;
+}
+
+// OFFSET: 0x004137B8
+// FUNCTION: fn_00606
+bool CAccountProcess::ProcessPacket_Relogon(DWORD dwSessionID, char* pPacket) {
+  PACKET_AH_LOGON* p = reinterpret_cast<PACKET_AH_LOGON*>(pPacket);
+  CLoginRequestMgr::lcRequest request;
+  if (CLoginRequestMgr::m_cpSelf->Pop(p->AID, &request) && request.m_pProcess != NULL) {
+    request.m_pProcess->OnAccountPacket(pPacket, request.unknown_0004, 0);
+  }
+  return true;
+}
+
+// OFFSET: 0x004137F1
+// FUNCTION: fn_00607
+bool CAccountProcess::ProcessPacket_ReturnServer(DWORD dwSessionID, char* pPacket) {
+  PACKET_AH_MOVE_SERVER* p = reinterpret_cast<PACKET_AH_MOVE_SERVER*>(pPacket);
+  CLoginRequestMgr::lcRequest request;
+  if (CLoginRequestMgr::m_cpSelf->Pop(static_cast<unsigned long>((static_cast<__int64>(p->AIDHigh) << 32) | p->AID), &request) && request.m_pProcess != NULL) {
+    PACKET_AH_USER_INFO packet;
+    packet.AID = p->AID;
+    memcpy(packet.Email, p->Email, sizeof(packet.Email));
+    memcpy(packet.ID, p->ID, sizeof(packet.ID));
+    memcpy(packet.Birthday, p->Birthday, sizeof(packet.Birthday));
+    packet.unknown_005E = p->unknown_0068;
+    if (p->PacketType == 0x2995) {
+      packet.PacketType = 0x2906;
+    } else {
+      packet.PacketType = 0x2907;
+    }
+    request.m_pProcess->OnAccountPacket(reinterpret_cast<char*>(&packet), request.unknown_0004, 0);
+  }
   return true;
 }
 

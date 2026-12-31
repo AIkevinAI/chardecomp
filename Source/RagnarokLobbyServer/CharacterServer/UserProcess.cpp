@@ -56,6 +56,7 @@ enum {
   HEADER_HC_CHARACTER_PASSWORD = 0x23E,
   HEADER_HC_DELETE_CHAR3 = 0x82A,
   HEADER_HC_DELETE_CHAR3_CANCEL = 0x82C,
+  HEADER_HC_ACCEPT_ENTER = 0x82D,
   HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME = 0x840,
   HEADER_HC_SECOND_PASSWD_LOGIN = 0x8B9,
   HEADER_HC_MAKE_SECOND_PASSWD = 0x8BB,
@@ -145,6 +146,28 @@ struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ unsigned char ErrorCode;
 };
+
+struct PACKET_ACCOUNT_RESULT {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ char unknown_0006[0x58];
+  /* 005E */ unsigned char ErrorCode;
+};
+
+C_ASSERT(offsetof(PACKET_ACCOUNT_RESULT, ErrorCode) == 0x5E);
+
+struct PACKET_HC_ACCEPT_ENTER {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned short PacketLength;
+  /* 0004 */ char NormalSlot;
+  /* 0005 */ char PremiumSlot;
+  /* 0006 */ char BillSlot;
+  /* 0007 */ char ProducibleSlot;
+  /* 0008 */ char ValidSlot;
+  /* 0009 */ char unknown_0009[20];
+};
+
+C_ASSERT(sizeof(PACKET_HC_ACCEPT_ENTER) == 0x1D);
 
 struct PACKET_HC_CHAR_INFO {
   /* 0000 */ unsigned short PacketType;
@@ -377,6 +400,61 @@ BOOL CRestrictedMapNameList::IsExist(const char* in_pMapName, int in_Unused) {
 CHARINFO* CUserProcess::FindCharInfo(DWORD in_dwGID) {
   SyncObject sync(&m_CS.m_cs);
   return GetCharInfoByGID(in_dwGID);
+}
+
+// OFFSET: 0x00415105
+// FUNCTION: fn_00666
+void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int in_RateType) {
+  // GLOBAL: gl_00216
+  static CCharacterDB* pDB = CCharacterDB::m_cpSelf;
+
+  PACKET_ACCOUNT_RESULT* p = reinterpret_cast<PACKET_ACCOUNT_RESULT*>(in_pPacket);
+  if (m_dwSessionID != in_dwSessionID) {
+    return;
+  }
+
+  if (p->PacketType != 0x29D0 && p->PacketType != 0x2906 && p->PacketType != 0x2AE0 && p->PacketType != 0x2A3A) {
+    const unsigned char ErrorCode = p->ErrorCode;
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 4298, "  Recv [HEADER_HC_REFUSE_ENTER] ErrCode[%d]", ErrorCode);
+    DWORD AID = p->AID;
+    Send(reinterpret_cast<char*>(&AID), sizeof(AID), m_dwSessionID, false);
+
+    PACKET_HC_REFUSE_ENTER refusePacket;
+    refusePacket.PacketType = HEADER_HC_REFUSE_ENTER;
+    refusePacket.ErrorCode = ErrorCode;
+    Send(reinterpret_cast<char*>(&refusePacket), sizeof(refusePacket), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 4310, NIPAddr(0), "[%d] fail unknwon header receive source hard coding", p->AID);
+    return;
+  }
+
+  m_CS.Enter();
+  const int nCount = pDB->GetCharInfo(p->AID, m_CharInfoList, 1).second;
+  m_CS.Leave();
+  UpdateCharStartMap(nCount);
+
+  char buffer[100] = {0};
+  PACKET_HC_ACCEPT_ENTER* pAccept = reinterpret_cast<PACKET_HC_ACCEPT_ENTER*>(buffer);
+  pAccept->PacketType = HEADER_HC_ACCEPT_ENTER;
+  pAccept->NormalSlot = g_nNormalUserSlot;
+  pAccept->PremiumSlot = g_nPremiumUserSlot;
+  pAccept->BillSlot = g_nBillUserSlot;
+  pAccept->ProducibleSlot = g_nDefaultProducibleSlot;
+  pAccept->ValidSlot = g_nNormalUserSlot;
+
+  m_dwAID = p->AID;
+  unknown_003D = true;
+  unknown_0058 = 0;
+
+  const int nPacketLength = sizeof(PACKET_HC_ACCEPT_ENTER);
+  pAccept->PacketLength = nPacketLength;
+  Send(reinterpret_cast<char*>(&m_dwAID), sizeof(m_dwAID), m_dwSessionID, false);
+  Send(buffer, nPacketLength, m_dwSessionID, false);
+
+  PACKET_HC_CHARLIST_NOTIFY notifyPacket = {HEADER_HC_CHARLIST_NOTIFY};
+  notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
+  Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
+  m_SendChar.Reset();
 }
 
 // OFFSET: 0x00415338

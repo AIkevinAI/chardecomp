@@ -44,6 +44,7 @@ extern bool g_bCheckPermissionIP;
 extern int g_nServerSID;
 extern bool g_bUseCharacterPassword;
 extern unsigned int g_nLimitLevel;
+extern int g_nAdultCheck;
 extern DWORD g_dwServerIP;
 extern int g_nMaxConnectWorldUser;
 extern int g_nServerType;

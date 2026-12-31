@@ -103,7 +103,7 @@ public:
   bool IsExistChar(DWORD in_dwGID);
   bool LoadCharInfo(DWORD in_dwAID);
   bool UpdateCharStartMap(int in_nCount);
-  void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
+  void OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int in_RateType);
   bool SendCharInfo(int in_GID);
   bool ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket);

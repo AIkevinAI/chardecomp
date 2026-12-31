@@ -60,6 +60,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CharacterDB.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharacterLogDB.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClientPacketHandler.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClientPacketLengthMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/CClientConnectThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Client/CClientMgr.cpp": 1,

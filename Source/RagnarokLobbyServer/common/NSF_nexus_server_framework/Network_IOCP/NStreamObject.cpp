@@ -72,7 +72,51 @@ void NStreamObject::Close(const char* in_pFileName, const int in_Line) {
   this->CloseImpl(in_pFileName, in_Line);
 }
 
+// OFFSET: 0x00446053
+// FUNCTION: fn_01918
+void NStreamObject::CloseImpl(const char* in_pFileName, const int in_Line) {
+  if (m_Socket != INVALID_SOCKET) {
+    LINGER lingerOpt;
+    lingerOpt.l_onoff = 1;
+    lingerOpt.l_linger = 0;
+    setsockopt(m_Socket, SOL_SOCKET, SO_LINGER, reinterpret_cast<const char*>(&lingerOpt), sizeof(lingerOpt));
+    closesocket(m_Socket);
+    m_Socket = INVALID_SOCKET;
 
+    NMessageMgr::m_cpSelf->Post(
+      m_pPacketHandler->GetOwnerID(),
+      0x20000,
+      NDataTransferMgr::m_cpSelf->Put(in_pFileName),
+      in_Line
+    );
+  }
+}
+
+// OFFSET: 0x004460E6
+// FUNCTION: fn_01919
+void NStreamObject::Init(NPacketHandler* in_pPacketHandler, NStreamOperationPacketLength* in_pPacketLength) {
+  NSyncObject sync(m_CS);
+
+  m_Socket = INVALID_SOCKET;
+  m_LastError = 0;
+  m_RecvQueue.Reset();
+  m_SendQueue.Reset();
+  m_pPacketHandler = in_pPacketHandler;
+  m_pPacketHandler->SetRecvQueue(&m_RecvQueue);
+
+  m_RecvOperation.m_WSABuf.buf = m_RecvOperation.m_Buffer;
+  m_RecvOperation.m_pPacketLength = in_pPacketLength;
+  m_RecvOperation.m_DataLength = 0;
+  m_RecvOperation.m_WSABuf.len = sizeof(m_RecvOperation.m_Buffer);
+
+  m_SendOperation.m_WSABuf.buf = m_SendOperation.m_Buffer;
+  m_SendOperation.m_pPacketLength = in_pPacketLength;
+  m_SendOperation.m_DataLength = 0;
+  m_SendOperation.m_WSABuf.len = 0;
+
+  m_RecvRefCnt = 0;
+  m_SendRefCnt = 0;
+}
 
 // OFFSET: 0x00446196
 // FUNCTION: fn_01920

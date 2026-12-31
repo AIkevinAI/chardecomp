@@ -352,11 +352,8 @@ void CZoneSvrProcess::OnPingLive(DWORD dwSessionID, char* pPacket) {
 bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize) {
   switch (wPacketType) {
   case 0x211:
+    return true;
   case 0x2904:
-  case 0x2912:
-  case 0x29BB:
-  case 0x29EB:
-  case 0x2A7F:
     return true;
   case 0x2908:
     return OnPacket2908(dwSessionID, pPacket);
@@ -367,14 +364,20 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
     MoveServerUser(dwSessionID, p->AID, -1);
     return true;
   }
+  case 0x2912:
+    return true;
   case 0x2913:
     return OnUpdateUserVerify(dwSessionID, pPacket);
   case 0x2914:
     return OnMoveServerUser(dwSessionID, pPacket);
   case 0x297E:
     return OnReqRemainTime(dwSessionID, pPacket);
+  case 0x29BB:
+    return true;
   case 0x29DA:
     return OnPacket29DA(dwSessionID, pPacket);
+  case 0x29EB:
+    return true;
   case 0x2A25:
     return OnMaxUserCount(dwSessionID, pPacket);
   case 0x2A33:
@@ -388,6 +391,8 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
   }
   case 0x2A3D:
     return OnZoneAuth(dwSessionID, pPacket);
+  case 0x2A7F:
+    return true;
   case 0x2A84:
     return OnReqUserData(dwSessionID, pPacket);
   case 0x2A85:

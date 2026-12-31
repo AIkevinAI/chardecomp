@@ -30,6 +30,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.cpp": 0,
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 0,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 0,
+  "Source/RagnarokLobbyServer/CharacterServer/SecondPasswdMgr.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,

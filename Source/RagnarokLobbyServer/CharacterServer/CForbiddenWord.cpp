@@ -31,6 +31,32 @@ static bool ReadFileWithoutComments(const char* pFileName, std::ostream& output,
   }
   return false;
 }
+// OFFSET: 0x0040D965
+// FUNCTION: fn_00420
+bool CForbiddenWord::IsForbidden(char* pWord) {
+  std::string strFiltered;
+  bool bResult = true;
+  unsigned int nLength = strlen(pWord);
+  if (m_bUseCharacterTable == 1) {
+    for (unsigned int i = 0; i < nLength; ++i) {
+      char cType = m_cCharacterTable[static_cast<unsigned char>(pWord[i])];
+      if (cType == 3) {
+        return bResult;
+      }
+      if (cType != 2 && cType == 1) {
+        strFiltered += static_cast<char>(tolower(pWord[i]));
+      }
+    }
+  } else {
+    for (unsigned int i = 0; i < nLength; ++i) {
+      strFiltered += static_cast<char>(tolower(pWord[i]));
+    }
+  }
+  if (strFiltered.size() != 0) {
+    bResult = ContainsForbidden(strFiltered.c_str());
+  }
+  return bResult;
+}
 
 // OFFSET: 0x0040DA46
 // FUNCTION: fn_00421

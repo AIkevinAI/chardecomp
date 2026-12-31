@@ -301,8 +301,8 @@ void CAccountClient::ProcessClose() {
       m_ProcessStep.Set(lcProcessStep::STEP_NONE);
       m_PacketHandler.OnClose("Client\\Account\\CAccountClient.cpp", 342);
       m_bConnected = false;
-      NOutputTextMgr::m_cpSelf->InsertFmt("[%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
-      CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\Account\\CAccountClient.cpp", 345, "[acc connection] [%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
+      NOutputTextMgr::m_cpSelf->InsertFmt("[%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), this->GetPort());
+      CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\Account\\CAccountClient.cpp", 345, "[acc connection] [%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), this->GetPort());
       NMessageMgr::m_cpSelf->Post(CClientMgr::m_cpSelf->GetMyID(), 0x690003, this->GetMyID(), 0);
     }
     break;

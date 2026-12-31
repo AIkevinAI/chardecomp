@@ -26,4 +26,9 @@ public:
 
   std::string GetIPAddr();
   std::string GetName();
+
+  // INLINED
+  int GetPort() const {
+    return m_Port;
+  }
 };

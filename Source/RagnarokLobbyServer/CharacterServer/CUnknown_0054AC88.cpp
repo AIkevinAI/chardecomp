@@ -8,7 +8,7 @@ CUnknown_0054AC88 g_Unknown_0054AC88;
 
 // OFFSET: 0x0041BB1C
 // FUNCTION: fn_00731
-CUnknown_0054AC88::CUnknown_0054AC88() : unknown_0000(0), unknown_0004(0) {
+CUnknown_0054AC88::CUnknown_0054AC88() : unknown_0000(0.0f), unknown_0004(0.0f) {
   unknown_0008.clear();
 }
 

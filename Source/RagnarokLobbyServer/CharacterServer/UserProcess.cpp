@@ -568,7 +568,7 @@ void fn_00625(char* in_pFirst, char* in_pMid, char* in_pLast, int* in_pDiffType,
 // FUNCTION: fn_00627
 void fn_00627(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   for (; 1 < in_pLast - in_pFirst; --in_pLast) {
-    fn_00623(in_pFirst, in_pLast);
+    std::_Pop_heap(in_pFirst, in_pLast);
   }
 }
 
@@ -651,9 +651,18 @@ void fn_00626(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int i
     std::make_heap(in_pFirst, in_pLast);
     std::sort_heap(in_pFirst, in_pLast);
   } else if (1 < count) {
-    fn_00617(in_pFirst, in_pLast);
+    std::_Insertion_sort(in_pFirst, in_pLast);
   }
 }
+
+struct CSortDataAllocator {
+  void fn_00634(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src);
+
+  // INLINED
+  void Destroy(lcSortCharSlotData* in_pDest) {
+    in_pDest->~lcSortCharSlotData();
+  }
+};
 
 struct CVectorUcopy {
   SACCESSIBLEMAPINFO* fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest);
@@ -684,23 +693,21 @@ SACCESSIBLEMAPINFO* CVectorUcopy::fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCES
 
 // OFFSET: 0x0041440B
 // FUNCTION: fn_00634
-void fn_00634(lcSortCharSlotData* in_pDest, const lcSortCharSlotData* in_pSrc) {
-  if (in_pDest != NULL) {
-    new (in_pDest) lcSortCharSlotData(in_pSrc->m_CharNum, in_pSrc->m_GID);
-  }
+void CSortDataAllocator::fn_00634(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src) {
+  ::new (static_cast<void*>(in_pDest)) lcSortCharSlotData(std::forward<lcSortCharSlotData>(in_Src));
 }
 
 // OFFSET: 0x00414390
 // FUNCTION: fn_00632
-lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, void* in_pAlloc, int in_Tag, lcSortCharSlotData* in_pTag2) {
+lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, CSortDataAllocator& in_Alloc, int in_Tag, lcSortCharSlotData* in_pTag2) {
   lcSortCharSlotData* next = in_pDest;
   try {
     for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
-      fn_00634(in_pDest, in_pFirst);
+      in_Alloc.fn_00634(in_pDest, std::move(*in_pFirst));
     }
   } catch (...) {
     for (; next != in_pDest; ++next) {
-      next->~lcSortCharSlotData();
+      in_Alloc.Destroy(next);
     }
     throw;
   }
@@ -710,8 +717,8 @@ lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* 
 // OFFSET: 0x004141C5
 // FUNCTION: fn_00629
 lcSortCharSlotData* CVectorUcopy::fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
-  char alloc;
-  return fn_00632(in_pFirst, in_pLast, in_pDest, &alloc, 0, in_pDest);
+  CSortDataAllocator alloc;
+  return fn_00632(in_pFirst, in_pLast, in_pDest, alloc, 0, in_pDest);
 }
 
 // OFFSET: 0x004143EF
@@ -1372,7 +1379,7 @@ CHARINFO* CUserProcess::GetCharInfoByGID(DWORD in_dwGID) {
   } finder;
   finder.m_dwGID = in_dwGID;
   CCharInfoList::iterator it = std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), finder);
-  if (it == m_CharInfoList.end()) {
+  if (m_CharInfoList.end() == it) {
     return NULL;
   }
   return &*it;
@@ -1442,7 +1449,11 @@ CHARINFO* fn_00615(CHARINFO* in_pBegin, CHARINFO* in_pEnd, IsSameChangeNameGID i
 // FUNCTION: fn_00660
 bool CUserProcess::IsExistChar(DWORD in_dwGID) {
   IsSameGID isSameGID = {in_dwGID};
-  return std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), isSameGID) != m_CharInfoList.end();
+  CCharInfoList::iterator it = std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), isSameGID);
+  if (m_CharInfoList.end() == it) {
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x00414B45
@@ -1450,21 +1461,27 @@ bool CUserProcess::IsExistChar(DWORD in_dwGID) {
 bool CUserProcess::LoadCharInfo(DWORD in_dwAID) {
   SyncObject sync(&m_CS.m_cs);
   m_CharInfoList.clear();
-  return CCharacterDB::m_cpSelf->GetCharInfo(in_dwAID, m_CharInfoList, 1).first;
+  std::pair<bool, int> result = CCharacterDB::m_cpSelf->GetCharInfo(in_dwAID, m_CharInfoList, 1);
+  if (!result.first) {
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x00414AB5
 // FUNCTION: fn_00658
 int GetProducibleSlot(DWORD in_dwAID) {
-  USERINFO userInfo;
-  memset(&userInfo, 0, sizeof(userInfo));
-  return CUserList::m_cpSelf->Get(in_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo)) ? g_nDefaultProducibleSlot : 0;
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(in_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return 0;
+  }
+  return g_nDefaultProducibleSlot;
 }
 
 // OFFSET: 0x004146D3
 // FUNCTION: fn_00648
 bool CUserProcess::UpdateCharStartMap(int in_nCount) {
-  if (in_nCount < 1 || g_nMaxUserSlot < in_nCount) {
+  if (in_nCount < 1 || in_nCount > g_nMaxUserSlot) {
     return false;
   }
   // GLOBAL: gl_00214
@@ -1473,14 +1490,8 @@ bool CUserProcess::UpdateCharStartMap(int in_nCount) {
   static CCharacterDB* pCharacterDB = CCharacterDB::m_cpSelf;
   bool result = false;
   int index = 0;
-  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it) {
-    int count = g_nMaxUserSlot;
-    if (in_nCount < g_nMaxUserSlot) {
-      count = in_nCount;
-    }
-    if (count <= index) {
-      break;
-    }
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end() &&
+       index < (in_nCount < g_nMaxUserSlot ? in_nCount : g_nMaxUserSlot); ++it, ++index) {
     if (pMapInfoList->GetMapType(it->mapname) == 8) {
       result = true;
       EnterCriticalSection(&m_CS.m_cs);
@@ -1491,7 +1502,6 @@ bool CUserProcess::UpdateCharStartMap(int in_nCount) {
       LeaveCriticalSection(&m_CS.m_cs);
       pCharacterDB->UpdateCharStartMap(it->GID);
     }
-    ++index;
   }
   return result;
 }
@@ -1507,7 +1517,7 @@ bool CUserProcess::SendCharInfo(int in_GID) {
     return false;
   }
   for (int i = 0; i < result.second; ++i) {
-    if (m_CharInfoList[i].GID != 0 && m_CharInfoList[i].GID == static_cast<DWORD>(in_GID)) {
+    if (m_CharInfoList[i].GID != 0 && static_cast<DWORD>(in_GID) == m_CharInfoList[i].GID) {
       PACKET_HC_CHAR_INFO packet;
       memset(&packet.CharacterInfo, 0, sizeof(packet.CharacterInfo));
       packet.PacketType = HEADER_HC_CHAR_INFO;

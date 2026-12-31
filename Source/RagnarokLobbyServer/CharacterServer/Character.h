@@ -20,6 +20,7 @@ public:
   /* 0000 */ std::list<SMapName> m_List;
 
   int Load(const char* in_pFileName, int in_Unused);
+  BOOL IsExist(const char* in_pMapName, int in_Unused);
 };
 
 extern const char* g_szGlobalDBName;

@@ -24,12 +24,13 @@ struct USERINFO {
   /* 0048 */ char Email[50];
   /* 007A */ char unknown_007A[2];
   /* 007C */ DWORD unknown_007C;
-  /* 0080 */ char unknown_0080[4];
+  /* 0080 */ DWORD unknown_0080;
   /* 0084 */ DWORD AID;
   /* 0088 */ char unknown_0088[0x54];
   /* 00DC */ int unknown_00DC;
   /* 00E0 */ int RateType;
-  /* 00E4 */ char unknown_00E4[3];
+  /* 00E4 */ char unknown_00E4[2];
+  /* 00E6 */ bool unknown_00E6;
   /* 00E7 */ bool bAuthSecondPW;
   /* 00E8 */ char unknown_00E8;
   /* 00E9 */ bool unknown_00E9;
@@ -40,24 +41,48 @@ C_ASSERT(sizeof(USERINFO) == 0xEC);
 
 class CUserProcess : public CProcess, public CAsyncProcess {
 public:
+  class CSendChar {
+  public:
+    /* 0004 */ int m_SendCount;
+    /* 0008 */ int m_Index;
+    /* 000C */ bool m_bComplete;
+
+    // INLINED
+    CSendChar() {
+      Reset();
+    }
+
+    // OFFSET: 0x00414613
+    // FUNCTION: fn_00642
+    virtual ~CSendChar() {}
+
+    // INLINED
+    void Reset() {
+      m_SendCount = 0;
+      m_bComplete = false;
+      m_Index = 0;
+    }
+  };
+
   /* 003C */ char unknown_003C;
   /* 003D */ bool unknown_003D;
   /* 003E */ char unknown_003E[0x1A];
   /* 0058 */ int unknown_0058;
   /* 005C */ char unknown_005C[4];
   /* 0060 */ DWORD m_dwAID;
-  /* 0064 */ char unknown_0064[8];
+  /* 0064 */ int unknown_0064;
+  /* 0068 */ char unknown_0068[4];
   /* 006C */ CCharInfoList m_CharInfoList;
-  /* 0078 */ char unknown_0078[0xC];
-  /* 0084 */ int unknown_0084;
-  /* 0088 */ int unknown_0088;
-  /* 008C */ bool unknown_008C;
-  /* 008D */ char unknown_008D[3];
+  /* 0078 */ int unknown_0078;
+  /* 007C */ unsigned char unknown_007C;
+  /* 007D */ char unknown_007D[3];
+  /* 0080 */ CSendChar m_SendChar;
   /* 0090 */ CUserSessionObject* m_pSession;
 
   CUserProcess();
   virtual ~CUserProcess();
 
+  virtual bool CloseOuter(DWORD in_dwSessionID, DWORD in_dwTime);
   virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast);
   virtual bool OnRecv(char* buffer, int* len);
   virtual bool OnConnect();
@@ -80,6 +105,7 @@ public:
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
   bool SendCharInfo(int in_GID);
+  CHARINFO* FindCharInfo(DWORD in_dwGID);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

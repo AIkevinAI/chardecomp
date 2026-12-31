@@ -15,6 +15,7 @@
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/CMapInfoList.h"
+#include "RagnarokLobbyServer/common/Crypton.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
@@ -40,6 +41,60 @@ struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ unsigned char ErrorCode;
 };
+
+// OFFSET: 0x0041459B
+// FUNCTION: fn_00641
+CUserProcess::CUserProcess() {
+  unknown_003D = false;
+  unknown_0058 = 0;
+}
+
+// OFFSET: 0x0041461A
+// FUNCTION: fn_00643
+CUserProcess::~CUserProcess() {}
+
+// OFFSET: 0x00414903
+// FUNCTION: fn_00651
+bool CUserProcess::CloseOuter(DWORD in_dwSessionID, DWORD in_dwTime) {
+  if (m_pSession != NULL) {
+    m_pSession->SetDisconnectTime(timeGetTime() + in_dwTime, 0);
+  }
+  return true;
+}
+
+// OFFSET: 0x00414930
+// FUNCTION: fn_00652
+void DecryptCharacterPassword(const u4byte* in_pEncrypted, int* out_pPassword) {
+  // GLOBAL: gl_00232
+  static int bInitKey = FALSE;
+  u4byte key[8] = {0x50B6F79, 0x202C179, 0xE20120, 0x4FA43E3, 0x179B6C8, 0x5973DF2, 0x7D8D6B, 0x8CB9ED9};
+  u4byte decrypted[4];
+
+  if (!bInitKey) {
+    set_key(key, sizeof(key));
+    bInitKey = TRUE;
+  }
+  decrypt(in_pEncrypted, decrypted);
+  *out_pPassword = decrypted[0];
+}
+
+// OFFSET: 0x004149BF
+// FUNCTION: fn_00653
+BOOL CRestrictedMapNameList::IsExist(const char* in_pMapName, int in_Unused) {
+  for (std::list<SMapName>::iterator it = m_List.begin(); it != m_List.end(); ++it) {
+    if (_strnicmp(it->name, in_pMapName, 16) == 0) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+// OFFSET: 0x004149F6
+// FUNCTION: fn_00654
+CHARINFO* CUserProcess::FindCharInfo(DWORD in_dwGID) {
+  SyncObject sync(&m_CS.m_cs);
+  return GetCharInfoByGID(in_dwGID);
+}
 
 // OFFSET: 0x004148E1
 // FUNCTION: fn_00650

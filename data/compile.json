@@ -32,6 +32,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
+  "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,
   "Source/RagnarokLobbyServer/common/Database.cpp": 0,
   "Source/RagnarokLobbyServer/common/IPInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/NFileLog.cpp": 0,

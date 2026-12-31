@@ -25,6 +25,38 @@ namespace {
 
   // GLOBAL: gl_00042
   lcCompletionKeyGenerator InstancelcCompletionKeyGenerator;
+
+  // GLOBAL: gl_00123
+  NStreamOperationPacketLength InstanceNStreamOperationPacketLength;
+}
+
+// OFFSET: 0x00445E52
+// FUNCTION: fn_01913
+NStreamObject::NStreamObject(const unsigned int in_RecvQueueSize, const unsigned int in_SendQueueSize)
+    : NRecycleObject("StreamObject"), m_SendQueue(in_SendQueueSize), m_RecvQueue(in_RecvQueueSize) {
+  InitializeCriticalSection(&m_CS);
+  m_Socket = INVALID_SOCKET;
+  m_LastError = 0;
+  m_RecvRefCnt = 0;
+  m_SendRefCnt = 0;
+  m_RecvQueue.Reset();
+  m_SendQueue.Reset();
+
+  SecureZeroMemory(&m_RecvOperation, sizeof(m_RecvOperation));
+  m_RecvOperation.m_DataLength = 0;
+  m_RecvOperation.m_WSABuf.len = sizeof(m_RecvOperation.m_Buffer);
+  m_RecvOperation.m_WSABuf.buf = m_RecvOperation.m_Buffer;
+  m_RecvOperation.m_Operation = NStreamOperation::OPERATION_RECV;
+  m_RecvOperation.m_pStreamObject = this;
+  m_RecvOperation.m_pPacketLength = &InstanceNStreamOperationPacketLength;
+
+  SecureZeroMemory(&m_SendOperation, sizeof(m_SendOperation));
+  m_SendOperation.m_DataLength = 0;
+  m_SendOperation.m_WSABuf.len = 0;
+  m_SendOperation.m_WSABuf.buf = m_SendOperation.m_Buffer;
+  m_SendOperation.m_Operation = NStreamOperation::OPERATION_SEND;
+  m_SendOperation.m_pStreamObject = this;
+  m_SendOperation.m_pPacketLength = &InstanceNStreamOperationPacketLength;
 }
 
 // OFFSET: 0x00445F73

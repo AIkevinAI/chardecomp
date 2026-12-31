@@ -9,7 +9,10 @@
 
 class NStreamOperationPacketLength {
 public:
-  virtual int GetPacketLength(const char* in_pBuf, const unsigned int in_DataLength) = 0;
+  // FOLDED: fn_00867
+  virtual int GetPacketLength(const char* in_pBuf, const unsigned int in_DataLength) {
+    return -1;
+  }
 
   // INLINED
   virtual ~NStreamOperationPacketLength() {}
@@ -63,6 +66,8 @@ public:
   /* 140F8 */ ULONG_PTR m_CompletionKey;
   /* 140FC */ int m_RecvRefCnt;
   /* 14100 */ int m_SendRefCnt;
+
+  NStreamObject(const unsigned int in_RecvQueueSize, const unsigned int in_SendQueueSize);
 
   virtual void Reset();
   virtual ~NStreamObject();

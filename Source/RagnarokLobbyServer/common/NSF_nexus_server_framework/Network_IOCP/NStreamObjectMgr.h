@@ -21,5 +21,6 @@ public:
   NStreamObjectMgr();
   virtual ~NStreamObjectMgr();
 
+  NStreamObject* Alloc(const unsigned int in_RecvQueueSize, const unsigned int in_SendQueueSize);
   void Free(NStreamObject* in_pStreamObject);
 };

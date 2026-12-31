@@ -20,3 +20,8 @@ public:
 
   unsigned int Get();
 };
+
+// INLINED
+inline CHsvrSchedulerIdentity* InstanceCHsvrSchedulerIdentity() {
+  return CHsvrSchedulerIdentity::m_cpSelf;
+}

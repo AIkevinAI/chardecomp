@@ -16,14 +16,14 @@ class lCRequestConnectTask : public NSchedulerTask<CClientMgr> {
 public:
   /* 000C */ unsigned int m_ClientID;
 
-  lCRequestConnectTask(unsigned int in_ClientID, unsigned long in_Delay) : m_ClientID(in_ClientID) {
-    CHsvrSchedulerIdentity* identity = CHsvrSchedulerIdentity::m_cpSelf;
-    m_Time = timeGetTime() + in_Delay;
-    m_Identity = identity->Get();
-  }
-
+  lCRequestConnectTask(const unsigned int in_ClientID, const unsigned long in_Delay);
   virtual bool operator()(CClientMgr* in_cpOwner);
 };
+
+// OFFSET: 0x00420D05
+// FUNCTION: fn_00951
+lCRequestConnectTask::lCRequestConnectTask(const unsigned int in_ClientID, const unsigned long in_Delay)
+    : NSchedulerTask<CClientMgr>(InstanceCHsvrSchedulerIdentity()->Get(), timeGetTime() + in_Delay), m_ClientID(in_ClientID) {}
 
 // OFFSET: 0x00420E92
 // FUNCTION: fn_00958

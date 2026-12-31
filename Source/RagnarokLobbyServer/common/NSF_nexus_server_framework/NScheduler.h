@@ -17,6 +17,9 @@ public:
   virtual ~NSchedulerTask() {}
 
   // INLINED
+  NSchedulerTask(const unsigned int in_Identity, const unsigned long in_Time) : m_Identity(in_Identity), m_Time(in_Time) {}
+
+  // INLINED
   __forceinline unsigned long GetTime() const {
     return m_Time;
   }

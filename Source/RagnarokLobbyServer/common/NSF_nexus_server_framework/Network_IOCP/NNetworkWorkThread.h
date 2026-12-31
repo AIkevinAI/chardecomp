@@ -17,4 +17,9 @@ public:
   virtual unsigned int ThreadFunction();
   virtual void PostThreadQuitMessage();
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+
+  NNetworkWorkThread();
+
+  bool Start();
+  void Stop();
 };

@@ -1,6 +1,11 @@
 #include "CCriticalErrorLog.h"
 
+#include "NSF_nexus_server_framework/NSyncObject.h"
+
+#include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
+#include <time.h>
 
 #include <new>
 
@@ -62,4 +67,37 @@ void CCriticalErrorLog::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = NULL;
   }
+}
+
+// OFFSET: 0x0042897F
+// FUNCTION: fn_01328
+void CCriticalErrorLog::FatalError(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pFmt, ...) {
+  NSyncObject sync(m_CS);
+
+  char timeBuf[64] = {0};
+  char dateBuf[64] = {0};
+  char msgBuf[1024] = {0};
+  char textBuf[1024] = {0};
+  char titleBuf[1024] = {0};
+
+  __time32_t currentTime;
+  _time32(&currentTime);
+  strftime(timeBuf, sizeof(timeBuf), "%H:%M:%S", _localtime32(&currentTime));
+  strftime(dateBuf, sizeof(dateBuf), "%Y:%m:%d", _localtime32(&currentTime));
+
+  va_list va;
+  va_start(va, in_pFmt);
+  _vsnprintf_s(msgBuf, sizeof(msgBuf), _TRUNCATE, in_pFmt, va);
+  va_end(va);
+
+  if (in_pFmt[strlen(in_pFmt) - 1] == '\n') {
+    sprintf_s(textBuf, sizeof(textBuf), "%s - %s", timeBuf, msgBuf);
+  } else {
+    sprintf_s(textBuf, sizeof(textBuf), "%s - %s\n", timeBuf, msgBuf);
+  }
+
+  sprintf_s(titleBuf, sizeof(titleBuf), "FatalError() - %s", timeBuf);
+  this->WriteFmt(in_pSourceFileName, in_SourceLineNum, "%s : %s", titleBuf, textBuf);
+  MessageBoxA(NULL, textBuf, titleBuf, MB_OK);
+  ExitProcess(0);
 }

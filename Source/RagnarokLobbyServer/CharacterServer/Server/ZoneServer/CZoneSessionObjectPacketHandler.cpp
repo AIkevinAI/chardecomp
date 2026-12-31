@@ -5,6 +5,14 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
 
+// OFFSET: 0x004252C0
+// FUNCTION: fn_01164
+CZoneSessionObjectPacketHandler::CZoneSessionObjectPacketHandler() : m_pSession(NULL) {}
+
+// OFFSET: 0x004252F8
+// FUNCTION: fn_01165
+CZoneSessionObjectPacketHandler::~CZoneSessionObjectPacketHandler() {}
+
 // OFFSET: 0x0042534B
 // FUNCTION: fn_01167
 void CZoneSessionObjectPacketHandler::OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket) {

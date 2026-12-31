@@ -122,6 +122,7 @@ public:
   bool ProcessPacket_CH_DELETE_CHAR3_CANCEL(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3_EXT(DWORD in_dwSessionID, char* in_pPacket);
+  void SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_00E8);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

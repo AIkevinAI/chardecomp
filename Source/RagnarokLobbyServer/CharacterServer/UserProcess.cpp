@@ -457,6 +457,66 @@ void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int i
   m_SendChar.Reset();
 }
 
+// OFFSET: 0x00414E43
+// FUNCTION: fn_00665
+void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_00E8) {
+  PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
+  packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
+  packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(in_dwAID);
+  packet.AID = in_dwAID;
+  std::pair<bool, int> status = CSecondPasswdMgr::m_cpSelf->GetUserStatusInfo(in_dwAID);
+
+  if (CSecondPasswdMgr::m_cpSelf->GetSecondPWNoCheckIP(m_dwIP) != true && CSecondPasswdMgr::m_cpSelf->GetEnableSecondPW() && in_bAuthSecondPW != true &&
+      in_00E8 != true) {
+    if (!status.first) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xFAE, "[STEP] GetUserStatusInfo DB Error. AID[%d]", in_dwAID);
+      packet.Seed = 0;
+      packet.Result = 8;
+    } else if (status.second == -1 || status.second == 0) {
+      packet.Result = 2;
+    } else if (status.second == 1) {
+      packet.Result = 1;
+    } else if (status.second == 2) {
+      packet.Result = 3;
+    } else if (status.second == 3) {
+      USERINFO userInfo = {0};
+      if (!CUserList::m_cpSelf->Get(packet.AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+        PACKET_HC_REFUSE_ENTER refusePacket = {HEADER_HC_REFUSE_ENTER, BAN_UNFAIR};
+        Send(reinterpret_cast<char*>(&refusePacket), sizeof(refusePacket), in_dwSessionID, false);
+        CloseOuter(in_dwSessionID, 5000);
+        CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xFD1, "SecondPW_Error - (BAN_UNFAIR:%d) AID(%d)", BAN_UNFAIR, userInfo.AID);
+        return;
+      }
+      userInfo.bAuthSecondPW = true;
+      userInfo.unknown_00E6 = true;
+      CUserList::m_cpSelf->Insert(packet.AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+      packet.Seed = 0;
+      packet.Result = 7;
+    }
+  } else {
+    USERINFO userInfo = {0};
+    if (!CUserList::m_cpSelf->Get(packet.AID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xF8D, "[STEP] SecondPW_Error - (BAN_UNFAIR:%d) AID(%d)", BAN_UNFAIR, in_dwAID);
+      PACKET_HC_REFUSE_ENTER refusePacket = {HEADER_HC_REFUSE_ENTER, BAN_UNFAIR};
+      Send(reinterpret_cast<char*>(&refusePacket), sizeof(refusePacket), in_dwSessionID, false);
+      CloseOuter(in_dwSessionID, 5000);
+      return;
+    }
+    if (status.first == true && status.second == 3) {
+      userInfo.unknown_00E6 = true;
+    }
+    userInfo.bAuthSecondPW = true;
+    CUserList::m_cpSelf->Insert(packet.AID, reinterpret_cast<SUSER_DATA&>(userInfo));
+    packet.Seed = 0;
+    if (userInfo.unknown_00E6 == true) {
+      packet.Result = 7;
+    } else if (in_bAuthSecondPW == true || in_00E8 == true) {
+      packet.Result = 0;
+    }
+  }
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+}
+
 // OFFSET: 0x00415338
 // FUNCTION: fn_00667
 bool CUserProcess::OnRecv(char* buffer, int* len) {

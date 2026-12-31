@@ -1223,11 +1223,13 @@ void __fastcall fn_00147(std::ctype<char>* in_pThis) {
 }
 
 
+struct SCharFilebuf : std::basic_filebuf<char> {
+  ~SCharFilebuf();
+};
+
 // OFFSET: 0x00404059
 // FUNCTION: fn_00141
-void __fastcall fn_00141(std::basic_filebuf<char>* in_pThis) {
-  in_pThis->std::basic_filebuf<char>::~basic_filebuf();
-}
+SCharFilebuf::~SCharFilebuf() {}
 
 template <class T, class U>
 // INLINED

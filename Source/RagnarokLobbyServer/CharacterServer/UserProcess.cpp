@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
+
 enum {
   HEADER_HC_REFUSE_ENTER = 0x6C,
 };
@@ -12,6 +14,12 @@ struct PACKET_HC_REFUSE_ENTER {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ unsigned char ErrorCode;
 };
+
+// OFFSET: 0x004148E1
+// FUNCTION: fn_00650
+void CUserProcess::SetDisconnectTime(DWORD in_dwSessionID, DWORD in_dwTime) {
+  m_pSession->SetDisconnectTime(timeGetTime() + in_dwTime, 0);
+}
 
 // OFFSET: 0x00414B15
 // FUNCTION: fn_00659

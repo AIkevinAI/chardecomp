@@ -7,16 +7,33 @@
 
 #include <tuple>
 
+class CUserProcess;
 class CUserSessionObject;
 
 struct USERINFO {
-  /* 0000 */ char unknown_0000[0x84];
+  /* 0000 */ CUserProcess* pProcess;
+  /* 0004 */ DWORD dwSessionID;
+  /* 0008 */ DWORD unknown_0008;
+  /* 000C */ DWORD unknown_000C;
+  /* 0010 */ int ServerID;
+  /* 0014 */ char unknown_0014;
+  /* 0015 */ char Birthday[24];
+  /* 002D */ char unknown_002D;
+  /* 002E */ char ID[25];
+  /* 0047 */ char unknown_0047;
+  /* 0048 */ char Email[50];
+  /* 007A */ char unknown_007A[2];
+  /* 007C */ DWORD unknown_007C;
+  /* 0080 */ char unknown_0080[4];
   /* 0084 */ DWORD AID;
-  /* 0088 */ char unknown_0088[0x58];
+  /* 0088 */ char unknown_0088[0x54];
+  /* 00DC */ int unknown_00DC;
   /* 00E0 */ int RateType;
   /* 00E4 */ char unknown_00E4[3];
   /* 00E7 */ bool bAuthSecondPW;
-  /* 00E8 */ char unknown_00E8[4];
+  /* 00E8 */ char unknown_00E8;
+  /* 00E9 */ bool unknown_00E9;
+  /* 00EA */ char unknown_00EA[2];
 };
 
 C_ASSERT(sizeof(USERINFO) == 0xEC);
@@ -40,6 +57,7 @@ public:
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
   void Open(unsigned int in_0030, unsigned int in_002C);
+  void SetDisconnectTime(DWORD in_dwSessionID, DWORD in_dwTime);
   void SetSession(CUserSessionObject* in_pSession);
   NIPAddr GetIPAddr();
   std::tuple<bool, bool, CHARINFO*> AddMakeCharInfo(DWORD in_dwSessionID, const USERINFO& in_UserInfo, int in_nCharNum);
@@ -47,3 +65,5 @@ public:
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");
+
+void SetUserInfoServerID(USERINFO* in_pUserInfo, int in_ServerID);

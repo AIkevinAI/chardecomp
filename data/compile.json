@@ -90,6 +90,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObjectMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObjectPacketHandler.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/UserInfo.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/UserList.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/UserProcess.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/UserProcessMakeChar.cpp": 1,

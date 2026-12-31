@@ -276,6 +276,37 @@ void CAccountClient::Process() {
   }
 }
 
+// OFFSET: 0x0041F75E
+// FUNCTION: fn_03482
+void CAccountClient::ProcessClose() {
+  switch (m_ProcessStep.m_Step) {
+  case lcProcessStep::STEP_CLOSE_REQ:
+    m_Scheduler.Init();
+    m_pStreamObject->Close("Client\\Account\\CAccountClient.cpp", 317);
+    m_ProcessStep.Set(lcProcessStep::STEP_WAIT_IOCP);
+    break;
+  case lcProcessStep::STEP_WAIT_IOCP:
+    if (m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt <= 0) {
+      m_ProcessStep.Set(lcProcessStep::STEP_WAIT_CLOSE);
+    } else if (m_ProcessStep.m_Time + 10000 < timeGetTime()) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\Account\\CAccountClient.cpp", 331,
+                                            "IOCP\xbf\xa1 \xc0\xa7\xc0\xd3\xb5\xc8 \xc0\xdb\xbe\xf7\xc0\xcc \xb8\xb6\xb9\xab\xb8\xae \xb5\xc7\xc1\xf6 \xbe\xca\xbe\xd2\xb4\xd9(%d)",
+                                            m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt);
+      m_ProcessStep.Set(lcProcessStep::STEP_WAIT_CLOSE);
+    }
+    break;
+  case lcProcessStep::STEP_WAIT_CLOSE:
+    if (m_ProcessStep.m_Time + 10000 > timeGetTime()) {
+      m_ProcessStep.Set(lcProcessStep::STEP_NONE);
+      m_PacketHandler.OnClose("Client\\Account\\CAccountClient.cpp", 342);
+      m_bConnected = false;
+      NOutputTextMgr::m_cpSelf->InsertFmt("[%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
+      CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\Account\\CAccountClient.cpp", 345, "[acc connection] [%s] disconnected %s(%d)", this->GetName().c_str(), this->GetIPAddr().c_str(), m_Port);
+      NMessageMgr::m_cpSelf->Post(CClientMgr::m_cpSelf->GetMyID(), 0x690003, this->GetMyID(), 0);
+    }
+    break;
+  }
+}
 
 // OFFSET: 0x0041F954
 // FUNCTION: fn_00894

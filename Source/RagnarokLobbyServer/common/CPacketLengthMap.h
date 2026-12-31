@@ -11,6 +11,12 @@ public:
 
     // INLINED
     lcPacketLength(int in_Length, int in_MinLength, int in_Unknown) : m_Length(in_Length), m_MinLength(in_MinLength), unknown_0008(in_Unknown) {}
+
+    // INLINED
+    ~lcPacketLength() {
+      int u0 = m_Length + m_MinLength + unknown_0008;
+      (void)u0;
+    }
   };
 
   struct lcFindResult {

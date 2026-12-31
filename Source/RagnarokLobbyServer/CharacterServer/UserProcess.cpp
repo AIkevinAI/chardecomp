@@ -476,7 +476,7 @@ void fn_00618(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   int bottom = static_cast<int>(in_pLast - in_pFirst);
   for (int hole = bottom / 2; 0 < hole; ) {
     --hole;
-    lcSortCharSlotData val(in_pFirst[hole].m_CharNum, in_pFirst[hole].m_GID);
+    lcSortCharSlotData val = in_pFirst[hole];
     fn_00613(in_pFirst, hole, bottom, val);
   }
 }

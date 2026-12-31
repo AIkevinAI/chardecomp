@@ -36,6 +36,7 @@ extern HWND g_hWnd;
 extern HINSTANCE g_hInst;
 extern SSERVERINFO g_ServerInfo;
 extern std::map<int, std::map<int, int> > g_CharPasswdMap;
+extern bool g_bDeleteCharacter;
 extern bool g_bMakeCharacter;
 extern bool g_bTimeThreadRun;
 extern bool g_bCheckPermissionIP;

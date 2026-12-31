@@ -117,6 +117,8 @@ public:
   CHARINFO* FindCharInfo(DWORD in_dwGID);
   bool ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3_CANCEL(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_DELETE_CHAR3(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_DELETE_CHAR3_EXT(DWORD in_dwSessionID, char* in_pPacket);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

@@ -112,6 +112,9 @@ CSingleInstance g_SingleInstance;
 // GLOBAL: gl_00063
 std::map<int, std::map<int, int> > g_CharPasswdMap;
 
+// GLOBAL: gl_00210
+bool g_bDeleteCharacter;
+
 // GLOBAL: gl_00094
 bool g_bMakeCharacter = false;
 

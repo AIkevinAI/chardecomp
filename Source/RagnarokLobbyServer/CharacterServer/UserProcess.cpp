@@ -5,9 +5,13 @@
 #include "CAccessibleMapInfoList.h"
 #include "CZoneServerInfoList.h"
 #include "RagnarokLobbyServer/common/Crypton.h"
+#include "RagnarokLobbyServer/common/Network.h"
+#include "CharacterConfig.h"
+#include "CharacterLogDB.h"
 #include "RagnarokLobbyServer/common/CPacketLengthMap.h"
 #include "RagnarokLobbyServer/Network3/Stream.h"
 
+#include <time.h>
 #include <utility>
 #include <vector>
 
@@ -47,20 +51,22 @@ enum {
   HEADER_HC_NOTIFY_ZONESVR = 0x71,
   HEADER_CH_DELETE_CHAR2 = 0x1FB,
   HEADER_HC_CHARACTER_PASSWORD = 0x23E,
+  HEADER_HC_DELETE_CHAR3 = 0x82A,
   HEADER_HC_DELETE_CHAR3_CANCEL = 0x82C,
   HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME = 0x840,
-  HEADER_HC_CHAR_INFO = 0x8E3,
-  HEADER_HC_ACK_CHANGE_CHARACTER_SLOT = 0x8D5,
-  HEADER_HC_ACK_CHANGE_CHARACTERNAME = 0x8FD,
-  HEADER_HC_CHARLIST_NOTIFY = 0x9A0,
-  HEADER_HZ_CHANGE_CHARACTERNAME = 0x29E7,
   HEADER_HC_SECOND_PASSWD_LOGIN = 0x8B9,
   HEADER_HC_MAKE_SECOND_PASSWD = 0x8BB,
   HEADER_HC_DELETE_SECOND_PASSWD = 0x8BD,
   HEADER_HC_EDIT_SECOND_PASSWD = 0x8BF,
   HEADER_CH_NOT_AVAILABLE_SECOND_PASSWD = 0x8C3,
   HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD = 0x8C4,
+  HEADER_HC_ACK_CHANGE_CHARACTER_SLOT = 0x8D5,
+  HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_HC_ACK_CHANGE_CHARACTERNAME = 0x8FD,
   HEADER_CH_MAKE_CHAR_NOT_STATS = 0x970,
+  HEADER_HC_CHARLIST_NOTIFY = 0x9A0,
+  HEADER_HZ_CHANGE_CHARACTERNAME = 0x29E7,
+  HEADER_HZ_DELETE_CHAR = 0x2F16,
 };
 
 enum {
@@ -103,6 +109,30 @@ struct PACKET_HC_DELETE_CHAR3_CANCEL {
 struct PACKET_HC_NOTIFY_ACCESSIBLE_MAPNAME {
   /* 0000 */ short PacketType;
   /* 0002 */ short PacketLength;
+};
+
+struct PACKET_CH_DELETE_CHAR3 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD GID;
+  /* 0006 */ char Birthday[6];
+};
+
+struct PACKET_CH_DELETE_CHAR3_EXT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ DWORD GID;
+  /* 0008 */ char Email[1];
+};
+
+struct PACKET_HC_DELETE_CHAR3 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD GID;
+  /* 0006 */ int Result;
+};
+
+struct PACKET_HZ_DELETE_CHAR {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD GID;
 };
 
 struct PACKET_HC_REFUSE_ENTER {
@@ -445,6 +475,96 @@ bool CUserProcess::ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, cha
   return true;
 }
 
+// OFFSET: 0x00415B45
+// FUNCTION: fn_00671
+bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3(DWORD in_dwSessionID, char* in_pPacket) {
+  PACKET_CH_DELETE_CHAR3* pPacket = reinterpret_cast<PACKET_CH_DELETE_CHAR3*>(in_pPacket);
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC1E, "[CDF]-Not Find! AID(%d)\n", m_dwAID);
+    return false;
+  }
+  if (!userInfo.bAuthSecondPW) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC25, "%s - (reason:Not Authenticate SecondPW) AID(%d)", __FUNCTION__, userInfo.AID);
+    PACKET_HC_REFUSE_ENTER refusePacket = {HEADER_HC_REFUSE_ENTER, BAN_UNFAIR};
+    Send(reinterpret_cast<char*>(&refusePacket), sizeof(refusePacket), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+  if (!g_bDeleteCharacter) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 2;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  for (int i = 0; i < 6; ++i) {
+    if (pPacket->Birthday[i] != userInfo.Birthday[i]) {
+      PACKET_HC_DELETE_CHAR3 packet = {0};
+      packet.PacketType = HEADER_HC_DELETE_CHAR3;
+      packet.GID = pPacket->GID;
+      packet.Result = 5;
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+      return true;
+    }
+  }
+
+  CHARINFO* pCharInfo = GetCharInfoByGID(pPacket->GID);
+  if (pCharInfo == NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC72, "[CDF]-mismatch  Delete Character AID(%d) GID(%d)\n", m_dwAID, pPacket->GID);
+    return false;
+  }
+  if (pCharInfo->DeleteReservedDate <= 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC79, "[CDF]-Not DeleteReservedDate AID(%d) GID(%d)\n", m_dwAID, pPacket->GID);
+    return false;
+  }
+  int nDelaySecond = InstanceCCharacterConfig()->GetCharacterDeleteDelaySecond(GetIPAddr());
+  if (pCharInfo->DeleteReservedDate + nDelaySecond > _time32(NULL)) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 4;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (pCharInfo->unknown_0014 != 0) {
+    return false;
+  }
+  std::pair<bool, int> grid = CCharacterDB::m_cpSelf->GetGrid(pCharInfo->GID);
+  if (!grid.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC90, "[CDF]-Include Group ID#1 -  AID(%d) GID(%d)\n", m_dwAID, pPacket->GID);
+    return false;
+  }
+  if (grid.second != 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xC95, "[CDF]-Include Group ID#2 -  AID(%d) GID(%d)\n", m_dwAID, pPacket->GID);
+    return false;
+  }
+  if (!CCharacterDB::m_cpSelf->DeleteCharInfo(pCharInfo->GID)) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 3;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  CCharacterLogDB::m_cpSelf->DeleteCharLog(pCharInfo->GID, m_dwAID, pCharInfo->charname, CNetwork::m_cpSelf->GetTextIP(m_dwIP).c_str());
+  SortCharSlot(pCharInfo->CharNum);
+
+  PACKET_HC_DELETE_CHAR3 packet = {0};
+  packet.PacketType = HEADER_HC_DELETE_CHAR3;
+  packet.GID = pPacket->GID;
+  packet.Result = 1;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+
+  PACKET_HZ_DELETE_CHAR zonePacket = {0};
+  zonePacket.PacketType = HEADER_HZ_DELETE_CHAR;
+  zonePacket.GID = pPacket->GID;
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
+  return true;
+}
+
 // OFFSET: 0x00415E5E
 // FUNCTION: fn_00672
 bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3_CANCEL(DWORD in_dwSessionID, char* in_pPacket) {
@@ -503,6 +623,85 @@ void SendRefuseEnterAndClose(CUserProcess* in_pProcess, DWORD in_dwSessionID) {
     in_pProcess->Send(reinterpret_cast<char*>(&packet), 3, in_dwSessionID, false);
     in_pProcess->CloseOuter(in_dwSessionID, 5000);
   }
+}
+
+// OFFSET: 0x00415FB7
+// FUNCTION: fn_00673
+bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3_EXT(DWORD in_dwSessionID, char* in_pPacket) {
+  PACKET_CH_DELETE_CHAR3_EXT* pPacket = reinterpret_cast<PACKET_CH_DELETE_CHAR3_EXT*>(in_pPacket);
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return false;
+  }
+  if (!userInfo.bAuthSecondPW) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xD35, "%s - (reason:Not Authenticate SecondPW) AID(%d)", __FUNCTION__, userInfo.AID);
+    PACKET_HC_REFUSE_ENTER refusePacket = {HEADER_HC_REFUSE_ENTER, BAN_UNFAIR};
+    Send(reinterpret_cast<char*>(&refusePacket), sizeof(refusePacket), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+  if (!g_bDeleteCharacter) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 2;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  CHARINFO* pCharInfo = FindCharInfo(pPacket->GID);
+  if (pCharInfo == NULL) {
+    return false;
+  }
+  std::string email(static_cast<const char*>(pPacket->Email), static_cast<const char*>(in_pPacket + pPacket->PacketLength));
+  if (email != userInfo.Email) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 7;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (pCharInfo->DeleteReservedDate <= 0) {
+    return false;
+  }
+  int nDelaySecond = InstanceCCharacterConfig()->GetCharacterDeleteDelaySecond(GetIPAddr());
+  if (pCharInfo->DeleteReservedDate + nDelaySecond > _time32(NULL)) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 4;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (pCharInfo->unknown_0014 != 0) {
+    return false;
+  }
+  std::pair<bool, int> grid = CCharacterDB::m_cpSelf->GetGrid(pCharInfo->GID);
+  if (!grid.first) {
+    return false;
+  }
+  if (grid.second != 0) {
+    return false;
+  }
+  if (!CCharacterDB::m_cpSelf->DeleteCharInfo(pCharInfo->GID)) {
+    PACKET_HC_DELETE_CHAR3 packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3;
+    packet.GID = pPacket->GID;
+    packet.Result = 3;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  CCharacterLogDB::m_cpSelf->DeleteCharLog(pCharInfo->GID, m_dwAID, pCharInfo->charname, CNetwork::m_cpSelf->GetTextIP(m_dwIP).c_str());
+  SortCharSlot(pCharInfo->CharNum);
+
+  PACKET_HC_DELETE_CHAR3 packet = {0};
+  packet.PacketType = HEADER_HC_DELETE_CHAR3;
+  packet.GID = pPacket->GID;
+  packet.Result = 1;
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
 }
 
 // OFFSET: 0x00418BCC

@@ -1,9 +1,9 @@
 #include "CPreventNameList.h"
-
 #include <string.h>
 
 // GLOBAL: gl_00102
 CPreventNameList* CPreventNameList::m_cpSelf = NULL;
+
 
 // OFFSET: 0x0040EBDD
 // FUNCTION: fn_00464

@@ -40,6 +40,31 @@ void NAsyncWorkRequestQueue::Complete(const __int64 in_Time) {
   }
 }
 
+// OFFSET: 0x00453936
+// FUNCTION: fn_02386
+NAsyncWorkPtr NAsyncWorkRequestQueue::Get() {
+  NSyncObject sync(m_CS);
+  if (m_Queue.empty()) {
+    return NAsyncWorkPtr(NULL, "");
+  }
+
+  int TryCnt = 1;
+  for (std::list<NAsyncWorkPtr>::iterator iter = m_Queue.begin(); iter != m_Queue.end(); ++iter, ++TryCnt) {
+    if (TryCnt > 40) {
+      break;
+    }
+
+    if (std::find(m_ProcessingList.begin(), m_ProcessingList.end(), iter->m_pWork->m_Time) == m_ProcessingList.end()) {
+      m_ProcessingList.push_back(iter->m_pWork->m_Time);
+      NAsyncWorkPtr Work(std::move(*iter));
+      m_Queue.erase(iter);
+      return Work;
+    }
+  }
+
+  ++m_WaitCnt;
+  return NAsyncWorkPtr(NULL, "");
+}
 
 // OFFSET: 0x00453A8A
 // FUNCTION: fn_02387

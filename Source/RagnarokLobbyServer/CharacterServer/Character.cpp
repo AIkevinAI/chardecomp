@@ -49,11 +49,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <fstream>
+#include <locale>
+#include <new>
+#include <stdexcept>
 #include <string>
 #include <time.h>
 #include <tuple>
 #include <utility>
 #include <vector>
+#include <utility>
 
 typedef UINT MMRESULT;
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
@@ -885,3 +890,125 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
   CleanUp();
   return static_cast<int>(msg.wParam);
 }
+
+struct SCharStringHolder {
+  /* 0000 */ std::string m_String;
+  ~SCharStringHolder();
+};
+
+// OFFSET: 0x00404026
+// FUNCTION: fn_00140
+inline SCharStringHolder::~SCharStringHolder() {}
+
+struct SCharPasswdPair {
+  /* 0000 */ int m_Key;
+  /* 0004 */ std::map<int, int> m_Value;
+  ~SCharPasswdPair();
+};
+
+// OFFSET: 0x004041DD
+// FUNCTION: fn_00148
+SCharPasswdPair::~SCharPasswdPair() {}
+
+struct SCharStringPairBase {
+  /* 0000 */ int m_Value;
+  /* 0004 */ SCharStringHolder m_Holder;
+  ~SCharStringPairBase();
+};
+
+// OFFSET: 0x00404205
+// FUNCTION: fn_00149
+SCharStringPairBase::~SCharStringPairBase() {}
+
+struct SCharStringPair {
+  /* 0000 */ SCharStringPairBase m_Base;
+  /* 001C */ SCharStringHolder m_Extra;
+  ~SCharStringPair();
+};
+
+// OFFSET: 0x0040422D
+// FUNCTION: fn_00150
+SCharStringPair::~SCharStringPair() {}
+
+struct SCharStringPairDerived : SCharStringPair {
+  ~SCharStringPairDerived();
+};
+
+// OFFSET: 0x00404262
+// FUNCTION: fn_00151
+SCharStringPairDerived::~SCharStringPairDerived() {}
+
+// OFFSET: 0x00404280
+// FUNCTION: fn_00152
+void __fastcall fn_00152(std::_Facet_base* in_pThis) {
+  in_pThis->std::_Facet_base::~_Facet_base();
+}
+
+// OFFSET: 0x0040434C
+// FUNCTION: fn_00155
+void __fastcall fn_00155(std::codecvt_base* in_pThis) {
+  in_pThis->std::codecvt_base::~codecvt_base();
+}
+
+
+struct CCharCodecvtAccess : std::codecvt<char, char, int> {
+  // INLINED
+  static void Destroy(std::codecvt<char, char, int>* in_pThis) {
+    static_cast<CCharCodecvtAccess*>(in_pThis)->std::codecvt<char, char, int>::~codecvt();
+  }
+};
+
+
+struct CCharCtypeAccess : std::ctype<char> {
+  // INLINED
+  static void Destroy(std::ctype<char>* in_pThis) {
+    static_cast<CCharCtypeAccess*>(in_pThis)->std::ctype<char>::~ctype();
+  }
+};
+
+
+
+
+template <class T, class U>
+// INLINED
+__forceinline void Construct(T* in_pPtr, U&& in_pArg) {
+  ::new (static_cast<void*>(in_pPtr)) T(std::forward<U>(in_pArg));
+}
+
+struct SCharSystemError : std::runtime_error {
+  /* 000C */ int m_CodeValue;
+  /* 0010 */ const void* m_Category;
+
+  SCharSystemError(const SCharSystemError& in_Other);
+  SCharSystemError(int in_CodeValue, const void* in_Category, const std::string& in_Message);
+};
+
+// OFFSET: 0x00403F76
+// FUNCTION: fn_00137
+SCharSystemError::SCharSystemError(const SCharSystemError& in_Other)
+  : std::runtime_error(in_Other), m_CodeValue(in_Other.m_CodeValue), m_Category(in_Other.m_Category) {}
+
+// OFFSET: 0x00403FB4
+// FUNCTION: fn_00138
+SCharSystemError::SCharSystemError(int in_CodeValue, const void* in_Category, const std::string& in_Message)
+  : std::runtime_error(in_Message), m_CodeValue(in_CodeValue), m_Category(in_Category) {}
+
+// OFFSET: 0x00403731
+// FUNCTION: fn_00114
+void __stdcall fn_00114(std::pair<int, std::map<int, int> >* in_pDest, std::pair<int, std::map<int, int> >* in_pSrc) {
+  Construct(in_pDest, std::move(*in_pSrc));
+}
+
+// OFFSET: 0x00403761
+// FUNCTION: fn_00115
+void __stdcall fn_00115(SMapName* in_pDest, const SMapName* in_pSrc) {
+  Construct(in_pDest, *in_pSrc);
+}
+
+struct SCharMapTreeMove {
+  /* 0000 */ std::map<int, int> m_Map;
+
+  SCharMapTreeMove* MoveFrom(std::map<int, int>* in_pOther, const void* in_pAlloc);
+};
+
+

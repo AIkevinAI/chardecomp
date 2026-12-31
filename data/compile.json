@@ -38,6 +38,8 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.cpp": 0,
-  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.cpp": 0
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NRecvPacketHistory.cpp": 0
  }
 }

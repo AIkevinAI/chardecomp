@@ -1259,17 +1259,17 @@ void __stdcall fn_00115(SMapName* in_pDest, const SMapName* in_pSrc) {
   Construct(in_pDest, *in_pSrc);
 }
 
-struct SCharMapTreeMove {
-  /* 0000 */ std::map<int, int> m_Map;
-
-  SCharMapTreeMove* MoveFrom(std::map<int, int>* in_pOther, const void* in_pAlloc);
+struct SCharMapTreeMove : std::map<int, int>::_Mybase::_Mybase {
+  typedef std::map<int, int>::_Mybase Tree;
+  SCharMapTreeMove(Tree&& in_Other, const allocator_type& in_Alloc);
 };
 
 // OFFSET: 0x00403A2A
 // FUNCTION: fn_00120
-SCharMapTreeMove* SCharMapTreeMove::MoveFrom(std::map<int, int>* in_pOther, const void* in_pAlloc) {
-  ::new (static_cast<void*>(&m_Map)) std::map<int, int>(std::move(*in_pOther));
-  return this;
+SCharMapTreeMove::SCharMapTreeMove(Tree&& in_Other, const allocator_type& in_Alloc)
+  : Tree::_Mybase(in_Other.key_comp(), in_Alloc) {
+  std::swap(_Myhead, in_Other._Myhead);
+  std::swap(_Mysize, in_Other._Mysize);
 }
 
 struct SCharNestedMapHolder {

@@ -84,6 +84,15 @@ void CZoneServer::Destroy() {
   CZoneServerPacketLengthMgr::DestroyInstance();
 }
 
+// OFFSET: 0x00424193
+// FUNCTION: fn_03479
+void CZoneServer::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
 // OFFSET: 0x004241AC
 // FUNCTION: fn_01108
 void CZoneServer::ProcessMessage() {

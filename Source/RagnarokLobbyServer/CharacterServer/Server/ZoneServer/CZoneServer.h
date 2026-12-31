@@ -12,6 +12,8 @@ public:
 
   static CZoneServer* m_cpSelf;
 
+  static void DestroyInstance();
+
   /* 0024 */ bool m_bOK;
   /* 0028 */ NMessageQueue m_MessageQueue;
   /* 0060 */ CZoneServerAcceptThread* m_pAcceptThread;

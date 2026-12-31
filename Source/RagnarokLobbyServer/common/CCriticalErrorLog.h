@@ -18,3 +18,8 @@ public:
   void FatalError(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pFmt, ...);
   void WriteLogFile(const char* in_pFileName, const char* in_pFmt, ...);
 };
+
+// INLINED
+inline CCriticalErrorLog* InstanceCCriticalErrorLog() {
+  return CCriticalErrorLog::m_cpSelf;
+}

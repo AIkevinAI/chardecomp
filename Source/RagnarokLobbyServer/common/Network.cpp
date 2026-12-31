@@ -101,13 +101,13 @@ DWORD CNetwork::GetLocalIP(bool bPublic) {
   char hostName[255];
   memset(hostName, 0, sizeof(hostName));
   if (gethostname(hostName, sizeof(hostName)) == SOCKET_ERROR) {
-    CCriticalErrorLog::m_cpSelf->WriteFmt("Network.cpp", 221, "Failed to get host name. GLE: %d", WSAGetLastError());
+    InstanceCCriticalErrorLog()->WriteFmt("Network.cpp", 221, "Failed to get host name. GLE: %d", WSAGetLastError());
     return 0;
   }
 
   PHOSTENT h = gethostbyname(hostName);
   if (h == NULL) {
-    CCriticalErrorLog::m_cpSelf->WriteFmt("Network.cpp", 230, "Failed to get PHOSTENT. GLE: %d", WSAGetLastError());
+    InstanceCCriticalErrorLog()->WriteFmt("Network.cpp", 230, "Failed to get PHOSTENT. GLE: %d", WSAGetLastError());
     return 0;
   }
 
@@ -125,7 +125,7 @@ DWORD CNetwork::GetLocalIP(bool bPublic) {
     }
   }
 
-  CCriticalErrorLog::m_cpSelf->WriteFmt(
+  InstanceCCriticalErrorLog()->WriteFmt(
     "Network.cpp", 280, "Can't get requested IP. request: %d(%s)", bPublic, bPublic == true ? "public" : "private"
   );
   return dwIP;

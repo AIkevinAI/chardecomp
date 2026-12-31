@@ -62,6 +62,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerPacketLengthMgr.cpp": 1,
   "Source/RagnarokLobbyServer/Network3/AsyncProcessMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Network3/Process.cpp": 0,
+  "Source/RagnarokLobbyServer/Network3/Stream.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,

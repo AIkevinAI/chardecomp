@@ -57,6 +57,9 @@ HWND g_hWnd = NULL;
 // GLOBAL: gl_00062
 HINSTANCE g_hInst = NULL;
 
+// GLOBAL: gl_00152
+SSERVERINFO g_ServerInfo;
+
 // GLOBAL: gl_00174
 int g_nServerSID;
 

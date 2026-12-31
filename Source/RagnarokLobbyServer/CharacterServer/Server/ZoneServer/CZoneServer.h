@@ -12,6 +12,7 @@ public:
 
   static CZoneServer* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   /* 0024 */ bool m_bOK;
@@ -26,6 +27,11 @@ public:
   virtual bool Start();
   virtual void Stop();
   virtual void Process();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
 
   CZoneServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const unsigned int in_MinSize);
   void SendAll(const char* in_pBuf, const unsigned int in_Size);

@@ -1,10 +1,12 @@
 #include "CZoneServer.h"
 
 #include "CZoneServerPacketLengthMgr.h"
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
+#include <new>
 #include <vector>
 
 namespace {
@@ -95,6 +97,28 @@ bool CZoneServer::Create(const NIPAddr in_IPAddr, const int in_Port, const unsig
   if (!m_pAcceptThread->m_bOK) {
     delete m_pAcceptThread;
     m_pAcceptThread = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x004240A5
+// FUNCTION: fn_01106
+bool CZoneServer::CreateInstance() {
+  const NIPAddr IPAddr(g_ServerInfo.PrivateIP);
+  const int port = g_ServerInfo.PrivatePort;
+
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CZoneServer("ZoneServer", IPAddr, port, 50);
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
     return false;
   }
   return true;

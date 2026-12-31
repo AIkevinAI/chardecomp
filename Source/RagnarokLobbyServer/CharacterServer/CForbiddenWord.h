@@ -10,6 +10,8 @@ public:
   /* 0100 */ std::vector<char*> m_vecForbiddenWord;
   /* 010C */ char m_bUseCharacterTable;
 
+  bool LoadCharacterTable(const char* pFileName);
+  bool LoadForbiddenWord(const char* pFileName);
   bool IsForbidden(char* pWord);
   bool ContainsForbidden(const char* pWord);
   void AddForbiddenWord(const char* pWord);

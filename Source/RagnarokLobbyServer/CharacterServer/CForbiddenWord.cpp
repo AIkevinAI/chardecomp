@@ -3,12 +3,34 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
 // GLOBAL: gl_00101
 CForbiddenWord* CForbiddenWord::m_cpSelf = NULL;
+
+// OFFSET: 0x0040D830
+// FUNCTION: fn_00417
+static bool ReadFileWithoutComments(const char* pFileName, std::ostream& output, char separator) {
+  std::ifstream file(pFileName);
+  if (file.is_open()) {
+    std::string line;
+    while (!file.eof()) {
+      std::getline(file, line);
+      std::string::size_type comment = line.find_first_of("//");
+      if (comment != std::string::npos) {
+        line.erase(comment);
+      }
+      output << line << separator;
+    }
+    file.close();
+    return true;
+  }
+  return false;
+}
 
 // OFFSET: 0x0040DA46
 // FUNCTION: fn_00421
@@ -52,4 +74,25 @@ int Tokenize(const std::string& in_str, std::vector<std::string>& out_tokens, co
     end = in_str.find_first_of(in_delimiters, begin);
   }
   return out_tokens.size() - nOldCount;
+}
+
+
+// OFFSET: 0x0040DF1E
+// FUNCTION: fn_00428
+bool CForbiddenWord::LoadForbiddenWord(const char* pFileName) {
+  std::ostringstream contents;
+  if (!ReadFileWithoutComments(pFileName, contents, ' ')) {
+    return false;
+  }
+
+  std::vector<std::string> tokens;
+  if (Tokenize(contents.str(), tokens, " \t\n\r") == 0) {
+    return true;
+  }
+
+  for (std::vector<std::string>::iterator it = tokens.begin(); it != tokens.end(); ++it) {
+    AddForbiddenWord(it->c_str());
+  }
+  SortForbiddenWord();
+  return true;
 }

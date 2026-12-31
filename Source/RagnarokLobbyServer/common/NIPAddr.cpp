@@ -23,6 +23,22 @@ NIPAddr::NIPAddr() : m_IPAddr(0) {}
 // FUNCTION: fn_01316
 NIPAddr::~NIPAddr() {}
 
+// OFFSET: 0x004283C1
+// FUNCTION: fn_01318
+const char* NIPAddrc(const NIPAddr in_IPAddr) {
+  struct lcBuffer {
+    /* 0000 */ char m_Buffer[16];
+  };
+
+  // GLOBAL: gl_00064
+  static std::map<int, lcBuffer> BufferMap;
+
+  char* pBuffer = BufferMap[(int)GetCurrentThread()].m_Buffer;
+  in_addr addr;
+  addr.s_addr = in_IPAddr.m_IPAddr;
+  _snprintf_s(pBuffer, 16, _TRUNCATE, "%s", inet_ntoa(addr));
+  return pBuffer;
+}
 
 // OFFSET: 0x0042845B
 // FUNCTION: fn_01319

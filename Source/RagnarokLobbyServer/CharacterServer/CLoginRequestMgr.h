@@ -19,9 +19,15 @@ public:
 
   static CLoginRequestMgr* m_cpSelf;
 
+  static void DestroyInstance();
+
   /* 0000 */ bool m_bOK;
   /* 0004 */ REQUESTCONTAINER m_RequestContainer;
   /* 000C */ CRITICAL_SECTION m_CS;
 
+  ~CLoginRequestMgr();
+
   bool Pop(const unsigned long in_AID, lcRequest* out_pRequest);
+  void Push(const unsigned long in_AID, const lcRequest& in_Request);
+  bool IsExist(const unsigned long in_AID);
 };

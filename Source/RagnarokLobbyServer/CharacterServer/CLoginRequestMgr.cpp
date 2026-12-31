@@ -7,6 +7,11 @@
 // GLOBAL: gl_00124
 CLoginRequestMgr* CLoginRequestMgr::m_cpSelf = NULL;
 
+// FOLDED: fn_00533
+CLoginRequestMgr::~CLoginRequestMgr() {
+  DeleteCriticalSection(&m_CS);
+}
+
 // OFFSET: 0x004106B1
 // FUNCTION: fn_00515
 bool CLoginRequestMgr::Pop(const unsigned long in_AID, lcRequest* out_pRequest) {
@@ -19,4 +24,34 @@ bool CLoginRequestMgr::Pop(const unsigned long in_AID, lcRequest* out_pRequest) 
     result = true;
   }
   return result;
+}
+
+// OFFSET: 0x00410790
+// FUNCTION: fn_00517
+void CLoginRequestMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x004107B2
+// FUNCTION: fn_00518
+void CLoginRequestMgr::Push(const unsigned long in_AID, const lcRequest& in_Request) {
+  NSyncObject sync(m_CS);
+  if (in_AID > 0 && in_AID < 299999999) {
+    if (IsExist(in_AID) == true) {
+      lcRequest request = in_Request;
+      m_RequestContainer[in_AID] = request;
+    } else {
+      m_RequestContainer.insert(REQUESTCONTAINER::value_type(in_AID, in_Request));
+    }
+  }
+}
+
+// FOLDED: fn_00542
+bool CLoginRequestMgr::IsExist(const unsigned long in_AID) {
+  NSyncObject sync(m_CS);
+  REQUESTCONTAINER::const_iterator iter = m_RequestContainer.find(in_AID);
+  return m_RequestContainer.end() != iter;
 }

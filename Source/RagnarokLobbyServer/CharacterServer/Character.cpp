@@ -433,6 +433,17 @@ void OnPaint(HWND hWnd) {
   TextOutA(ps.hdc, 10, 356, szStatus, strlen(szStatus));
   EndPaint(hWnd, &ps);
 }
+// OFFSET: 0x00404ED0
+// FUNCTION: fn_00196
+BOOL IsCharPasswdAuthed(int in_AID, int in_GID) {
+  if (g_CharPasswdMap.find(in_AID) == g_CharPasswdMap.end()) {
+    return FALSE;
+  }
+  if (g_CharPasswdMap[in_AID].find(in_GID) == g_CharPasswdMap[in_AID].end()) {
+    return FALSE;
+  }
+  return TRUE;
+}
 
 // OFFSET: 0x00405625
 // FUNCTION: fn_00200

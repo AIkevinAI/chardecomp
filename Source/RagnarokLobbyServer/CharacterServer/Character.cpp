@@ -1272,11 +1272,14 @@ SCharMapTreeMove::SCharMapTreeMove(Tree&& in_Other, const allocator_type& in_All
   std::swap(_Mysize, in_Other._Mysize);
 }
 
-struct SCharNestedMapHolder {
-  /* 0000 */ std::map<int, std::map<int, int> > m_Map;
+struct SCharNestedMapHolder : std::map<int, std::map<int, int> >::_Mybase::_Mybase {
+  typedef std::map<int, std::map<int, int> > Map;
+  Map::iterator fn_00252(Map::const_iterator first, Map::const_iterator last);
   ~SCharNestedMapHolder();
 };
 
 // OFFSET: 0x00403FF1
 // FUNCTION: fn_00139
-SCharNestedMapHolder::~SCharNestedMapHolder() {}
+SCharNestedMapHolder::~SCharNestedMapHolder() {
+  fn_00252(Map::const_iterator(_Myhead->_Left, this), Map::const_iterator(_Myhead, this));
+}

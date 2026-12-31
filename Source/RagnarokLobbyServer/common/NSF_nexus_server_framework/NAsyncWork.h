@@ -11,4 +11,9 @@ public:
 
   virtual bool Process();
   virtual void Complete();
+
+  // INLINED
+  __int64 GetTime() const {
+    return m_Time;
+  }
 };

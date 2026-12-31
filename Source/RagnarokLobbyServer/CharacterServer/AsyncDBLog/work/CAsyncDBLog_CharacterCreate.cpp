@@ -1,5 +1,6 @@
 #include "CAsyncDBLog_CharacterCreate.h"
 
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
 
@@ -34,7 +35,7 @@ void CAsyncDBLog_CharacterCreate::Reset() {}
 // OFFSET: 0x0041E622
 // FUNCTION: fn_00839
 bool CAsyncDBLog_CharacterCreate::Process() {
-  NODBCSessionHandler handler("characterlog");
+  NODBCSessionHandler handler(g_szCharacterLogDBName);
 
   SQLINTEGER cbInt = 0;
   SQLINTEGER cbChar = SQL_NTS;
@@ -45,7 +46,7 @@ bool CAsyncDBLog_CharacterCreate::Process() {
   char IPAddr[25] = {0};
   _snprintf_s(IPAddr, sizeof(IPAddr), _TRUNCATE, "%s", NIPAddrc(m_IPAddr));
 
-  __int64 Time = m_Time;
+  SQLINTEGER Time = static_cast<SQLINTEGER>(this->GetTime());
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &Time, 0, &cbInt);
   handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &m_AID, 0, &cbInt);
   handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &m_GID, 0, &cbInt);

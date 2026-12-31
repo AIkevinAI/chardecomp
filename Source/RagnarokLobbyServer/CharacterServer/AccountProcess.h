@@ -11,5 +11,6 @@ public:
 
 extern bool g_bAccountConnected;
 
+int GetAge(const char* in_pBirthday);
 void OnAccountConnected(CAccountClient* in_pClient);
 bool __stdcall OnAccountCheckNeverRecv(CAccountClient* in_pClient, char* in_pPacket);

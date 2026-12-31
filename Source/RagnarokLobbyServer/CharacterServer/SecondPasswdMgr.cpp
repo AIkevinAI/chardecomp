@@ -442,18 +442,17 @@ bool CSecondPasswdMgr::SetSecondPWNoCheckIP(const char* in_pszIP) {
 // FUNCTION: fn_00773
 DWORD CSecondPasswdMgr::SetUserSeed(const DWORD in_dwAID) {
   NSyncObject sync(m_CS);
-  DWORD dwSeed = 0;
-
   if (in_dwAID == 0) {
     CCriticalErrorLog::m_cpSelf->WriteFmt("SecondPasswdMgr.cpp", 379, "%s : in_dwAID is NULL.", "CSecondPasswdMgr::SetUserSeed");
-  } else {
-    dwSeed = timeGetTime();
-    std::map<DWORD, DWORD>::const_iterator iter = m_UserSeedList.find(in_dwAID);
-    if (iter != m_UserSeedList.end()) {
-      dwSeed = iter->second;
-    } else {
-      m_UserSeedList.insert(std::make_pair(in_dwAID, dwSeed));
-    }
+    return 0;
   }
+
+  DWORD dwSeed = timeGetTime();
+  std::map<DWORD, DWORD>::const_iterator iter = m_UserSeedList.find(in_dwAID);
+  if (iter != m_UserSeedList.end()) {
+    return iter->second;
+  }
+
+  m_UserSeedList.insert(std::make_pair(in_dwAID, dwSeed));
   return dwSeed;
 }

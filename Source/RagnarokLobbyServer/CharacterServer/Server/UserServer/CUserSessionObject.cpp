@@ -79,6 +79,24 @@ void CUserSessionObject::RefuseEnter(const unsigned long in_AID, const unsigned 
   m_DisconnectType = 0;
 }
 
+// OFFSET: 0x004231D9
+// FUNCTION: fn_01065
+void CUserSessionObject::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) != WAIT_OBJECT_0) {
+    return;
+  }
+
+  std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> ret = m_MessageQueue.Get();
+  if (std::get<0>(ret) == true) {
+    switch (std::get<1>(ret)) {
+    case MSG_CLOSE:
+      if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+        this->AddDisconnectReqCnt(NDataTransferMgr::m_cpSelf->GetStr(std::get<2>(ret)).c_str(), std::get<3>(ret));
+      }
+      break;
+    }
+  }
+}
 
 // OFFSET: 0x004232F4
 // FUNCTION: fn_01067

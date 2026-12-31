@@ -5,6 +5,7 @@
 #include <sqlext.h>
 
 #include <string>
+#include <tuple>
 
 class NODBCSessionObject {
 public:
@@ -17,8 +18,10 @@ public:
   NODBCSessionObject(const std::string in_Name, const std::string in_ConnectionStr);
   virtual ~NODBCSessionObject();
 
+  std::tuple<bool, std::string, std::string, int> Connect();
   void Disconnect();
   bool Create();
+  const std::string GetName() const;
   bool isConnect() const;
   bool isOK() const;
 };

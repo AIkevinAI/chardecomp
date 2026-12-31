@@ -15,4 +15,9 @@ public:
 
   // INLINED
   virtual ~CGlobalInfoDB() {}
+
+  // INLINED
+  bool GetUnknown0004() const {
+    return unknown_0004;
+  }
 };

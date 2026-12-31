@@ -481,7 +481,8 @@ bool CZoneSvrProcess::OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket
 // FUNCTION: fn_00715
 bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
   PACKET_2A3D* p = reinterpret_cast<PACKET_2A3D*>(pPacket);
-  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(p->IP, p->Port);
+  CZoneServerInfoList* pZoneServerInfoList = CZoneServerInfoList::m_cpSelf;
+  int nServerID = pZoneServerInfoList->GetSID(p->IP, p->Port);
   if (nServerID != p->ServerID) {
     NOutputTextMgr::m_cpSelf->InsertFmt("Zone Auth Failed. (ZSID:%d, ZoneListenPort:%d)", nServerID, p->Port);
     CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2247, "Zone Auth Failed. (ZSID:%d, ZoneListenPort:%d)", nServerID, p->Port);
@@ -489,7 +490,7 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
   }
 
   m_nPort = p->Port;
-  if (!CGlobalInfoDB::m_cpSelf->unknown_0004 && !CZoneServerInfoList::m_cpSelf->IsZoneServer(m_dwIP, m_nPort)) {
+  if (!CGlobalInfoDB::m_cpSelf->GetUnknown0004() && !pZoneServerInfoList->IsZoneServer(m_dwIP, m_nPort)) {
     char szIP[100] = {0};
     CNetwork::m_cpSelf->GetTextIP(m_dwIP, szIP);
     CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2260, "not zone server connected %s\n", szIP);
@@ -517,9 +518,12 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
     }
   }
 
-  PACKET_2A3E authPacket;
-  authPacket.PacketType = 0x2A3E;
-  Send(reinterpret_cast<char*>(&authPacket), sizeof(authPacket), dwSessionID, false);
+  {
+    PACKET_2A3E authPacket;
+    authPacket.PacketType = 0x2A3E;
+    Send(reinterpret_cast<char*>(&authPacket), sizeof(authPacket), dwSessionID, false);
+  }
+
   CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2293, "Zone Auth Completed. (ZSID:%d, Port:%d)", nServerID, p->Port);
   NOutputTextMgr::m_cpSelf->InsertFmt("Zone Auth Completed. (ZSID:%d, Port:%d)", nServerID, p->Port);
   return true;

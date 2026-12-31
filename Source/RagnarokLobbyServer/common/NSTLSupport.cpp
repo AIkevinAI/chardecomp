@@ -522,7 +522,7 @@ template bool NSTL_Regex_search<const char*, allocator<sub_match<const char*> >,
 template<class _OutIt, class _BidIt, class _RxTraits, class _Elem, class _Traits, class _Alloc>
 _OutIt NSTL_regex_replace_iter(_OutIt _Result, _BidIt _First, _BidIt _Last, const basic_regex<_Elem, _RxTraits>& _Re, const basic_string<_Elem, _Traits, _Alloc>& _Fmt, regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
   return (_Rechecked(_Result,
-    _Regex_replace(_Unchecked(_Result),
+    NSTL_Regex_replace(_Unchecked(_Result),
       _Unchecked(_First), _Unchecked(_Last),
       _Re, _Fmt, _Flgs)));
 }

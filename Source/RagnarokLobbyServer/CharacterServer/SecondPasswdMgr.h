@@ -33,6 +33,18 @@ public:
     return m_bOK;
   }
 
+  // INLINED
+  bool SetEnableSecondPW(const bool in_bEnable) {
+    m_bEnableSecondPW = in_bEnable;
+    return true;
+  }
+
+  // INLINED
+  bool SetUsedSecondPWNotAvail(const bool in_bNotAvail) {
+    m_bUsedSecondPWNotAvail = in_bNotAvail;
+    return true;
+  }
+
   std::pair<bool, int> AvailSecondPW(DWORD in_dwAID);
   std::pair<bool, int> ConfirmSecondPW(DWORD in_dwAID, char* in_pszSecondPW);
   std::pair<bool, int> DeleteSecondPW(DWORD in_dwAID, char* in_pszSecondPW);

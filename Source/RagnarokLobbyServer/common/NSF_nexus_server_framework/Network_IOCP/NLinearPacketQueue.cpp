@@ -4,6 +4,8 @@
 
 #include <string.h>
 
+#include <new>
+
 // OFFSET: 0x00446CE8
 // FUNCTION: fn_01950
 NLinearPacketQueue::NLinearPacketQueue(const unsigned int in_Capacity)

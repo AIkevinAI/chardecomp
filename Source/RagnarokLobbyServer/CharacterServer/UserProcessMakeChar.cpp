@@ -3,7 +3,9 @@
 #include "AsyncDBLog/CAsyncDBLogMgr.h"
 #include "CForbiddenWord.h"
 #include "CPreventNameList.h"
+#include "CStartMapMgr.h"
 #include "Character.h"
+#include "CharacterDB.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/SyncObject.h"
 #include "UserProcess.h"
@@ -207,6 +209,56 @@ std::pair<bool, bool> CheckMakeCharRateType(
     }
   }
 
+  return std::pair<bool, bool>(true, true);
+}
+
+// OFFSET: 0x00411CBD
+// FUNCTION: fn_00561
+std::pair<bool, bool> InsertMakeChar(
+  DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, int in_nCharNum, const char* in_pCharName, short in_Head,
+  unsigned char in_HeadPalette, int in_nJob, unsigned char in_Sex
+) {
+  CHARINFO charInfo = {0};
+  charInfo.Str = 1;
+  charInfo.Agi = 1;
+  charInfo.Vit = 1;
+  charInfo.Int = 1;
+  charInfo.Dex = 1;
+  charInfo.Luk = 1;
+  charInfo.job = in_nJob;
+  charInfo.sex = in_Sex;
+  charInfo.CharNum = in_nCharNum;
+  charInfo.AID = in_UserInfo.AID;
+  memcpy_s(charInfo.charname, sizeof(charInfo.charname), in_pCharName, 24);
+  charInfo.charname[sizeof(charInfo.charname) - 1] = '\0';
+
+  charInfo.head = in_Head;
+  if (charInfo.head < 0 || charInfo.head >= 100) {
+    charInfo.head = 1;
+  }
+
+  charInfo.headpalette = in_HeadPalette;
+  if (charInfo.headpalette < 0 || charInfo.headpalette >= 9) {
+    charInfo.headpalette = 0;
+  }
+  charInfo.unknown_0110 = 0;
+
+  std::pair<bool, const SStartMap*> startMap = CStartMapMgr::m_cpSelf->GetStartMap(charInfo.job);
+  if (!startMap.first) {
+    return std::pair<bool, bool>(false, false);
+  }
+
+  strncpy_s(charInfo.mapname, startMap.second->mapname, _TRUNCATE);
+  strncpy_s(charInfo.restartMapname, startMap.second->restartMapname, _TRUNCATE);
+  charInfo.xPos = startMap.second->xPos;
+  charInfo.yPos = startMap.second->yPos;
+  charInfo.restartXPos = startMap.second->restartXPos;
+  charInfo.restartYPos = startMap.second->restartYPos;
+
+  if (!CCharacterDB::m_cpSelf->MakeCharInfo(charInfo)) {
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 0);
+    return std::pair<bool, bool>(false, true);
+  }
   return std::pair<bool, bool>(true, true);
 }
 

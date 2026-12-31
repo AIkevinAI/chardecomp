@@ -14,6 +14,11 @@
 // GLOBAL: gl_00092
 CClientMgr* CClientMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x00420D93
+// FUNCTION: fn_00953
+template <>
+NSchedulerTask<CClientMgr>::~NSchedulerTask() {}
+
 namespace {
 class lCRequestConnectTask : public NSchedulerTask<CClientMgr> {
 public:

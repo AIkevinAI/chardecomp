@@ -72,6 +72,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObjectPacketHandler.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerAcceptThread.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneServerPacketLengthMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObjectPacketHandler.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/ZoneSvrProcess.cpp": 1,
   "Source/RagnarokLobbyServer/Network3/AsyncProcessMgr.cpp": 0,

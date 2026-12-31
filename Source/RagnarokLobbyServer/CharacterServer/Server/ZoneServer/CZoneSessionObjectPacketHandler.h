@@ -15,6 +15,8 @@ public:
 
   virtual unsigned int GetOwnerID();
   virtual int Slot04();
+  virtual void SetRecvQueue(NLinearPacketQueue* in_pRecvQueue);
 
+  void Init(CZoneSessionObject* in_pSession);
   void OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket);
 };

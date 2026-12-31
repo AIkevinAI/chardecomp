@@ -1,0 +1,64 @@
+#include "CZoneSessionObject.h"
+
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
+
+// OFFSET: 0x00424A7C
+// FUNCTION: fn_01130
+CZoneSessionObject::lcProcessStep::lcProcessStep() : m_Step(STEP_NONE), m_Time(timeGetTime()) {}
+
+// OFFSET: 0x004249AD
+// FUNCTION: fn_01129
+CZoneSessionObject::CZoneSessionObject()
+    : NRecycleObject("ZoneSessionObject"), m_DisconnectReqCnt(0), m_DisconnectTime(0) {
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+}
+
+// OFFSET: 0x00424ADD
+// FUNCTION: fn_01132
+CZoneSessionObject::~CZoneSessionObject() {
+  NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
+
+// OFFSET: 0x00424C2E
+// FUNCTION: fn_01140
+void CZoneSessionObject::AddDisconnectReqCnt(const char* in_pFileName, const int in_Line) {
+  ++m_DisconnectReqCnt;
+  NNetworkLog::m_cpSelf->WriteFmt(in_pFileName, in_Line, "CZoneSessionObject::AddDisconnectReqCnt");
+}
+
+// OFFSET: 0x00424C5B
+// FUNCTION: fn_01142
+void CZoneSessionObject::Init(NStreamObject* in_pStreamObject, const unsigned long in_IP) {
+  m_pStreamObject = in_pStreamObject;
+  m_IPAddr.m_IPAddr = in_IP;
+  m_PacketHandler.Init(this);
+  m_Scheduler.Init();
+  m_MessageQueue.Clear();
+  m_ProcessStep.Set(lcProcessStep::STEP_CONNECT);
+  m_DisconnectReqCnt = 0;
+  m_DisconnectTime = 0;
+}
+
+// OFFSET: 0x00424CB5
+// FUNCTION: fn_01143
+void CZoneSessionObject::Reset() {
+  m_pStreamObject = NULL;
+}
+
+
+// OFFSET: 0x00424F74
+// FUNCTION: fn_01149
+void CZoneSessionObject::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// OFFSET: 0x00424F83
+// FUNCTION: fn_01150
+bool CZoneSessionObject::Send(const char* in_pBuf, const unsigned int in_Size) {
+  if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
+    return m_pStreamObject->Send(in_pBuf, in_Size);
+  }
+  return false;
+}

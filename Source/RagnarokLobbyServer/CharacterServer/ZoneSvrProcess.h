@@ -33,6 +33,7 @@ public:
   bool OnUpdateUserVerify(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
   bool OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket);
+  bool OnZoneAuth(DWORD dwSessionID, char* pPacket);
   bool OnMaxUserCount(DWORD dwSessionID, char* pPacket);
   bool OnUserCount(DWORD dwSessionID, char* pPacket);
   void UpdateUserCount(int nServerID, int nUserCount);

@@ -8,6 +8,7 @@
 #include "RagnarokLobbyServer/CharacterServer/Server/ZoneServer/CZoneSessionObject.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
+#include "RagnarokLobbyServer/common/CGlobalInfoDB.h"
 #include "RagnarokLobbyServer/common/Network.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
 #include "SecondPasswdMgr.h"
@@ -17,6 +18,7 @@
 #include <utility>
 #include "UserList.h"
 
+#include <vector>
 #include <vector>
 
 class CAccountClient {
@@ -111,6 +113,17 @@ struct PACKET_2ABB {
   /* 000D */ int unknown_000D;
   /* 0011 */ int unknown_0011;
   /* 0015 */ int unknown_0015;
+};
+
+struct PACKET_2A3D {
+  /* 0000 */ short PacketType;
+  /* 0002 */ DWORD IP;
+  /* 0006 */ short Port;
+  /* 0008 */ int ServerID;
+};
+
+struct PACKET_2A3E {
+  /* 0000 */ short PacketType;
 };
 #pragma pack(pop)
 
@@ -261,6 +274,54 @@ bool CZoneSvrProcess::OnReqRemainTime(DWORD dwSessionID, char* pPacket) {
 bool CZoneSvrProcess::OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket) {
   PACKET_2A34* p = reinterpret_cast<PACKET_2A34*>(pPacket);
   DisconnectUser(p->AID, p->unknown_0006, p->UserCount);
+  return true;
+}
+
+// OFFSET: 0x00419BBD
+// FUNCTION: fn_00715
+bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
+  PACKET_2A3D* p = reinterpret_cast<PACKET_2A3D*>(pPacket);
+  int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(p->IP, p->Port);
+  if (nServerID != p->ServerID) {
+    NOutputTextMgr::m_cpSelf->InsertFmt("Zone Auth Failed. (ZSID:%d, ZoneListenPort:%d)", nServerID, p->Port);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2247, "Zone Auth Failed. (ZSID:%d, ZoneListenPort:%d)", nServerID, p->Port);
+    return false;
+  }
+
+  m_nPort = p->Port;
+  if (!CGlobalInfoDB::m_cpSelf->unknown_0004 && !CZoneServerInfoList::m_cpSelf->IsZoneServer(m_dwIP, m_nPort)) {
+    char szIP[100] = {0};
+    CNetwork::m_cpSelf->GetTextIP(m_dwIP, szIP);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2260, "not zone server connected %s\n", szIP);
+    NOutputTextMgr::m_cpSelf->InsertFmt("not zone server connected %s\n", szIP);
+    return false;
+  }
+
+  m_cpZoneSessionObject->m_ServerID = nServerID;
+  unsigned int nUpdateSeq = CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 1);
+
+  PACKET_2A24 packet;
+  packet.PacketType = 0x2A24;
+  packet.ServerID = nServerID;
+  packet.bConnected = true;
+  packet.bFull = false;
+  CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
+
+  std::vector<SZONESERVERINFO> updateList = CZoneServerInfoList::m_cpSelf->GetZoneServerUpdateList(nUpdateSeq);
+  for (std::vector<SZONESERVERINFO>::iterator iter = updateList.begin(); iter != updateList.end(); ++iter) {
+    if (iter->bConnect) {
+      packet.ServerID = iter->ZSID;
+      packet.bConnected = true;
+      packet.bFull = iter->IsBusy;
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), m_dwSessionID, false);
+    }
+  }
+
+  PACKET_2A3E authPacket;
+  authPacket.PacketType = 0x2A3E;
+  Send(reinterpret_cast<char*>(&authPacket), sizeof(authPacket), dwSessionID, false);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2293, "Zone Auth Completed. (ZSID:%d, Port:%d)", nServerID, p->Port);
+  NOutputTextMgr::m_cpSelf->InsertFmt("Zone Auth Completed. (ZSID:%d, Port:%d)", nServerID, p->Port);
   return true;
 }
 

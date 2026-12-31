@@ -22,7 +22,7 @@ CZoneSessionObject::lcProcessStep::lcProcessStep() : m_Step(STEP_NONE), m_Time(t
 // OFFSET: 0x004249AD
 // FUNCTION: fn_01129
 CZoneSessionObject::CZoneSessionObject()
-    : NRecycleObject("ZoneSessionObject"), m_DisconnectReqCnt(0), m_DisconnectTime(0) {
+    : NRecycleObject("ZoneSessionObject"), m_DisconnectReqCnt(0), m_ServerID(0) {
   NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
 }
 
@@ -49,7 +49,7 @@ void CZoneSessionObject::Init(NStreamObject* in_pStreamObject, const unsigned lo
   m_MessageQueue.Clear();
   m_ProcessStep.Set(lcProcessStep::STEP_CONNECT);
   m_DisconnectReqCnt = 0;
-  m_DisconnectTime = 0;
+  m_ServerID = 0;
 }
 
 // OFFSET: 0x00424CB5

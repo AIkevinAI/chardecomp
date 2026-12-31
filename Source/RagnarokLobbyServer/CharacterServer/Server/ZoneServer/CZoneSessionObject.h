@@ -47,7 +47,7 @@ public:
   /* 00A0 */ NMessageQueue m_MessageQueue;
   /* 00D8 */ NIPAddr m_IPAddr;
   /* 00E0 */ int m_DisconnectReqCnt;
-  /* 00E4 */ unsigned long m_DisconnectTime;
+  /* 00E4 */ int m_ServerID;
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CZoneSessionObject();

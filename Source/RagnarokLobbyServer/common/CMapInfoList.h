@@ -1,5 +1,7 @@
 #pragma once
 
+#include "InfoScript.h"
+
 #include <windows.h>
 
 #include <vector>
@@ -11,12 +13,33 @@ struct SMAPINFO {
   /* 0018 */ int Type;
 };
 
-class CMapInfoList {
+template <typename T>
+class CSingleton {
+public:
+  // INLINED
+  CSingleton() {
+    T::m_cpSelf = static_cast<T*>(this);
+  }
+
+  // INLINED
+  ~CSingleton() {
+    T::m_cpSelf = NULL;
+  }
+};
+
+class CMapInfoList : public CSingleton<CMapInfoList> {
 public:
   static CMapInfoList* m_cpSelf;
 
+  static bool IsInstantMap(const char* lpszMapName);
+
   /* 0000 */ std::vector<SMAPINFO> m_List;
-  /* 000C */ CRITICAL_SECTION m_cs;
+  /* 000C */ CCriticalSection m_cs;
+
+  CMapInfoList();
+  ~CMapInfoList();
 
   void Insert(const SMAPINFO& in_MapInfo);
+  int GetMapType(const char* lpszMapName);
+  int GetServerID(const char* lpszMapName, int nZSID = -1);
 };

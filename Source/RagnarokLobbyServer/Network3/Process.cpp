@@ -1,11 +1,16 @@
 #include "Process.h"
 
+class CStream {
+public:
+  bool Send(char* buf, DWORD dwLen, DWORD dwSessionID, bool bBroadCast);
+};
+
 // OFFSET: 0x00459071
 // FUNCTION: fn_02569
 CProcess::CProcess() {
   unknown_002C = 0;
   unknown_0030 = 0;
-  unknown_0034 = NULL;
+  m_pStream = NULL;
 }
 
 // OFFSET: 0x004590B1
@@ -35,6 +40,12 @@ void CProcess::Close(const char* in_pSourceFileName, int in_SourceLineNum) {
     m_CS.Leave();
   }
   unknown_002C = 0;
+}
+
+// OFFSET: 0x0045917B
+// FUNCTION: fn_02574
+void CProcess::Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast) {
+  m_pStream->Send(in_pBuf, in_dwLen, in_dwSessionID, in_bBroadCast);
 }
 
 // FOLDED: fn_00723

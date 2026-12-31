@@ -56,7 +56,7 @@ void CUserSessionObjectPacketHandler::Close() {
 // OFFSET: 0x00423B26
 // FUNCTION: fn_01093
 void CUserSessionObjectPacketHandler::OnOpen() {
-  m_Process.OnOpen();
+  m_Process.OnConnect();
 }
 
 // OFFSET: 0x00423B2E

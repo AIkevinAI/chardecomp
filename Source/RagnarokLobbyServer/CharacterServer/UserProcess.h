@@ -51,8 +51,8 @@ public:
   virtual ~CUserProcess();
 
   virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast);
-  virtual void Slot0C();
-  virtual void OnOpen();
+  virtual bool OnRecv(char* buffer, int* len);
+  virtual bool OnConnect();
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 

@@ -48,7 +48,7 @@ CHARINFO& CCharInfoList::operator[](size_t in_Index) {
 // OFFSET: 0x004115CE
 // FUNCTION: fn_00552
 NIPAddr CUserProcess::GetIPAddr() {
-  return NIPAddr(unknown_002C);
+  return NIPAddr(m_dwIP);
 }
 
 // OFFSET: 0x004115FF

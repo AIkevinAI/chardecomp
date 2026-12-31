@@ -86,6 +86,9 @@ std::map<int, std::map<int, int> > g_CharPasswdMap;
 // GLOBAL: gl_00094
 bool g_bMakeCharacter = false;
 
+// GLOBAL: gl_00178
+DWORD g_dwServerIP;
+
 // GLOBAL: gl_00095
 int g_nServerType;
 

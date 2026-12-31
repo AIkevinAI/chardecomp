@@ -215,7 +215,7 @@ bool CZoneSvrProcess::OnUserCount(DWORD dwSessionID, char* pPacket) {
 
 // OFFSET: 0x00419E20
 // FUNCTION: fn_00718
-void CZoneSvrProcess::Send(char* buf, int len, DWORD dwSessionID, bool bBroadcast) {
+void CZoneSvrProcess::Send(char* buf, DWORD len, DWORD dwSessionID, bool bBroadcast) {
   if (m_cpZoneSessionObject != NULL) {
     m_cpZoneSessionObject->Send(buf, len);
   }

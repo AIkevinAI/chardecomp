@@ -45,25 +45,6 @@ struct NSTLRegexTraits {
 // FUNCTION: fn_01394
 NSTLRegexTraits::NSTLRegexTraits() : _Pcoll(0), _Pctype(0) {}
 
-// OFFSET: 0x0042A20C
-// FUNCTION: fn_01384
-template<class _RxTraits, class _Elem, class _Traits1, class _Alloc1, class _Traits2, class _Alloc2>
-basic_string<_Elem, _Traits1, _Alloc1> NSTL_regex_replace(
-  const basic_string<_Elem, _Traits1, _Alloc1>& _Str,
-  const basic_regex<_Elem, _RxTraits>& _Re,
-  const basic_string<_Elem, _Traits2, _Alloc2>& _Fmt,
-  regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
-  basic_string<_Elem, _Traits1, _Alloc1> _Res;
-  regex_replace(back_inserter(_Res), _Str.begin(), _Str.end(), _Re, _Fmt, _Flgs);
-  return (_Res);
-}
-
-template basic_string<char, char_traits<char>, allocator<char> > NSTL_regex_replace<regex_traits<char>, char, char_traits<char>, allocator<char>, char_traits<char>, allocator<char> >(
-  const basic_string<char, char_traits<char>, allocator<char> >&,
-  const basic_regex<char, regex_traits<char> >&,
-  const basic_string<char, char_traits<char>, allocator<char> >&,
-  regex_constants::match_flag_type);
-
 // OFFSET: 0x00428ECF
 // FUNCTION: fn_01336
 template<class _BidIt1, class _BidIt2, class _RxTraits>
@@ -529,6 +510,25 @@ _OutIt NSTL_regex_replace_iter(_OutIt _Result, _BidIt _First, _BidIt _Last, cons
 
 template NSTLBackInsert NSTL_regex_replace_iter<NSTLBackInsert, _String_const_iterator<_String_val<_Simple_types<char> > >, regex_traits<char>, char, char_traits<char>, allocator<char> >(
   NSTLBackInsert, _String_const_iterator<_String_val<_Simple_types<char> > >, _String_const_iterator<_String_val<_Simple_types<char> > >, const regex&, const string&, regex_constants::match_flag_type);
+
+// OFFSET: 0x0042A20C
+// FUNCTION: fn_01384
+template<class _RxTraits, class _Elem, class _Traits1, class _Alloc1, class _Traits2, class _Alloc2>
+basic_string<_Elem, _Traits1, _Alloc1> NSTL_regex_replace(
+  const basic_string<_Elem, _Traits1, _Alloc1>& _Str,
+  const basic_regex<_Elem, _RxTraits>& _Re,
+  const basic_string<_Elem, _Traits2, _Alloc2>& _Fmt,
+  regex_constants::match_flag_type _Flgs = regex_constants::match_default) {
+  basic_string<_Elem, _Traits1, _Alloc1> _Res;
+  NSTL_regex_replace_iter(back_inserter(_Res), _Str.begin(), _Str.end(), _Re, _Fmt, _Flgs);
+  return (_Res);
+}
+
+template basic_string<char, char_traits<char>, allocator<char> > NSTL_regex_replace<regex_traits<char>, char, char_traits<char>, allocator<char>, char_traits<char>, allocator<char> >(
+  const basic_string<char, char_traits<char>, allocator<char> >&,
+  const basic_regex<char, regex_traits<char> >&,
+  const basic_string<char, char_traits<char>, allocator<char> >&,
+  regex_constants::match_flag_type);
 
 // OFFSET: 0x0042A0BE
 // FUNCTION: fn_01378

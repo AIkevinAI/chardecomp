@@ -1190,11 +1190,13 @@ void __fastcall fn_00155(std::codecvt_base* in_pThis) {
   in_pThis->std::codecvt_base::~codecvt_base();
 }
 
+struct SCharStreambuf : std::basic_streambuf<char> {
+  ~SCharStreambuf();
+};
+
 // OFFSET: 0x00404142
 // FUNCTION: fn_00145
-void __fastcall fn_00145(std::basic_streambuf<char>* in_pThis) {
-  in_pThis->std::basic_streambuf<char>::~basic_streambuf();
-}
+SCharStreambuf::~SCharStreambuf() {}
 
 struct SCharCodecvt : std::codecvt<char, char, int> {
   ~SCharCodecvt();

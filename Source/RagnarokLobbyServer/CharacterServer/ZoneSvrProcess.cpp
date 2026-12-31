@@ -231,7 +231,7 @@ bool CZoneSvrProcess::OnRecv(char* buffer, int* len) {
       break;
     }
 
-    WORD wPacketType = *reinterpret_cast<WORD*>(buffer);
+    int wPacketType = *reinterpret_cast<WORD*>(buffer);
     int nPacketSize;
     CPacketLengthMap::lcFindResult result;
     result = g_PacketLengthMap.Find(wPacketType);

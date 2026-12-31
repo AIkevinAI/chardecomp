@@ -70,7 +70,7 @@ const char* FormatFileLine(std::string in_FileName, int in_LineNum) {
   // GLOBAL: gl_00110
   static ThreadSafeBuffer fileLineBuffer;
 
-  int pos = in_FileName.rfind("\\");
+  int pos = in_FileName.find_last_of("\\");
   if (pos != std::string::npos) {
     in_FileName = std::string(in_FileName.begin() + pos, in_FileName.end());
   }

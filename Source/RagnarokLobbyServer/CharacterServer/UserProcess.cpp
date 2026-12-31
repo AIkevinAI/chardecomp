@@ -18,6 +18,7 @@
 #include <time.h>
 #include <utility>
 #include <vector>
+#include <stdarg.h>
 
 #include "RagnarokLobbyServer/CharacterServer/Character.h"
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
@@ -432,6 +433,287 @@ void fn_00613(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Bottom, lcSortC
     in_Hole = in_Bottom - 1;
   }
   std::_Push_heap(in_pFirst, in_Hole, top, std::move(in_Val));
+}
+
+// OFFSET: 0x00413F1B
+// FUNCTION: fn_00621
+lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDestEnd) {
+  while (in_pFirst != in_pLast) {
+    --in_pLast;
+    --in_pDestEnd;
+    *in_pDestEnd = *in_pLast;
+  }
+  return in_pDestEnd;
+}
+
+// OFFSET: 0x00413D1F
+// FUNCTION: fn_00617
+void fn_00617(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+  if (in_pFirst == in_pLast) {
+    return;
+  }
+  lcSortCharSlotData* next = in_pFirst;
+  while (++next != in_pLast) {
+    lcSortCharSlotData val(next->m_CharNum, next->m_GID);
+    if (val.m_CharNum < in_pFirst->m_CharNum) {
+      fn_00621(in_pFirst, next, next + 1);
+      *in_pFirst = val;
+    } else {
+      lcSortCharSlotData* next1 = next;
+      lcSortCharSlotData* first1 = next1;
+      while (val.m_CharNum < (--first1)->m_CharNum) {
+        *next1 = *first1;
+        next1 = first1;
+      }
+      *next1 = val;
+    }
+  }
+}
+
+// OFFSET: 0x00413DDC
+// FUNCTION: fn_00618
+void fn_00618(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+  int bottom = static_cast<int>(in_pLast - in_pFirst);
+  for (int hole = bottom / 2; 0 < hole; ) {
+    --hole;
+    lcSortCharSlotData val(in_pFirst[hole].m_CharNum, in_pFirst[hole].m_GID);
+    fn_00613(in_pFirst, hole, bottom, val);
+  }
+}
+
+// OFFSET: 0x00413E4E
+// FUNCTION: fn_00619
+void fn_00619(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
+  if (*in_pMid < *in_pFirst) {
+    std::iter_swap(in_pMid, in_pFirst);
+  }
+  if (*in_pLast < *in_pMid) {
+    std::iter_swap(in_pLast, in_pMid);
+    if (*in_pMid < *in_pFirst) {
+      std::iter_swap(in_pMid, in_pFirst);
+    }
+  }
+}
+
+// OFFSET: 0x00413E93
+// FUNCTION: fn_00620
+void fn_00620(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
+  if (40 < in_pLast - in_pFirst) {
+    int step = static_cast<int>((in_pLast - in_pFirst + 1) / 8);
+    fn_00619(in_pFirst, in_pFirst + step, in_pFirst + 2 * step);
+    fn_00619(in_pMid - step, in_pMid, in_pMid + step);
+    fn_00619(in_pLast - 2 * step, in_pLast - step, in_pLast);
+    fn_00619(in_pFirst + step, in_pMid, in_pLast - step);
+  } else {
+    fn_00619(in_pFirst, in_pMid, in_pLast);
+  }
+}
+
+// OFFSET: 0x00413F49
+// FUNCTION: fn_00622
+void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, lcSortCharSlotData& in_Val) {
+  *in_pDest = *in_pFirst;
+  fn_00613(in_pFirst, 0, static_cast<int>(in_pLast - in_pFirst), in_Val);
+}
+
+// OFFSET: 0x00413F7C
+// FUNCTION: fn_00623
+void fn_00623(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+  lcSortCharSlotData val((in_pLast - 1)->m_CharNum, (in_pLast - 1)->m_GID);
+  fn_00622(in_pFirst, in_pLast - 1, in_pLast - 1, val);
+}
+
+// OFFSET: 0x00413FC6
+// FUNCTION: fn_00624
+void fn_00624(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Top, const lcSortCharSlotData& in_Val) {
+  int idx = (in_Hole - 1) / 2;
+  while (in_Top < in_Hole && in_pFirst[idx].m_CharNum < in_Val.m_CharNum) {
+    in_pFirst[in_Hole] = in_pFirst[idx];
+    in_Hole = idx;
+    idx = (in_Hole - 1) / 2;
+  }
+  in_pFirst[in_Hole] = in_Val;
+}
+
+// OFFSET: 0x00414028
+// FUNCTION: fn_00625
+void fn_00625(char* in_pFirst, char* in_pMid, char* in_pLast, int* in_pDiffType, char* in_pValType) {
+  int shift = static_cast<int>(in_pMid - in_pFirst);
+  int count = static_cast<int>(in_pLast - in_pFirst);
+  for (int factor = shift; factor != 0; ) {
+    int tmp = count % factor;
+    count = factor;
+    factor = tmp;
+  }
+  if (count < static_cast<int>(in_pLast - in_pFirst)) {
+    for (; 0 < count; --count) {
+      char* hole = in_pFirst + count;
+      char* next = hole;
+      char* next1 = next + shift == in_pLast ? in_pFirst : next + shift;
+      for (;;) {
+        char tmp = *next;
+        *next = *next1;
+        *next1 = tmp;
+        next = next1;
+        next1 = shift < in_pLast - next1 ? next1 + shift : in_pFirst + (shift - (in_pLast - next1));
+        if (next1 == hole) {
+          break;
+        }
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00414171
+// FUNCTION: fn_00627
+void fn_00627(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+  for (; 1 < in_pLast - in_pFirst; --in_pLast) {
+    fn_00623(in_pFirst, in_pLast);
+  }
+}
+
+// OFFSET: 0x004141E7
+// FUNCTION: fn_00630
+std::pair<lcSortCharSlotData*, lcSortCharSlotData*> fn_00630(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+  lcSortCharSlotData* mid = in_pFirst + (in_pLast - in_pFirst) / 2;
+  fn_00620(in_pFirst, mid, in_pLast - 1);
+  lcSortCharSlotData* pfirst = mid;
+  lcSortCharSlotData* plast = pfirst + 1;
+
+  while (in_pFirst < pfirst && !(*(pfirst - 1) < *pfirst) && !(*pfirst < *(pfirst - 1))) {
+    --pfirst;
+  }
+  while (plast < in_pLast && !(*plast < *pfirst) && !(*pfirst < *plast)) {
+    ++plast;
+  }
+
+  lcSortCharSlotData* gfirst = plast;
+  lcSortCharSlotData* glast = pfirst;
+
+  for (;;) {
+    for (; gfirst < in_pLast; ++gfirst) {
+      if (*pfirst < *gfirst) {
+        continue;
+      } else if (*gfirst < *pfirst) {
+        break;
+      } else {
+        std::iter_swap(plast++, gfirst);
+      }
+    }
+    for (; in_pFirst < glast; --glast) {
+      if (*(glast - 1) < *pfirst) {
+        continue;
+      } else if (*pfirst < *(glast - 1)) {
+        break;
+      } else {
+        std::iter_swap(--pfirst, glast - 1);
+      }
+    }
+    if (glast == in_pFirst && gfirst == in_pLast) {
+      return std::pair<lcSortCharSlotData*, lcSortCharSlotData*>(pfirst, plast);
+    }
+
+    if (glast == in_pFirst) {
+      if (plast != gfirst) {
+        std::iter_swap(pfirst, plast);
+      }
+      ++plast;
+      std::iter_swap(pfirst++, gfirst++);
+    } else if (gfirst == in_pLast) {
+      if (--glast != --pfirst) {
+        std::iter_swap(glast, pfirst);
+      }
+      std::iter_swap(pfirst, --plast);
+    } else {
+      std::iter_swap(gfirst++, --glast);
+    }
+  }
+}
+
+// OFFSET: 0x004140A6
+// FUNCTION: fn_00626
+void fn_00626(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int in_Ideal) {
+  int count = static_cast<int>(in_pLast - in_pFirst);
+  for (; 0x20 < count && 0 < in_Ideal; ) {
+    std::pair<lcSortCharSlotData*, lcSortCharSlotData*> mid = fn_00630(in_pFirst, in_pLast);
+    in_Ideal /= 2;
+    in_Ideal += in_Ideal / 2;
+    if (mid.first - in_pFirst < in_pLast - mid.second) {
+      fn_00626(in_pFirst, mid.first, in_Ideal);
+      in_pFirst = mid.second;
+    } else {
+      fn_00626(mid.second, in_pLast, in_Ideal);
+      in_pLast = mid.first;
+    }
+    count = static_cast<int>(in_pLast - in_pFirst);
+  }
+  if (0x20 < count) {
+    std::make_heap(in_pFirst, in_pLast);
+    std::sort_heap(in_pFirst, in_pLast);
+  } else if (1 < count) {
+    fn_00617(in_pFirst, in_pLast);
+  }
+}
+
+// OFFSET: 0x00414343
+// FUNCTION: fn_00631
+SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
+  try {
+    for (; in_pFirst != in_pLast; ++in_pFirst, ++in_pDest) {
+      if (in_pDest != NULL) {
+        *in_pDest = *in_pFirst;
+      }
+    }
+  } catch (...) {
+    throw;
+  }
+  return in_pDest;
+}
+
+// OFFSET: 0x004141A5
+// FUNCTION: fn_00628
+SACCESSIBLEMAPINFO* fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
+  return fn_00631(in_pFirst, in_pLast, in_pDest);
+}
+
+// OFFSET: 0x0041440B
+// FUNCTION: fn_00634
+void fn_00634(lcSortCharSlotData* in_pDest, const lcSortCharSlotData* in_pSrc) {
+  if (in_pDest != NULL) {
+    new (in_pDest) lcSortCharSlotData(in_pSrc->m_CharNum, in_pSrc->m_GID);
+  }
+}
+
+// OFFSET: 0x00414390
+// FUNCTION: fn_00632
+lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
+  lcSortCharSlotData* next = in_pDest;
+  try {
+    for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
+      fn_00634(in_pDest, in_pFirst);
+    }
+  } catch (...) {
+    for (; next != in_pDest; ++next) {
+      next->~lcSortCharSlotData();
+    }
+    throw;
+  }
+  return in_pDest;
+}
+
+// OFFSET: 0x004141C5
+// FUNCTION: fn_00629
+lcSortCharSlotData* fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
+  return fn_00632(in_pFirst, in_pLast, in_pDest);
+}
+
+// OFFSET: 0x004143EF
+// FUNCTION: fn_00633
+void fn_00633(char* in_pBuffer, size_t in_Size, const char* in_pFmt, ...) {
+  va_list va;
+  va_start(va, in_pFmt);
+  _vsnprintf_s(in_pBuffer, 0x40, in_Size, in_pFmt, va);
+  va_end(va);
 }
 
 // OFFSET: 0x0041459B

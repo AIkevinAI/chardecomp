@@ -561,7 +561,8 @@ void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
   }
 }
 
-// FOLDED: fn_00721
+// OFFSET: 0x00419E95
+// FUNCTION: fn_00721
 int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown) {
   return 0;
 }

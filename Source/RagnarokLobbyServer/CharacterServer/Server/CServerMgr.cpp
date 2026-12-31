@@ -9,6 +9,12 @@
 // GLOBAL: gl_00113
 CServerMgr* CServerMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x00421D95
+// FUNCTION: fn_01000
+bool CServerMgr::Insert(CServer* in_pServer) {
+  return m_ServerContainer.insert(SERVERCONTAINER::value_type(in_pServer->GetName(), in_pServer)).second;
+}
+
 // OFFSET: 0x00421DFE
 // FUNCTION: fn_01001
 void CServerMgr::Process() {

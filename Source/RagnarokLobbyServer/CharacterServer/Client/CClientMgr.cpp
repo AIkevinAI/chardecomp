@@ -179,9 +179,9 @@ void CClientMgr::OnConnectFail(const unsigned int in_ClientID) {
   }
 
   NOutputTextMgr::m_cpSelf->InsertFmt("[%s] connect fail %s(%d)",
-                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                      pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
   CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 181, "[acc connection] [%s] connect fail %s(%d)",
-                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                        pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
 
   NMessageMgr::m_cpSelf->Post(this->GetMyID(), 0x690003, pClient->GetMyID(), 0);
 }
@@ -195,9 +195,9 @@ void CClientMgr::OnCreateSocketFail(const unsigned int in_ClientID) {
   }
 
   NOutputTextMgr::m_cpSelf->InsertFmt("[%s] connect fail(createsocket) %s(%d)",
-                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                      pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
   CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 169, "[acc connection] [%s] connect fail(createsocket) %s(%d)",
-                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                        pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
 
   NMessageMgr::m_cpSelf->Post(this->GetMyID(), 0x690003, pClient->GetMyID(), 0);
 }
@@ -223,9 +223,9 @@ void CClientMgr::OnRequestConnect(const unsigned int in_ClientID) {
 
   pClient->Reset();
   NOutputTextMgr::m_cpSelf->InsertFmt("[%s] scheduler connect %s(%d)",
-                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                      pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
   CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 204, "[acc connection] [%s] scheduler connect %s(%d)",
-                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+                                        pClient->GetName().c_str(), pClient->GetIPAddr().c_str(), pClient->m_Port);
 
   std::shared_ptr<NSchedulerTask<CClientMgr> > task(new (std::nothrow) lCRequestConnectTask(pClient->GetMyID(), 3000));
   m_Scheduler.Insert(task);

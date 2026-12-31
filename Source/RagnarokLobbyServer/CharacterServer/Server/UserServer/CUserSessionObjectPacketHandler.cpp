@@ -1,0 +1,84 @@
+#include "CUserSessionObjectPacketHandler.h"
+
+#include "CUserServerPacketLengthMgr.h"
+#include "CUserSessionObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
+
+#include <stddef.h>
+
+// OFFSET: 0x00423A7B
+// FUNCTION: fn_01089
+void CUserSessionObjectPacketHandler::OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket) {
+  switch (in_PacketID) {
+  case 0xAEC:
+    m_pSession->unknown_0138 = true;
+    break;
+  default:
+    if (!m_Process.ProcessPacket(0, in_pPacket, in_PacketID, in_PacketSize)) {
+      m_pSession->AddDisconnectReqCnt("Server\\UserServer\\CUserSessionObjectPacketHandler.cpp", 171);
+    }
+    break;
+  }
+}
+
+// OFFSET: 0x00423AC5
+// FUNCTION: fn_01090
+const NIPAddr CUserSessionObject::GetIPAddr() const {
+  return m_IPAddr;
+}
+
+// OFFSET: 0x00423AFA
+// FUNCTION: fn_01091
+unsigned int CUserSessionObjectPacketHandler::GetOwnerID() {
+  if (m_pSession != NULL) {
+    return m_pSession->GetMyID();
+  }
+  return 0;
+}
+
+// OFFSET: 0x00423B26
+// FUNCTION: fn_01093
+void CUserSessionObjectPacketHandler::OnOpen() {
+  m_Process.OnOpen();
+}
+
+// OFFSET: 0x00423B2E
+// FUNCTION: fn_01094
+int CUserSessionObjectPacketHandler::Slot04() {
+  const int size = m_pRecvQueue->GetSize();
+  if (size < 2) {
+    return 0;
+  }
+
+  char* pPacket = m_pRecvQueue->Peek(2);
+  const unsigned short packetID = *(unsigned short*)pPacket;
+  const CUserServerPacketLengthMgr::lcPacketLength length = CUserServerPacketLengthMgr::m_cpSelf->GetPacketLength(packetID);
+  unsigned short packetSize;
+  if (length.m_Type == CUserServerPacketLengthMgr::lcPacketLength::TYPE_FIXED) {
+    packetSize = length.m_MinSize;
+  } else if (length.m_Type == CUserServerPacketLengthMgr::lcPacketLength::TYPE_VARIABLE) {
+    if (size < 4) {
+      return 0;
+    }
+
+    packetSize = *(unsigned short*)&pPacket[2];
+    if (packetSize < length.m_MinSize || packetSize > length.m_MaxSize) {
+      NNetworkLog::m_cpSelf->WriteFmt("Server\\UserServer\\CUserSessionObjectPacketHandler.cpp", 80, "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d) max(%d)", packetID, packetSize,
+                                      length.m_MinSize, length.m_MaxSize);
+      m_pSession->AddDisconnectReqCnt("Server\\UserServer\\CUserSessionObjectPacketHandler.cpp", 85);
+      return -1;
+    }
+  } else {
+    m_pSession->AddDisconnectReqCnt("Server\\UserServer\\CUserSessionObjectPacketHandler.cpp", 92);
+    return -1;
+  }
+
+  if (packetSize > size) {
+    return 0;
+  }
+
+  this->OnPacket(packetID, packetSize, pPacket);
+  m_pRecvQueue->Remove(packetSize);
+  return 1;
+}

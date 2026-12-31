@@ -1,5 +1,8 @@
 #include "CEnterTraceLog.h"
 
+#include <stdarg.h>
+#include <stdio.h>
+
 #include <new>
 
 // GLOBAL: gl_00015
@@ -41,4 +44,18 @@ void CEnterTraceLog::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = NULL;
   }
+}
+
+// OFFSET: 0x00402E9F
+// FUNCTION: fn_00095
+void CEnterTraceLog::WriteFmt(const char* in_pSourceFileName, int in_SourceLineNum, const NIPAddr in_IPAddr, const char* in_pFmt, ...) {
+  if (this == NULL || !m_bOutput) {
+    return;
+  }
+
+  char buffer[2048] = {0};
+  va_list ap;
+  va_start(ap, in_pFmt);
+  _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, in_pFmt, ap);
+  NFileLog::WriteFmt(in_pSourceFileName, in_SourceLineNum, "[%s] %s", NIPAddrc(in_IPAddr), buffer);
 }

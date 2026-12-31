@@ -37,6 +37,24 @@ uintptr_t CreateMemberThread(T* pInstance, void (T::*pFunc)(void*), void* pParam
   return _beginthreadex(NULL, 0, MemberThreadProc<T>, p, 0, NULL);
 }
 
+// OFFSET: 0x0045899A
+// FUNCTION: fn_02554
+CAsyncProcessMgr::CAsyncProcessMgr() {
+  m_pPacketQueue = NULL;
+  m_nThreadNum = 0;
+  m_bProcessPermit = true;
+}
+
+// OFFSET: 0x00458A30
+// FUNCTION: fn_02557
+CAsyncProcessMgr::~CAsyncProcessMgr() {
+  Destroy();
+  if (m_pPacketQueue != NULL) {
+    delete[] m_pPacketQueue;
+    m_pPacketQueue = NULL;
+  }
+}
+
 // OFFSET: 0x00458BD0
 // FUNCTION: fn_02561
 bool CAsyncProcessMgr::Create(int nThreadNum, int nPacketPoolCount) {
@@ -137,4 +155,22 @@ void CAsyncProcessMgr::ProcessThread(void* lpParam) {
   }
 
   CCriticalErrorLog::m_cpSelf->WriteFmt("AsyncProcessMgr.cpp", 176, "%s out", "CAsyncProcessMgr::ProcessThread");
+}
+
+// OFFSET: 0x00458FCB
+// FUNCTION: fn_02566
+bool CAsyncProcessMgr::PushPacket(ASYNCPACKET* pPacket, DWORD dwIndex) {
+  int nIndex = dwIndex % m_nThreadNum;
+  if (m_nThreadNum <= 0) {
+    return false;
+  }
+
+  if (m_pPacketQueue == NULL) {
+    return false;
+  }
+
+  m_pPacketQueue[nIndex].m_cs.Enter();
+  m_pPacketQueue[nIndex].m_list.push_back(pPacket);
+  m_pPacketQueue[nIndex].m_cs.Leave();
+  return true;
 }

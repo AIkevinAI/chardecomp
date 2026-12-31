@@ -62,10 +62,32 @@ public:
   /* 002C */ T* m_pMinAddr;
   /* 0030 */ T* m_pMaxAddr;
 
+  CMemPool();
+  ~CMemPool();
   bool Create(int nCount);
   void Reset();
   bool Free(T* p);
 };
+
+// OFFSET: 0x00458957
+// FUNCTION: fn_02553
+template <typename T>
+CMemPool<T>::CMemPool() {
+  m_nUsedCount = 0;
+  m_nTotalCount = 0;
+  m_pFreeList = NULL;
+  m_pMinAddr = NULL;
+  m_pMaxAddr = NULL;
+  m_pNodePool = NULL;
+  m_pDataPool = NULL;
+}
+
+// OFFSET: 0x00458A05
+// FUNCTION: fn_02556
+template <typename T>
+CMemPool<T>::~CMemPool() {
+  Reset();
+}
 
 // OFFSET: 0x00458AEB
 // FUNCTION: fn_02560
@@ -165,9 +187,11 @@ bool CMemPool<T>::Free(T* p) {
 
 class CAsyncProcessMgr {
 public:
+  class CPacketList : public std::list<ASYNCPACKET*> {};
+
   struct PACKET_QUEUE {
     /* 0000 */ CCritSec m_cs;
-    /* 0018 */ std::list<ASYNCPACKET*> m_list;
+    /* 0018 */ CPacketList m_list;
   };
 
   /* 0000 */ PACKET_QUEUE* m_pPacketQueue;
@@ -175,7 +199,10 @@ public:
   /* 0038 */ int m_nThreadNum;
   /* 003C */ bool m_bProcessPermit;
 
+  CAsyncProcessMgr();
+  ~CAsyncProcessMgr();
   bool Create(int nThreadNum, int nPacketPoolCount);
   void Destroy();
   void ProcessThread(void* lpParam);
+  bool PushPacket(ASYNCPACKET* pPacket, DWORD dwIndex);
 };

@@ -35,6 +35,8 @@ public:
   virtual void OnOpen();
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
+
+  void SetSession(CUserSessionObject* in_pSession);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

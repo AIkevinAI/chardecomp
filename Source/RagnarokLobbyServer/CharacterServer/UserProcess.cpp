@@ -1,0 +1,36 @@
+#include "UserProcess.h"
+
+#include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
+
+enum {
+  HEADER_HC_REFUSE_ENTER = 0x6C,
+};
+
+struct PACKET_HC_REFUSE_ENTER {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+
+// OFFSET: 0x00414E09
+// FUNCTION: fn_00664
+void SendRefuseEnterAndClose(CUserProcess* in_pProcess, DWORD in_dwSessionID) {
+  if (in_pProcess != NULL) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0};
+    in_pProcess->Send(reinterpret_cast<char*>(&packet), 3, in_dwSessionID, false);
+    in_pProcess->CloseOuter(in_dwSessionID, 5000);
+  }
+}
+
+// OFFSET: 0x00418BCC
+// FUNCTION: fn_00686
+void CUserProcess::Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast) {
+  if (m_pSession != NULL) {
+    m_pSession->Send(in_pBuf, in_dwLen);
+  }
+}
+
+// OFFSET: 0x00418E19
+// FUNCTION: fn_00688
+void CUserProcess::SetSession(CUserSessionObject* in_pSession) {
+  m_pSession = in_pSession;
+}

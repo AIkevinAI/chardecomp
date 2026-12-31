@@ -395,7 +395,7 @@ DWORD CSecondPasswdMgr::SetUserSeed(const DWORD in_dwAID) {
     if (iter != m_UserSeedList.end()) {
       dwSeed = iter->second;
     } else {
-      m_UserSeedList.insert(std::map<DWORD, DWORD>::value_type(in_dwAID, dwSeed));
+      m_UserSeedList.insert(std::make_pair(in_dwAID, dwSeed));
     }
   }
   return dwSeed;

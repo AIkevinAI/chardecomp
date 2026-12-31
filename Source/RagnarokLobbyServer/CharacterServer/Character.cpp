@@ -728,6 +728,273 @@ std::pair<bool, std::string> StartUp1() {
   return std::make_pair(true, "good");
 }
 
+// OFFSET: 0x0040625B
+// FUNCTION: fn_00205
+std::pair<bool, std::string> StartUp2() {
+  CCriticalErrorLog::m_cpSelf->m_bOutput = true;
+  WriteServerIdentityLog();
+
+  if (!CHsvrSchedulerIdentity::CreateInstance()) {
+    return std::make_pair(false, "CHsvrSchedulerIdentity::CreateInstance()");
+  }
+  if (!NNetworkMgr::CreateInstance()) {
+    return std::make_pair(false, "NNetworkMgr::CreateInstance()");
+  }
+  if (!CNetwork::CreateInstance()) {
+    return std::make_pair(false, "CNetwork::CreateInstance()");
+  }
+  if (!CAccessibleMapInfoList::CreateInstance()) {
+    return std::make_pair(false, "CAccessibleMapInfoList::CreateInstance()");
+  }
+
+  SetTimer(g_hWnd, 0, 1000, NULL);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1340, "==================================================");
+
+  char szModuleFileName[MAX_PATH] = {0};
+  SecureZeroMemory(szModuleFileName, sizeof(szModuleFileName));
+  GetModuleFileNameA(NULL, szModuleFileName, sizeof(szModuleFileName) - 1);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1355, "build date(%s %s) \nModuleFileName - %s \n", "Feb  5 2020", "08:55:01", szModuleFileName);
+
+  g_uTimePeriodResult = timeBeginPeriod(1);
+  if (g_uTimePeriodResult != 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1423, "timeBeginPeriod failed, ret %u\n", g_uTimePeriodResult);
+  }
+  if (!CNetwork::m_cpSelf->InitializeNetwork()) {
+    MessageBoxA(NULL, FormatText("%s\n gNetwork.InitializeNetwork failed", FormatFileLine("Character.cpp", 1428)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+
+  g_hStopEvent = CreateEventA(NULL, TRUE, FALSE, NULL);
+  if (g_hStopEvent == NULL) {
+    MessageBoxA(NULL, FormatText("%s\n Create Stop Event fail! gle - %d", FormatFileLine("Character.cpp", 1437), GetLastError()), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+
+  g_InfoTextList.AddFmt(RGB(0, 0, 0), "bulid date [%s %s]  ", "Feb  5 2020", "08:55:01");
+  g_InfoTextList.AddFmt(RGB(0, 0, 0), "ModuleFileName - %s", szModuleFileName);
+
+  const char* pInfo;
+  pInfo = InstanceCCharacterConfig()->GetInfo("LOGAID");
+  if (pInfo != NULL) {
+    g_nLogAID = atoi(pInfo);
+  } else {
+    g_nLogAID = 0;
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("ADULT_CHECK");
+  if (pInfo != NULL) {
+    g_nAdultCheck = atoi(pInfo);
+  } else {
+    g_nAdultCheck = 0;
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("MAX_CONNECT_WORLD_USER");
+  if (pInfo != NULL) {
+    g_nMaxConnectWorldUser = atoi(pInfo);
+  } else {
+    g_nMaxConnectWorldUser = 0;
+  }
+  g_InfoTextList.AddFmt(RGB(0, 0, 0), "ADULT_CHECK %s", g_nAdultCheck ? "(On)" : "(Off)");
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1499, "ADULT_CHECK %s\n", g_nAdultCheck ? "(On)" : "(Off)");
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("USERKEEP_BY_CH_PING");
+  g_dwUserVerifyInterval = pInfo != NULL ? atoi(pInfo) * 60000 : 600000;
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1506, "USERKEEP_BY_CH_PING  %d min\n", g_dwUserVerifyInterval / 60000);
+
+  g_b3thJob = false;
+  g_nServerType = 0;
+  g_nMaxUserSlot = 0;
+  g_nNormalUserSlot = 0;
+  g_nPremiumUserSlot = 0;
+  g_nBillUserSlot = 0;
+  g_nDefaultProducibleSlot = 0;
+  g_nPremiumServiceType = 0;
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("3TH_JOB");
+  g_b3thJob = pInfo != NULL ? atoi(pInfo) != 0 : false;
+  g_InfoTextList.AddFmt(RGB(0, 0, 12), "3TH_JOB %s", g_b3thJob ? "(On)" : "(Off)");
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("SERVER_TYPE");
+  if (pInfo != NULL) {
+    g_nServerType = atoi(pInfo);
+  } else {
+    MessageBoxA(NULL, FormatText("%s\n failed! - Read [ SERVER_TYPE ] Field(character.config.txt)", FormatFileLine("Character.cpp", 1532)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+
+  g_nMaxUserSlot = g_nNormalUserSlot = g_nPremiumUserSlot = g_nBillUserSlot = g_nDefaultProducibleSlot = 0;
+  pInfo = InstanceCCharacterConfig()->GetInfo("MAX_USER_SLOT");
+  if (pInfo != NULL) {
+    g_nMaxUserSlot = atoi(pInfo);
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("NORMAL_USER_SLOT");
+  if (pInfo != NULL) {
+    g_nNormalUserSlot = atoi(pInfo);
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("PREMIUM_USER_SLOT");
+  if (pInfo != NULL) {
+    g_nPremiumUserSlot = atoi(pInfo);
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("BILL_USER_SLOT");
+  if (pInfo != NULL) {
+    g_nBillUserSlot = atoi(pInfo);
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("DEFAULT_PRODUCIBLE_SLOT");
+  if (pInfo != NULL) {
+    g_nDefaultProducibleSlot = atoi(pInfo);
+  }
+  CCriticalErrorLog::m_cpSelf->WriteFmt(
+    "Character.cpp",
+    1576,
+    "USER SLOT (Max: %d) (Normal: %d) (Bill: %d) (Premium: %d) (Producible: %d)",
+    g_nMaxUserSlot,
+    g_nNormalUserSlot,
+    g_nBillUserSlot,
+    g_nPremiumUserSlot,
+    g_nDefaultProducibleSlot
+  );
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("PREMIUM_SERVICE_TYPE");
+  g_nPremiumServiceType = 0;
+  if (pInfo != NULL) {
+    g_nPremiumServiceType = atoi(pInfo);
+  }
+
+  if (!CStartMapMgr::CreateInstance()) {
+    return std::make_pair(false, "CStartMapMgr::CreateInstance(), startmap.lua is not valid format. Please check it.");
+  }
+
+  if (g_RestrictedMapNameList.Load("character.RestrictedMapNameList.txt", 0) < 0) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1618, "failed - read character.RestrictedMapNameList.txt file.");
+  } else {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1620, "read character.RestrictedMapNameList.txt file (%d)", g_RestrictedMapNameList.m_List.size());
+  }
+
+  CForbiddenWord* pForbiddenWord = CForbiddenWord::m_cpSelf;
+  if (!pForbiddenWord->LoadForbiddenWord("character.preventName.txt")) {
+    MessageBoxA(NULL, FormatText("%s\n cannot read character.preventName.txt or invalid format", FormatFileLine("Character.cpp", 1841)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+  if (!pForbiddenWord->LoadCharacterTable("character.preventAscii.txt")) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 1845, "FORBIDDEN_NAME disabled\n");
+  }
+
+  g_dwPublicIP = CNetwork::m_cpSelf->GetLocalIP(true);
+  g_dwPrivateIP = CNetwork::m_cpSelf->GetLocalIP(false);
+  g_dwServerIP = g_dwPublicIP != 0 ? g_dwPublicIP : g_dwPrivateIP;
+  if (g_dwServerIP == 0) {
+    MessageBoxA(NULL, FormatText("%s\n there's no IP address in this machine", FormatFileLine("Character.cpp", 2057)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+
+  char szServerIP[100];
+  memset(szServerIP, 0, sizeof(szServerIP));
+  CNetwork::m_cpSelf->GetTextIP(g_dwServerIP, szServerIP);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2063, "CHARACTER SERVER LOCAL IP : %s", szServerIP);
+
+  if (!CIPInfoDB::CreateInstance()) {
+    return std::make_pair(false, "CIPInfoDB::CreateInstance()");
+  }
+  CIPInfoDB::m_cpSelf->LoadMapInfo();
+  if (!CAccessibleMapInfoList::m_cpSelf->Init()) {
+    return std::make_pair(false, "InstanceCAccessibleMapInfoList()->Init()");
+  }
+  if (!CGlobalInfoDB::CreateInstance()) {
+    return std::make_pair(false, "CGlobalInfoDB::CreateInstance()");
+  }
+  if (!CServerInfoList::CreateInstance()) {
+    return std::make_pair(false, "CServerInfoList::CreateInstance()");
+  }
+
+  g_nServerSID = InstanceCServerInfoList()->GetSID(g_dwServerIP, 2);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2145, "CHARACTER SERVER Local SID : %d", g_nServerSID);
+  if (!InstanceCServerInfoList()->GetServerInfo(&g_ServerInfo, g_nServerSID)) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2148, "Cannot read local server information\n");
+  }
+
+  {
+    std::vector<SSERVERINFO> zoneServerList = InstanceCServerInfoList()->GetServerInfoList(3, g_nServerSID);
+    for (std::vector<SSERVERINFO>::iterator iter = zoneServerList.begin(); iter != zoneServerList.end(); ++iter) {
+      CZoneServerInfoList::m_cpSelf->AddZoneServerInfo(&*iter);
+      CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2158, "Zone Info: %s", iter->ipstr);
+    }
+  }
+
+  if (!CCharacterDB::CreateInstance()) {
+    return std::make_pair(false, "CCharacterDB::CreateInstance()");
+  }
+  if (!CSecondPasswdMgr::CreateInstance()) {
+    MessageBoxA(NULL, FormatText("%s\n CSecondPasswdMgr::CreateInstance()", FormatFileLine("Character.cpp", 2244)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+  if (!CSecondPasswdMgr::m_cpSelf->Connect("global.dsn", InstanceCCharacterConfig()->GetGlobalDBPW().c_str())) {
+    CCriticalErrorLog::m_cpSelf->FatalError("Character.cpp", 2252, "SecondPW in GlobalInfo DB connect failed.");
+  }
+  if (!CSecondPasswdMgr::m_cpSelf->Init()) {
+    MessageBoxA(NULL, FormatText("%s\n InstanceCSecondPasswdMgr()->Init()", FormatFileLine("Character.cpp", 2262)), "FatalError", MB_OK);
+    ExitProcess(0);
+  }
+  if (!CCharSlotChange::CreateInstance()) {
+    return std::make_pair(false, "CCharSlotChange::CreateInstance()");
+  }
+
+  g_bUseCharacterPassword = CCharacterDB::m_cpSelf->HasCharacterPasswordColumn();
+  g_InfoTextList.AddFmt(RGB(0, 0, 0), "USING CHARACTER PASSWORD (%s)", g_bUseCharacterPassword ? "ENABLE" : "DISALBE");
+  if (InstanceCCharacterConfig()->GetInfo("MODEPVP") != NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2383, "MODE : MOVE TO PVP");
+  }
+
+  if (!CCharacterLogDB::CreateInstance()) {
+    return std::make_pair(false, "CCharacterLogDB::CreateInstance()");
+  }
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("GRAVITY_PUBLIC_IP");
+  if (pInfo != NULL) {
+    g_dwGravityPublicIP = CNetwork::m_cpSelf->GetDWORDIP(pInfo);
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2411, "Gravity Public IP: %s (%d)", pInfo, g_dwGravityPublicIP);
+  } else {
+    g_dwGravityPublicIP = CNetwork::m_cpSelf->GetDWORDIP("119.192.146.203");
+    CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 2416, "Gravity Public IP: 119.192.146.203 (%d)", g_dwGravityPublicIP);
+  }
+
+  pInfo = InstanceCCharacterConfig()->GetInfo("ENABLE_DELETE_CHARACTER");
+  if (pInfo != NULL) {
+    g_bDeleteCharacter = atoi(pInfo) != 0;
+  } else {
+    g_bDeleteCharacter = true;
+  }
+  pInfo = InstanceCCharacterConfig()->GetInfo("ENABLE_MAKE_CHARACTER");
+  if (pInfo != NULL) {
+    g_bMakeCharacter = atoi(pInfo) != 0;
+  } else {
+    g_bMakeCharacter = true;
+  }
+  g_InfoTextList.AddFmt(
+    RGB(0, 0, 0), "%s_DELETE_CHARACTER , %s_MAKE_CHARACTER", g_bDeleteCharacter ? "ENBALE" : "DISABLE", g_bMakeCharacter ? "ENBALE" : "DISABLE");
+
+  g_nLimitLevel = 5;
+  g_InfoTextList.AddFmt(RGB(255, 0, 0), "LIMIT_LEVEL[%d]", g_nLimitLevel);
+  g_PermissionIPList.Open("character.PermissionIpList.txt");
+  g_AsyncProcessMgr.Create(5, 100000);
+
+  if (!CServerMgr::CreateInstance()) {
+    return std::make_pair(false, "CServerMgr::CreateInstance()");
+  }
+  if (!CClientMgr::CreateInstance()) {
+    return std::make_pair(false, "CClientMgr::CreateInstance()");
+  }
+  if (!CProcessMgr::CreateInstance()) {
+    return std::make_pair(false, "CProcessMgr::CreateInstance()");
+  }
+  if (!CAsyncWorkMgr::CreateInstance(32)) {
+    return std::make_pair(false, "CAsyncWorkMgr::CreateInstance()");
+  }
+
+  g_InfoTextList.AddFmt(RGB(255, 128, 128), "#ACCEPT_ENTER:%3d #CHARACTER_INFO:%3d", 29, sizeof(CHARACTER_INFO));
+  g_InfoTextList.AddFmt(RGB(30, 70, 70), "######## ready to accept clients ########");
+  InvalidateRect(g_hWnd, NULL, FALSE);
+  _beginthread(TimeThread, 0, NULL);
+  CCriticalErrorLog::m_cpSelf->m_bOutput = InstanceCCharacterConfig()->m_bOutputCriticalLog;
+  return std::make_pair(true, "good");
+}
 
 // OFFSET: 0x00406E6A
 // FUNCTION: fn_00206

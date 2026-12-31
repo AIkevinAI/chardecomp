@@ -933,3 +933,273 @@ NSTLVectorChar::iterator NSTLVectorChar::InsertRange(const_iterator _Where,
   Insert(_Where, _First, _Last, forward_iterator_tag());
   return (begin() + _Off);
 }
+
+typedef pair<const int, array<char, 2048> > NSTLMapValue;
+typedef _Tree<_Tmap_traits<int, array<char, 2048>, less<int>, allocator<NSTLMapValue>, false> > NSTLMapTree;
+
+struct NSTLMapTreeOps : NSTLMapTree {
+  iterator _Insert_at(bool _Addleft, _Nodeptr _Wherenode, NSTLMapValue& _Val, _Nodeptr _Node);
+  iterator _Insert_hint(const_iterator _Where, NSTLMapValue& _Val, _Nodeptr _Newnode);
+  _Pairib _Insert_nohint(bool _Leftish, NSTLMapValue& _Val, _Nodeptr _Newnode);
+};
+
+// OFFSET: 0x00429492
+// FUNCTION: fn_01349
+NSTLMapTreeOps::iterator NSTLMapTreeOps::_Insert_at(bool _Addleft, _Nodeptr _Wherenode,
+                                                    NSTLMapValue& _Val, _Nodeptr _Node) {
+  if (max_size() - 1 <= this->_Mysize) {
+    _Destroy_if_not_nil(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  _Nodeptr _Newnode = _Buynode_if_nil(_Node, _STD forward<NSTLMapValue&>(_Val));
+
+  ++this->_Mysize;
+  _Newnode->_Parent = _Wherenode;
+
+  if (_Wherenode == this->_Myhead) {
+    _Root() = _Newnode;
+    _Lmost() = _Newnode;
+    _Rmost() = _Newnode;
+  } else if (_Addleft) {
+    this->_Left(_Wherenode) = _Newnode;
+    if (_Wherenode == _Lmost())
+      _Lmost() = _Newnode;
+  } else {
+    this->_Right(_Wherenode) = _Newnode;
+    if (_Wherenode == _Rmost())
+      _Rmost() = _Newnode;
+  }
+
+  for (_Nodeptr _Pnode = _Newnode;
+       this->_Color(this->_Parent(_Pnode)) == this->_Red; )
+    if (this->_Parent(_Pnode) == this->_Left(this->_Parent(this->_Parent(_Pnode)))) {
+      _Wherenode = this->_Right(this->_Parent(this->_Parent(_Pnode)));
+      if (this->_Color(_Wherenode) == this->_Red) {
+        this->_Color(this->_Parent(_Pnode)) = this->_Black;
+        this->_Color(_Wherenode) = this->_Black;
+        this->_Color(this->_Parent(this->_Parent(_Pnode))) = this->_Red;
+        _Pnode = this->_Parent(this->_Parent(_Pnode));
+      } else {
+        if (_Pnode == this->_Right(this->_Parent(_Pnode))) {
+          _Pnode = this->_Parent(_Pnode);
+          _Lrotate(_Pnode);
+        }
+        this->_Color(this->_Parent(_Pnode)) = this->_Black;
+        this->_Color(this->_Parent(this->_Parent(_Pnode))) = this->_Red;
+        _Rrotate(this->_Parent(this->_Parent(_Pnode)));
+      }
+    } else {
+      _Wherenode = this->_Left(this->_Parent(this->_Parent(_Pnode)));
+      if (this->_Color(_Wherenode) == this->_Red) {
+        this->_Color(this->_Parent(_Pnode)) = this->_Black;
+        this->_Color(_Wherenode) = this->_Black;
+        this->_Color(this->_Parent(this->_Parent(_Pnode))) = this->_Red;
+        _Pnode = this->_Parent(this->_Parent(_Pnode));
+      } else {
+        if (_Pnode == this->_Left(this->_Parent(_Pnode))) {
+          _Pnode = this->_Parent(_Pnode);
+          _Rrotate(_Pnode);
+        }
+        this->_Color(this->_Parent(_Pnode)) = this->_Black;
+        this->_Color(this->_Parent(this->_Parent(_Pnode))) = this->_Red;
+        _Lrotate(this->_Parent(this->_Parent(_Pnode)));
+      }
+    }
+
+  this->_Color(_Root()) = this->_Black;
+  return (iterator(_Newnode, this));
+}
+
+// OFFSET: 0x004295B9
+// FUNCTION: fn_01350
+NSTLMapTreeOps::iterator NSTLMapTreeOps::_Insert_hint(const_iterator _Where,
+                                                      NSTLMapValue& _Val, _Nodeptr _Newnode) {
+  const_iterator _Next;
+  bool _Leftish = false;
+
+  _TRY_BEGIN
+
+  if (size() == 0)
+    return (_Insert_at(true, this->_Myhead, _STD forward<NSTLMapValue&>(_Val), _Newnode));
+  else if (this->_Multi) {
+    if (_Where == begin()) {
+      if (!_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Mynode()), this->_Kfn(_Val)))
+        return (_Insert_at(true, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+      _Leftish = true;
+    } else if (_Where == end()) {
+      if (!_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Rmost())))
+        return (_Insert_at(false, _Rmost(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else if (!_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Mynode()), this->_Kfn(_Val))
+               && !_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val),
+                                  this->_Key((--(_Next = _Where))._Mynode()))) {
+      if (this->_Isnil(this->_Right(_Next._Mynode())))
+        return (_Insert_at(false, _Next._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+      else
+        return (_Insert_at(true, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else if (!_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Mynode()))
+               && (++(_Next = _Where) == end()
+                   || !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Next._Mynode()), this->_Kfn(_Val)))) {
+      if (this->_Isnil(this->_Right(_Where._Mynode())))
+        return (_Insert_at(false, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+      else
+        return (_Insert_at(true, _Next._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else
+      _Leftish = true;
+  } else {
+    if (_Where == begin()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Mynode())))
+        return (_Insert_at(true, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else if (_Where == end()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Rmost()), this->_Kfn(_Val)))
+        return (_Insert_at(false, _Rmost(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Mynode()))
+               && _DEBUG_LT_PRED(this->_Getcomp(),
+                                 this->_Key((--(_Next = _Where))._Mynode()), this->_Kfn(_Val))) {
+      if (this->_Isnil(this->_Right(_Next._Mynode())))
+        return (_Insert_at(false, _Next._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+      else
+        return (_Insert_at(true, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Mynode()), this->_Kfn(_Val))
+               && (++(_Next = _Where) == end()
+                   || _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Next._Mynode())))) {
+      if (this->_Isnil(this->_Right(_Where._Mynode())))
+        return (_Insert_at(false, _Where._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+      else
+        return (_Insert_at(true, _Next._Mynode(), _STD forward<NSTLMapValue&>(_Val), _Newnode));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_not_nil(_Newnode);
+  _RERAISE;
+  _CATCH_END
+
+  return (_Insert_nohint(_Leftish, _STD forward<NSTLMapValue&>(_Val), _Newnode).first);
+}
+
+// OFFSET: 0x004296DD
+// FUNCTION: fn_01351
+NSTLMapTreeOps::_Pairib NSTLMapTreeOps::_Insert_nohint(bool _Leftish,
+                                                       NSTLMapValue& _Val, _Nodeptr _Newnode) {
+  _TRY_BEGIN
+  _Nodeptr _Trynode = _Root();
+  _Nodeptr _Wherenode = this->_Myhead;
+  bool _Addleft = true;
+
+  while (!this->_Isnil(_Trynode)) {
+    _Wherenode = _Trynode;
+    if (_Leftish)
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    else
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    _Trynode = _Addleft ? this->_Left(_Trynode) : this->_Right(_Trynode);
+  }
+
+  if (this->_Multi)
+    return (_Pairib(_Insert_at(_Addleft, _Wherenode, _STD forward<NSTLMapValue&>(_Val), _Newnode), true));
+  else {
+    iterator _Where = iterator(_Wherenode, this);
+    if (!_Addleft)
+      ;
+    else if (_Where == begin())
+      return (_Pairib(_Insert_at(true, _Wherenode, _STD forward<NSTLMapValue&>(_Val), _Newnode), true));
+    else
+      --_Where;
+
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Mynode()), this->_Kfn(_Val)))
+      return (_Pairib(_Insert_at(_Addleft, _Wherenode, _STD forward<NSTLMapValue&>(_Val), _Newnode), true));
+    else {
+      _Destroy_if_not_nil(_Newnode);
+      return (_Pairib(_Where, false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_not_nil(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+struct NSTLMatcher {
+  _Tgt_state_t<const char*> _Tgt_state;
+  _Tgt_state_t<const char*> _Res;
+  vector<_Loop_vals_t> _Loop_vals;
+  const char* _Begin;
+  const char* _End;
+  const char* _First;
+  _Root_node* _Rep;
+  regex_constants::syntax_option_type _Sflags;
+  regex_constants::match_flag_type _Mflags;
+  bool _Matched;
+  bool _Cap;
+  int _Ncap;
+  bool _Longest;
+  const regex_traits<char>* _Traits;
+  bool _Full;
+  long _Max_complexity_count;
+  long _Max_stack_count;
+  NSTLMatcher(const char* _Pfirst, const char* _Plast, const regex_traits<char>& _Tr,
+              _Root_node* _Re, int _Nx, regex_constants::syntax_option_type _Sf,
+              regex_constants::match_flag_type _Mf);
+  bool Match(match_results<const char*, allocator<sub_match<const char*> > >* _Matches, bool _Full_match);
+};
+
+// OFFSET: 0x0042A516
+// FUNCTION: fn_01390
+NSTLMatcher::NSTLMatcher(const char* _Pfirst, const char* _Plast, const regex_traits<char>& _Tr,
+                         _Root_node* _Re, int _Nx, regex_constants::syntax_option_type _Sf,
+                         regex_constants::match_flag_type _Mf)
+  : _End(_Plast), _First(_Pfirst), _Rep(_Re), _Sflags(_Sf), _Mflags(_Mf),
+    _Matched(false), _Ncap(_Nx),
+    _Longest((_Re->_Flags & _Fl_longest) && !(_Mf & regex_constants::match_any)),
+    _Traits(&_Tr) {
+  _Loop_vals.resize(_Re->_Loops);
+}
+
+
+struct NSTLParser {
+  const char* _Pat;
+  const char* _Begin;
+  const char* _End;
+  int _Grp_idx;
+  int _Disj_count;
+  vector<bool> _Finished_grps;
+  NSTLBuilder _Nfa;
+  const regex_traits<char>& _Traits;
+  regex_constants::syntax_option_type _Flags;
+  int _Val;
+  char _Char;
+  _Meta_type _Mchar;
+  unsigned int _L_flags;
+  NSTLParser(const regex_traits<char>& _Tr, const char* _Pfirst, const char* _Plast,
+             regex_constants::syntax_option_type _Fx);
+};
+
+// OFFSET: 0x0042A642
+// FUNCTION: fn_01393
+NSTLParser::NSTLParser(const regex_traits<char>& _Tr, const char* _Pfirst, const char* _Plast,
+                       regex_constants::syntax_option_type _Fx)
+  : _Pat(_Pfirst), _Begin(_Pfirst), _End(_Plast), _Grp_idx(0), _Disj_count(0),
+    _Finished_grps(0), _Nfa(_Tr, _Fx), _Traits(_Tr), _Flags(_Fx) {
+  using namespace regex_constants;
+  _L_flags = (_Flags & _Gmask) == ECMAScript || (_Flags & _Gmask) == 0 ? _ECMA_flags
+    : (_Flags & _Gmask) == basic ? _Basic_flags
+    : (_Flags & _Gmask) == extended ? _Extended_flags
+    : (_Flags & _Gmask) == awk ? _Awk_flags
+    : (_Flags & _Gmask) == grep ? _Grep_flags
+    : (_Flags & _Gmask) == egrep ? _Egrep_flags
+    : 0;
+  if (_L_flags & _L_mtch_long)
+    _Nfa._Root->_Flags |= _Fl_longest;
+  reinterpret_cast<_Parser<const char*, char, regex_traits<char> >*>(this)->_Trans();
+}
+
+struct NSTLCollate : locale::facet {
+  /* 0008 */ _Collvec _Coll;
+  NSTLCollate(const _Locinfo& _Lobj, size_t _Refs);
+};
+
+// OFFSET: 0x0042A87A
+// FUNCTION: fn_01400
+NSTLCollate::NSTLCollate(const _Locinfo& _Lobj, size_t _Refs)
+  : locale::facet(_Refs) {
+  _Coll = _Lobj._Getcoll();
+}

@@ -2723,7 +2723,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSession
 
   int nMapIndex = packet.MapIndex;
   bool bAccessible = CAccessibleMapInfoList::m_cpSelf->IsAccessible(nMapIndex);
-  if (unknown_0058 == 0 || unknown_0058 != static_cast<int>(m_CharInfoList[nCharIndex].GID)) {
+  if (unknown_0058 == 0 || static_cast<int>(m_CharInfoList[nCharIndex].GID) != unknown_0058) {
     std::string ip = CNetwork::m_cpSelf->GetTextIP(m_dwIP);
     CCriticalErrorLog::m_cpSelf->WriteFmt(
       "UserProcess.cpp",

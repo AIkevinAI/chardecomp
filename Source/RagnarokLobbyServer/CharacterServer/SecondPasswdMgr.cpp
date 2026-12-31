@@ -36,6 +36,22 @@ public:
 // GLOBAL: gl_00034
 CSecondPasswdMgr* CSecondPasswdMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x0041C1DB
+// FUNCTION: fn_00751
+bool CSecondPasswdMgr::CheckFailCount(const DWORD in_dwAID) {
+  std::map<DWORD, unsigned short>::iterator iter = m_FailCountMap.find(in_dwAID);
+  if (iter == m_FailCountMap.end()) {
+    m_FailCountMap.insert(std::make_pair(in_dwAID, 1));
+    return false;
+  }
+
+  ++iter->second;
+  if (3 <= iter->second) {
+    m_FailCountMap.erase(iter);
+    return true;
+  }
+  return false;
+}
 
 // OFFSET: 0x0041C386
 // FUNCTION: fn_00753

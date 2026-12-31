@@ -87,6 +87,12 @@ bool CClientConnectThread::Start() {
   return true;
 }
 
+// OFFSET: 0x00420653
+// FUNCTION: fn_03474
+void CClientConnectThread::Stop() {
+  this->End();
+}
+
 // OFFSET: 0x00420658
 // FUNCTION: fn_00937
 unsigned int CClientConnectThread::ThreadFunction() {
@@ -121,11 +127,6 @@ unsigned int CClientConnectThread::ThreadFunction() {
     }
   } while (!quit);
   return 0;
-}
-
-// FOLDED: fn_03474
-void CClientConnectThread::Stop() {
-  this->End();
 }
 
 // FOLDED: fn_02369

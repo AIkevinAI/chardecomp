@@ -2,6 +2,14 @@
 
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
+// OFFSET: 0x00453197
+// FUNCTION: fn_02353
+NODBCSessionThread::NODBCSessionThread(ERRORCALLBACK in_pErrorCallBack)
+    : NObject(), NThread("ODBCSessionThread"), NInter(), m_MessageQueue(), m_pErrorCallBack(in_pErrorCallBack) {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
+  m_bOK = true;
+}
 
 // OFFSET: 0x0045322E
 // FUNCTION: fn_02354

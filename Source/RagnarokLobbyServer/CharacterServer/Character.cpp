@@ -18,6 +18,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <string>
@@ -80,6 +81,24 @@ NToggleButton g_PermissionIPButton(IDC_PERMISSION_IP);
 // GLOBAL: gl_00173
 DWORD g_dwStartTime = timeGetTime();
 
+class CSingleInstance {
+public:
+  /* 0000 */ HANDLE m_hMutex;
+
+  CSingleInstance();
+
+  // INLINED
+  ~CSingleInstance() {
+    if (m_hMutex != NULL) {
+      CloseHandle(m_hMutex);
+    }
+    m_hMutex = NULL;
+  }
+};
+
+// GLOBAL: gl_00196
+CSingleInstance g_SingleInstance;
+
 // GLOBAL: gl_00063
 std::map<int, std::map<int, int> > g_CharPasswdMap;
 
@@ -125,6 +144,16 @@ C_ASSERT(sizeof(CInfoTextList) == 0x28A4);
 // INLINED
 inline bool IsOutput(const NFileLog* in_pLog) {
   return in_pLog != NULL ? in_pLog->m_bOutput : false;
+}
+
+// OFFSET: 0x00403C61
+// FUNCTION: fn_00126
+CSingleInstance::CSingleInstance() : m_hMutex(NULL) {
+  m_hMutex = CreateMutexA(NULL, TRUE, "CharacterServerMutexOnlyOne");
+  if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    MessageBoxA(NULL, " CharacterServer already running!!", "CharacterServer", MB_OK);
+    exit(1);
+  }
 }
 
 // OFFSET: 0x004048D0

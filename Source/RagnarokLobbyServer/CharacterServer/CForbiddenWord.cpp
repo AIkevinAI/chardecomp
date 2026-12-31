@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+// GLOBAL: gl_00101
+CForbiddenWord* CForbiddenWord::m_cpSelf = NULL;
 
 // OFFSET: 0x0040DA46
 // FUNCTION: fn_00421

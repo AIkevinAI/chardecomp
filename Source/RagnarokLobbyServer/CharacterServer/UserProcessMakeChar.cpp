@@ -1,9 +1,13 @@
 #include "UserProcessMakeChar.h"
 
 #include "AsyncDBLog/CAsyncDBLogMgr.h"
+#include "CForbiddenWord.h"
+#include "CPreventNameList.h"
 #include "Character.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "UserProcess.h"
+
+#include <string.h>
 
 enum {
   HEADER_HC_REFUSE_ENTER = 0x6C,
@@ -97,6 +101,28 @@ std::pair<bool, bool> CheckMakeCharEnable(DWORD in_dwSessionID, const USERINFO& 
 // FUNCTION: fn_00556
 void LogMakeChar(DWORD in_dwIP, const USERINFO& in_UserInfo, const CHARINFO* in_pCharInfo) {
   InstanceCAsyncDBLogMgr()->CharacterCreate(in_pCharInfo->AID, in_pCharInfo->GID, in_pCharInfo->charname, in_dwIP);
+}
+
+// OFFSET: 0x0041182B
+// FUNCTION: fn_00557
+std::pair<bool, bool> CheckMakeCharName(DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, char* in_pCharName) {
+  if (strlen(in_pCharName) < 4) {
+    return std::pair<bool, bool>(false, false);
+  }
+
+  if (CPreventNameList::m_cpSelf->IsPreventName(in_pCharName) == 1) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcessMakeChar.cpp", 216, "[%d] REFUSE_MAKECHAR:IsPreventName [%s]", in_UserInfo.AID, in_pCharName);
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 0);
+    return std::pair<bool, bool>(false, true);
+  }
+
+  if (CForbiddenWord::m_cpSelf->IsForbidden(in_pCharName)) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcessMakeChar.cpp", 224, "[%d] REFUSE_MAKECHAR:IsForbidden [%s]", in_UserInfo.AID, in_pCharName);
+    SendRefuseMakeChar(in_dwSessionID, in_pProcess, 0);
+    return std::pair<bool, bool>(false, true);
+  }
+
+  return std::pair<bool, bool>(true, true);
 }
 
 // OFFSET: 0x004119CB

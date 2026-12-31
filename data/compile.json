@@ -55,6 +55,7 @@
   "Source/RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CLoginRequestMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/CPreventNameList.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CProcessMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CStringCrypt.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CharSlotChange.cpp": 1,

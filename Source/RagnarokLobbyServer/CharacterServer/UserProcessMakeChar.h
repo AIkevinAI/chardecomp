@@ -12,6 +12,7 @@ std::pair<bool, bool> CheckMakeCharSlot(
 );
 std::pair<bool, bool> CheckMakeCharEnable(DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess);
 void LogMakeChar(DWORD in_dwIP, const USERINFO& in_UserInfo, const CHARINFO* in_pCharInfo);
+std::pair<bool, bool> CheckMakeCharName(DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, char* in_pCharName);
 std::pair<bool, bool> CheckMakeCharRateType(
   DWORD in_dwSessionID, const USERINFO& in_UserInfo, CUserProcess* in_pProcess, int in_nCharNum, const char* in_pCharName
 );

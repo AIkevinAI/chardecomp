@@ -573,7 +573,8 @@ BOOL IsCharPasswdAuthed(int in_AID, int in_GID) {
   if (g_CharPasswdMap.find(in_AID) == g_CharPasswdMap.end()) {
     return FALSE;
   }
-  if (g_CharPasswdMap[in_AID].find(in_GID) == g_CharPasswdMap[in_AID].end()) {
+  std::map<int, int>::const_iterator iter = g_CharPasswdMap[in_AID].find(in_GID);
+  if (iter == g_CharPasswdMap[in_AID].end()) {
     return FALSE;
   }
   return TRUE;
@@ -730,6 +731,9 @@ void lcSetWindowTitle() {
   title += std::string(" ") + serverType;
   if (!serverName.empty()) {
     title += std::string(" ") + serverName;
+  }
+  if (!unused.empty()) {
+    title += std::string(" ") + unused;
   }
   if (!indoor.empty()) {
     title += std::string(" - ") + indoor;

@@ -49,6 +49,8 @@
   "Source/RagnarokLobbyServer/CharacterServer/AsyncDBLog/CAsyncDBLogMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/AsyncDBLog/CAsyncDBLogRecycleObjectPoolMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/AsyncDBLog/work/CAsyncDBLog_CharacterCreate.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/AsyncWork/CAsyncWorkMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/CharacterServer/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CEnterTraceLog.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CFPS.cpp": 1,
   "Source/RagnarokLobbyServer/CharacterServer/CForbiddenWord.cpp": 1,

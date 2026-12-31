@@ -65,6 +65,55 @@ C_ASSERT(offsetof(CHARINFO, job) == 0xCC);
 C_ASSERT(offsetof(CHARINFO, CharNum) == 0xF0);
 C_ASSERT(offsetof(CHARINFO, unknown_0110) == 0x110);
 
+#pragma pack(push, 1)
+struct CHARACTER_INFO {
+  /* 0000 */ DWORD GID;
+  /* 0004 */ __int64 exp;
+  /* 000C */ int money;
+  /* 0010 */ __int64 jobexp;
+  /* 0018 */ int joblevel;
+  /* 001C */ int bodystate;
+  /* 0020 */ int healthstate;
+  /* 0024 */ int effectstate;
+  /* 0028 */ char unknown_0028[8];
+  /* 0030 */ short jobpoint;
+  /* 0032 */ int hp;
+  /* 0036 */ int maxhp;
+  /* 003A */ short sp;
+  /* 003C */ short maxsp;
+  /* 003E */ short speed;
+  /* 0040 */ short job;
+  /* 0042 */ short head;
+  /* 0044 */ short body;
+  /* 0046 */ short weapon;
+  /* 0048 */ short clevel;
+  /* 004A */ short sppoint;
+  /* 004C */ short accessory;
+  /* 004E */ short shield;
+  /* 0050 */ short accessory2;
+  /* 0052 */ short accessory3;
+  /* 0054 */ short headpalette;
+  /* 0056 */ short bodypalette;
+  /* 0058 */ char charname[24];
+  /* 0070 */ unsigned char Str;
+  /* 0071 */ unsigned char Agi;
+  /* 0072 */ unsigned char Vit;
+  /* 0073 */ unsigned char Int;
+  /* 0074 */ unsigned char Dex;
+  /* 0075 */ unsigned char Luk;
+  /* 0076 */ unsigned char CharNum;
+  /* 0077 */ char unknown_0077[3];
+  /* 007A */ char mapname[16];
+  /* 008A */ int DeleteReservedDate;
+  /* 008E */ int unknown_008E;
+  /* 0092 */ int unknown_0092;
+  /* 0096 */ int unknown_0096;
+  /* 009A */ char sex;
+};
+#pragma pack(pop)
+
+C_ASSERT(sizeof(CHARACTER_INFO) == 0x9B);
+
 class CCharInfoList : public std::vector<CHARINFO> {
 public:
   CHARINFO& operator[](size_t in_Index);

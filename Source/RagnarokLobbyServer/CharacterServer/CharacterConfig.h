@@ -43,3 +43,8 @@ public:
   std::string GetGlobalDBPW();
   std::string GetIPInfoDBPW();
 };
+
+// INLINED
+inline CCharacterConfig* InstanceCCharacterConfig() {
+  return CCharacterConfig::m_cpSelf;
+}

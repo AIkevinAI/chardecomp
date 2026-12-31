@@ -1,7 +1,10 @@
 #define _USE_32BIT_TIME_T
 #include "Character.h"
 
+#include "CharInfo.h"
+#include "CharacterConfig.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/ServerIdentity.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -57,20 +60,47 @@ int g_nBillUserSlot;
 // GLOBAL: gl_00100
 int g_nDefaultProducibleSlot;
 
-class CCharacterConfig {
-public:
-  /* 0000 */ char unknown_0000[0x138];
-  /* 0138 */ std::string m_CharacterDBPW;
-  /* 0150 */ std::string m_CharacterLogDBPW;
-  /* 0168 */ std::string m_UserDBPW;
-  /* 0180 */ std::string m_IPInfoDBPW;
-  /* 0198 */ std::string m_GlobalDBPW;
-
-  std::string GetCharacterDBPW();
-  std::string GetCharacterLogDBPW();
-  std::string GetGlobalDBPW();
-  std::string GetIPInfoDBPW();
+struct INFO_TEXT {
+  /* 0000 */ char text[100];
+  /* 0064 */ COLORREF color;
 };
+
+class CInfoTextList {
+public:
+  /* 0000 */ INFO_TEXT m_List[100];
+  /* 28A0 */ int m_nCount;
+
+  void AddFmt(COLORREF in_Color, const char* in_pFmt, ...);
+};
+
+C_ASSERT(sizeof(CInfoTextList) == 0x28A4);
+
+// OFFSET: 0x004048D0
+// FUNCTION: fn_00186
+void CInfoTextList::AddFmt(COLORREF in_Color, const char* in_pFmt, ...) {
+  char buffer[1024];
+  memset(buffer, 0, sizeof(buffer));
+  va_list va;
+  va_start(va, in_pFmt);
+  _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, in_pFmt, va);
+  va_end(va);
+
+  if (strlen(buffer) < sizeof(m_List[0].text)) {
+    strncpy(m_List[m_nCount].text, buffer, strlen(buffer));
+    m_List[m_nCount].color = in_Color;
+    ++m_nCount;
+  }
+}
+
+// OFFSET: 0x0040496C
+// FUNCTION: fn_00187
+void WriteServerIdentityLog() {
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 470, "start---------- server identity -----------------------------\n");
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 471, "BULID DATE [%s %s] \n", "Feb  5 2020", "08:55:01");
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 477, "[SOURCE_CODE_VER][MAJOR_VER] %d.%d\n", 14, 2);
+  OutputServerIdentity(OutputServerIdentityLog);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Character.cpp", 504, "end----------------------------------------------------------\n");
+}
 
 // OFFSET: 0x004049EC
 // FUNCTION: fn_00188
@@ -156,6 +186,65 @@ int CRestrictedMapNameList::Load(const char* in_pFileName, int in_Unused) {
   return m_List.size();
 }
 
+// OFFSET: 0x00404F2C
+// FUNCTION: fn_00197
+void MakeCharacterInfo(const NIPAddr in_IPAddr, const CHARINFO* in_pCharInfo, CHARACTER_INFO* out_pCharacterInfo) {
+  memset(out_pCharacterInfo, 0, sizeof(CHARACTER_INFO));
+  memcpy(out_pCharacterInfo->charname, in_pCharInfo->charname, sizeof(out_pCharacterInfo->charname));
+  out_pCharacterInfo->exp = in_pCharInfo->exp;
+  out_pCharacterInfo->jobexp = in_pCharInfo->jobexp;
+  out_pCharacterInfo->money = in_pCharInfo->money;
+  out_pCharacterInfo->Str = in_pCharInfo->Str;
+  out_pCharacterInfo->Agi = in_pCharInfo->Agi;
+  out_pCharacterInfo->Vit = in_pCharInfo->Vit;
+  out_pCharacterInfo->Int = in_pCharInfo->Int;
+  out_pCharacterInfo->Dex = in_pCharInfo->Dex;
+  out_pCharacterInfo->Luk = in_pCharInfo->Luk;
+  out_pCharacterInfo->job = in_pCharInfo->job;
+  out_pCharacterInfo->sppoint = in_pCharInfo->sppoint;
+  out_pCharacterInfo->jobpoint = in_pCharInfo->jobpoint;
+  out_pCharacterInfo->clevel = in_pCharInfo->clevel;
+  out_pCharacterInfo->joblevel = in_pCharInfo->joblevel;
+  out_pCharacterInfo->CharNum = in_pCharInfo->CharNum;
+  out_pCharacterInfo->GID = in_pCharInfo->GID;
+  out_pCharacterInfo->speed = in_pCharInfo->speed;
+  out_pCharacterInfo->head = in_pCharInfo->head;
+  out_pCharacterInfo->body = in_pCharInfo->body;
+  out_pCharacterInfo->weapon = in_pCharInfo->weapon;
+  out_pCharacterInfo->accessory = in_pCharInfo->accessory;
+  out_pCharacterInfo->bodystate = in_pCharInfo->bodystate;
+  out_pCharacterInfo->healthstate = in_pCharInfo->healthstate;
+  out_pCharacterInfo->effectstate = in_pCharInfo->effectstate;
+  out_pCharacterInfo->accessory2 = in_pCharInfo->accessory2;
+  out_pCharacterInfo->accessory3 = in_pCharInfo->accessory3;
+  out_pCharacterInfo->headpalette = in_pCharInfo->headpalette;
+  out_pCharacterInfo->bodypalette = in_pCharInfo->bodypalette;
+  out_pCharacterInfo->shield = in_pCharInfo->shield;
+  out_pCharacterInfo->sp = in_pCharInfo->sp;
+  out_pCharacterInfo->hp = in_pCharInfo->hp;
+  out_pCharacterInfo->maxhp = in_pCharInfo->maxhp + out_pCharacterInfo->Vit * in_pCharInfo->maxhp / 100;
+  out_pCharacterInfo->maxsp = in_pCharInfo->maxsp + out_pCharacterInfo->Int * in_pCharInfo->maxsp / 100;
+
+  if (out_pCharacterInfo->sp > out_pCharacterInfo->maxsp) {
+    out_pCharacterInfo->sp = out_pCharacterInfo->maxsp;
+  }
+  if (out_pCharacterInfo->hp > out_pCharacterInfo->maxhp) {
+    out_pCharacterInfo->hp = out_pCharacterInfo->maxhp;
+  }
+
+  memcpy(out_pCharacterInfo->mapname, in_pCharInfo->mapname, sizeof(out_pCharacterInfo->mapname));
+
+  out_pCharacterInfo->DeleteReservedDate = in_pCharInfo->DeleteReservedDate;
+  if (out_pCharacterInfo->DeleteReservedDate != 0) {
+    out_pCharacterInfo->DeleteReservedDate =
+      max(1, InstanceCCharacterConfig()->GetCharacterDeleteDelaySecond(in_IPAddr) - time(NULL) + in_pCharInfo->DeleteReservedDate);
+  }
+
+  out_pCharacterInfo->unknown_008E = in_pCharInfo->unknown_0100;
+  out_pCharacterInfo->unknown_0092 = in_pCharInfo->unknown_0104;
+  out_pCharacterInfo->unknown_0096 = in_pCharInfo->unknown_0108;
+  out_pCharacterInfo->sex = in_pCharInfo->sex;
+}
 
 // OFFSET: 0x00405625
 // FUNCTION: fn_00200

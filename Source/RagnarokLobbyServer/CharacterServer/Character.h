@@ -5,6 +5,10 @@
 #include <list>
 #include <map>
 
+class NIPAddr;
+struct CHARACTER_INFO;
+struct CHARINFO;
+
 struct SMapName {
   /* 0000 */ char name[25];
 };
@@ -37,8 +41,10 @@ extern char g_szCurrentTime[1024];
 void ClearCharPasswdMap(int in_AID);
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow);
 BOOL IsCharPasswdAuthed(int in_AID, int in_GID);
+void MakeCharacterInfo(const NIPAddr in_IPAddr, const CHARINFO* in_pCharInfo, CHARACTER_INFO* out_pCharacterInfo);
 void OutputODBCLog(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pFmt, ...);
 void OutputServerIdentityLog(const char* in_pText);
 void SetCharPasswdAuthed(int in_AID, int in_GID);
 void TextOutFmt(HDC hdc, int x, int y, const char* fmt, ...);
 void TimeThread();
+void WriteServerIdentityLog();

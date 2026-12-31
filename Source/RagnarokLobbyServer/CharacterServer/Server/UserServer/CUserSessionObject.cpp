@@ -66,11 +66,10 @@ void CUserSessionObject::Open(NStreamObject* in_pStreamObject, const unsigned lo
 
   m_PacketHandler.Close();
   m_PacketHandler.Init(this);
-  m_Scheduler.m_Tasks.clear();
+  m_Scheduler.Init();
   m_MessageQueue.Clear();
 
-  m_ProcessStep.m_Step = lcProcessStep::STEP_CONNECT;
-  m_ProcessStep.m_Time = timeGetTime();
+  m_ProcessStep.Set(lcProcessStep::STEP_CONNECT);
   m_DisconnectReqCnt = 0;
   m_DisconnectTime = 0;
   m_DisconnectType = 0;
@@ -114,10 +113,13 @@ void CUserSessionObject::ProcessMessage() {
 
   std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> ret = m_MessageQueue.Get();
   if (std::get<0>(ret) == true) {
-    switch (std::get<1>(ret)) {
+    const __int64 message = std::get<1>(ret);
+    const __int64 wParam = std::get<2>(ret);
+    const __int64 lParam = std::get<3>(ret);
+    switch (message) {
     case MSG_CLOSE:
       if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
-        this->AddDisconnectReqCnt(NDataTransferMgr::m_cpSelf->GetStr(std::get<2>(ret)).c_str(), std::get<3>(ret));
+        this->AddDisconnectReqCnt(InstanceNDataTransferMgr()->GetStr(static_cast<unsigned int>(wParam)).c_str(), static_cast<int>(lParam));
       }
       break;
     }
@@ -137,8 +139,7 @@ bool CUserSessionObject::Process() {
         this->AddDisconnectReqCnt("Server\\UserServer\\CUserSessionObject.cpp", 145);
       }
     } else {
-      m_ProcessStep.m_Step = lcProcessStep::STEP_CLOSE_REQ;
-      m_ProcessStep.m_Time = timeGetTime();
+      m_ProcessStep.Set(lcProcessStep::STEP_CLOSE_REQ);
     }
   } else if (m_ProcessStep.m_Step != lcProcessStep::STEP_NONE) {
     this->ProcessClose();
@@ -153,13 +154,11 @@ void CUserSessionObject::ProcessClose() {
   switch (m_ProcessStep.m_Step) {
   case lcProcessStep::STEP_CLOSE_REQ:
     m_pStreamObject->Close("Server\\UserServer\\CUserSessionObject.cpp", 292);
-    m_ProcessStep.m_Step = lcProcessStep::STEP_WAIT_IOCP;
-    m_ProcessStep.m_Time = timeGetTime();
+    m_ProcessStep.Set(lcProcessStep::STEP_WAIT_IOCP);
     break;
   case lcProcessStep::STEP_WAIT_IOCP:
     if (m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt <= 0) {
-      m_ProcessStep.m_Step = lcProcessStep::STEP_WAIT_CLOSE;
-      m_ProcessStep.m_Time = timeGetTime();
+      m_ProcessStep.Set(lcProcessStep::STEP_WAIT_CLOSE);
     } else if (m_ProcessStep.m_Time + 10000 < timeGetTime()) {
       NNetworkLog::m_cpSelf->WriteFmt(
         "Server\\UserServer\\CUserSessionObject.cpp",
@@ -167,15 +166,13 @@ void CUserSessionObject::ProcessClose() {
         "IOCP\xbf\xa1 \xc0\xa7\xc0\xd3\xb5\xc8 \xc0\xdb\xbe\xf7\xc0\xcc \xb8\xb6\xb9\xab\xb8\xae \xb5\xc7\xc1\xf6 \xbe\xca\xbe\xd2\xb4\xd9(%d)",
         m_pStreamObject->m_SendRefCnt + m_pStreamObject->m_RecvRefCnt
       );
-      m_ProcessStep.m_Step = lcProcessStep::STEP_WAIT_CLOSE;
-      m_ProcessStep.m_Time = timeGetTime();
+      m_ProcessStep.Set(lcProcessStep::STEP_WAIT_CLOSE);
     }
     break;
   case lcProcessStep::STEP_WAIT_CLOSE:
     if (timeGetTime() - m_ProcessStep.m_Time >= 3000) {
       static_cast<NPacketHandler&>(m_PacketHandler).Slot14(reinterpret_cast<int>("Server\\UserServer\\CUserSessionObject.cpp"), 316);
-      m_ProcessStep.m_Step = lcProcessStep::STEP_NONE;
-      m_ProcessStep.m_Time = timeGetTime();
+      m_ProcessStep.Set(lcProcessStep::STEP_NONE);
     }
     break;
   }

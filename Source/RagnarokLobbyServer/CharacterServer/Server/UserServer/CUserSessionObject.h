@@ -46,6 +46,12 @@ public:
     virtual ~lcProcessStep() {}
 
     lcProcessStep();
+
+    // INLINED
+    void Set(const enumStep in_Step) {
+      m_Step = in_Step;
+      m_Time = timeGetTime();
+    }
   };
 
   /* 0028 */ lcProcessStep m_ProcessStep;

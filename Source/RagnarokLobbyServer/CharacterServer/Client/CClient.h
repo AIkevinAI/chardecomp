@@ -23,4 +23,6 @@ public:
   virtual int GetField30();
   virtual void Slot18(SOCKET in_hSocket) = 0;
   virtual void Reset() = 0;
+
+  std::string GetIPAddr();
 };

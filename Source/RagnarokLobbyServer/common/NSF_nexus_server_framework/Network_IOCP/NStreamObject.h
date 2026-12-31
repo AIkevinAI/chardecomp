@@ -14,7 +14,8 @@ public:
     return -1;
   }
 
-  // INLINED
+  // OFFSET: 0x0041EF3E
+  // FUNCTION: fn_00863
   virtual ~NStreamOperationPacketLength() {}
 };
 

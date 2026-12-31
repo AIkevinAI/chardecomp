@@ -1,13 +1,45 @@
 #pragma once
 
+#include <winsock2.h>
+
+#include "CAccountClientPacketHandler.h"
 #include "RagnarokLobbyServer/CharacterServer/Client/CClient.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
+
+class NStreamObject;
 
 class CAccountClient : public CClient {
 public:
+  class lcProcessStep {
+  public:
+    enum enumStep {
+      STEP_NONE = 0,
+      STEP_CONNECT = 1,
+      STEP_CLOSE_REQ = 2,
+      STEP_WAIT_IOCP = 3,
+      STEP_WAIT_CLOSE = 4,
+    };
+
+    /* 0004 */ enumStep m_Step;
+    /* 0008 */ unsigned long m_Time;
+
+    // OFFSET: 0x0041EF4C
+    // FUNCTION: fn_00864
+    virtual ~lcProcessStep() {}
+
+    lcProcessStep();
+  };
+
   static CAccountClient* m_cpSelf;
 
-  /* 0034 */ char unknown_0034[0xB0];
+  /* 0034 */ lcProcessStep m_ProcessStep;
+  /* 0040 */ char unknown_0040[0xC];
+  /* 004C */ NMessageQueue m_MessageQueue;
+  /* 0084 */ CAccountClientPacketHandler m_PacketHandler;
+  /* 00E0 */ NStreamObject* m_pStreamObject;
   /* 00E4 */ bool m_bConnected;
+  /* 00E5 */ bool m_bOK;
+  /* 00E8 */ unsigned long m_LastSendTime;
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CAccountClient();
@@ -16,6 +48,9 @@ public:
   virtual void AddDisconnectReqCnt(const char* in_pFileName, const int in_Line);
   virtual void Slot18(SOCKET in_hSocket);
   virtual void Reset();
+
+  void Destroy();
 };
 
 static_assert(offsetof(CAccountClient, m_bConnected) == 0xE4, "");
+static_assert(sizeof(CAccountClient) == 0xEC, "");

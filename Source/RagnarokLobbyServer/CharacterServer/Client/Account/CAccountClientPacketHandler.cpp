@@ -29,6 +29,13 @@ CAccountClientPacketHandler::CAccountClientPacketHandler() : m_pClient(NULL), m_
 // FUNCTION: fn_00900
 CAccountClientPacketHandler::~CAccountClientPacketHandler() {}
 
+// OFFSET: 0x0041FA89
+// FUNCTION: fn_00902
+void CAccountClientPacketHandler::OnConnect() {
+  static_cast<CProcess&>(m_Process).OnConnect();
+  m_LastRecvTime = timeGetTime();
+}
+
 // OFFSET: 0x0041FA9F
 // FUNCTION: fn_00903
 void CAccountClientPacketHandler::OnClose(const char* in_pSourceFileName, int in_SourceLineNum) {

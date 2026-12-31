@@ -51,6 +51,15 @@ NIPAddr CUserProcess::GetIPAddr() {
   return NIPAddr(unknown_002C);
 }
 
+// OFFSET: 0x004115FF
+// FUNCTION: fn_00553
+bool CheckMakeCharJob(int in_nJob) {
+  if (in_nJob != 0 && in_nJob != 4218) {
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x00411619
 // FUNCTION: fn_00554
 std::pair<bool, bool> CheckMakeCharSlot(

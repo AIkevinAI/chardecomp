@@ -1,8 +1,12 @@
+#include <winsock2.h>
+
 #include "UserProcess.h"
 
 #include "CAccessibleMapInfoList.h"
 #include "CZoneServerInfoList.h"
 #include "RagnarokLobbyServer/common/Crypton.h"
+#include "RagnarokLobbyServer/common/CPacketLengthMap.h"
+#include "RagnarokLobbyServer/Network3/Stream.h"
 
 #include <utility>
 #include <vector>
@@ -32,12 +36,15 @@
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
 enum {
+  HEADER_CH_DELETE_CHAR = 0x68,
   HEADER_HC_REFUSE_ENTER = 0x6C,
   HEADER_HC_NOTIFY_ZONESVR = 0x71,
+  HEADER_CH_DELETE_CHAR2 = 0x1FB,
   HEADER_HC_CHARACTER_PASSWORD = 0x23E,
   HEADER_HC_DELETE_CHAR3_CANCEL = 0x82C,
   HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME = 0x840,
   HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_CH_MAKE_CHAR_NOT_STATS = 0x970,
 };
 
 enum {
@@ -165,6 +172,75 @@ BOOL CRestrictedMapNameList::IsExist(const char* in_pMapName, int in_Unused) {
 CHARINFO* CUserProcess::FindCharInfo(DWORD in_dwGID) {
   SyncObject sync(&m_CS.m_cs);
   return GetCharInfoByGID(in_dwGID);
+}
+
+// OFFSET: 0x00415338
+// FUNCTION: fn_00667
+bool CUserProcess::OnRecv(char* buffer, int* len) {
+  DWORD dwSessionID;
+  if (m_pStream == NULL || (dwSessionID = m_pStream->m_dwSessionID) == 0) {
+    return false;
+  }
+
+  int nTotalSize = *len;
+  int nProcessedSize = 0;
+  int nRemainSize;
+  while (nProcessedSize < nTotalSize) {
+    nRemainSize = nTotalSize - nProcessedSize;
+    if (nRemainSize < 2) {
+      break;
+    }
+
+    WORD wPacketType = *reinterpret_cast<WORD*>(buffer);
+    int nPacketSize;
+    CPacketLengthMap::lcFindResult result;
+    result = g_PacketLengthMap.Find(wPacketType);
+    if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_FIXED) {
+      nPacketSize = result.m_Length;
+    } else if (result.m_Type == CPacketLengthMap::lcFindResult::TYPE_VARIABLE) {
+      if (nRemainSize < 4) {
+        break;
+      }
+      nPacketSize = *reinterpret_cast<WORD*>(buffer + 2);
+      if (nPacketSize < result.m_Length) {
+        return false;
+      }
+    } else {
+      CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x195, "recv not defined pkt %d", wPacketType);
+      return false;
+    }
+
+    if (nPacketSize > 1024 || nPacketSize < 2) {
+      return false;
+    }
+    if (nPacketSize > nRemainSize) {
+      break;
+    }
+
+    if (wPacketType != HEADER_CH_MAKE_CHAR_NOT_STATS && wPacketType != HEADER_CH_DELETE_CHAR && wPacketType != HEADER_CH_DELETE_CHAR2) {
+      if (!ProcessPacket(dwSessionID, buffer, wPacketType, nPacketSize)) {
+        return false;
+      }
+    } else {
+      ASYNCPACKET* pPacket = g_AsyncProcessMgr.m_async_packet_pool.Allocate();
+      if (pPacket != NULL) {
+        memset(pPacket, 0, sizeof(ASYNCPACKET));
+        pPacket->dwSessionID = dwSessionID;
+        pPacket->nPacketSize = nPacketSize;
+        memcpy(pPacket->packet, buffer, nPacketSize);
+        pPacket->pProcessPtr = this;
+        pPacket->wPacketType = wPacketType;
+        g_AsyncProcessMgr.PushPacket(pPacket, dwSessionID);
+      } else {
+        CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0x1E0, "%s - g_AsyncProcessMgr.AllocPacket() failed\n", __FUNCTION__);
+      }
+    }
+
+    nProcessedSize += nPacketSize;
+    buffer += nPacketSize;
+  }
+  *len = nProcessedSize;
+  return true;
 }
 
 // OFFSET: 0x004156DA

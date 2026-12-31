@@ -1,5 +1,10 @@
 #include "CStartMapMgr.h"
 
+#include "RagnarokLobbyServer/common/LuaAPI.h"
+#include "RagnarokLobbyServer/common/NLuaState.h"
+
+#include <windows.h>
+
 #include <algorithm>
 #include <new>
 #include <vector>
@@ -117,4 +122,96 @@ bool CStartMapMgr::Init() {
     return true;
   }
   return false;
+}
+
+// OFFSET: 0x0040FE27
+// FUNCTION: fn_00506
+static int SetStartmap(lua_State* L) {
+  if (!fn_01193(L, -7)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 1st is must string").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -6)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 2nd is must number").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -5)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 3rd is must number").c_str());
+    return 2;
+  }
+  if (!fn_01193(L, -4)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 4st is must string").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -3)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 5th is must number").c_str());
+    return 2;
+  }
+  if (!fn_01192(L, -2)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 6th is must number").c_str());
+    return 2;
+  }
+  if (!fn_01193(L, -1)) {
+    fn_01201(L, false);
+    fn_01209(L, FormatLuaResult("argument 7th is must number").c_str());
+    return 2;
+  }
+
+  std::string jobName = fn_01231(L, -7, NULL);
+  int xPos = static_cast<int>(fn_01232(L, -6));
+  int yPos = static_cast<int>(fn_01232(L, -5));
+  std::string mapName = fn_01231(L, -4, NULL);
+  int restartXPos = static_cast<int>(fn_01232(L, -3));
+  int restartYPos = static_cast<int>(fn_01232(L, -2));
+  std::string restartMapName = fn_01231(L, -1, NULL);
+
+  CStartMapMgr::m_cpSelf->SetStartMap(jobName.c_str(), mapName.c_str(), xPos, yPos, restartMapName.c_str(), restartXPos, restartYPos);
+
+  fn_01201(L, true);
+  fn_01209(L, FormatLuaResult("good").c_str());
+  return 2;
+}
+
+// OFFSET: 0x0040FCAA
+// FUNCTION: fn_00505
+bool CStartMapMgr::Load() {
+  NLuaState lua;
+  if (!lua.isOK()) {
+    return false;
+  }
+
+  fn_01239(lua);
+  fn_01202(lua, SetStartmap, 0);
+  fn_01221(lua, LUA_GLOBALSINDEX, "SetStartmap");
+
+  if (fn_01265(lua, m_FileName.c_str()) != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CStartMap", MB_OK);
+    return false;
+  }
+  if (fn_01200(lua, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CStartMap", MB_OK);
+    return false;
+  }
+
+  fn_01185(lua, LUA_GLOBALSINDEX, "main");
+  if (fn_01200(lua, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CStartMap", MB_OK);
+    return false;
+  }
+  if (!fn_01193(lua, -1)) {
+    MessageBoxA(NULL, "second return value is not string...", "CStartMap", MB_OK);
+    return false;
+  }
+  if (!fn_01228(lua, -2)) {
+    std::string error = std::string("error found :") + std::string(fn_01231(lua, -1, NULL));
+    MessageBoxA(NULL, error.c_str(), "CAccountConfigMgr", MB_OK);
+    return false;
+  }
+  return true;
 }

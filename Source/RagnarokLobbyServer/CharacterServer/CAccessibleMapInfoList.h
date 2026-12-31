@@ -26,12 +26,16 @@ struct SACCESSIBLEMAPINFO {
   /* 0004 */ char MapName[16];
 };
 
+struct lua_State;
+
 class CAccessibleMapInfoList {
 public:
   static CAccessibleMapInfoList* m_cpSelf;
 
   static bool CreateInstance();
   static void DestroyInstance();
+  static int InsertEscape(lua_State* L);
+  static int InsertJail(lua_State* L);
 
   /* 0000 */ bool m_bOK;
   /* 0004 */ std::vector<SESCAPEINFO> m_EscapeList;

@@ -1,6 +1,8 @@
 #include "CAccessibleMapInfoList.h"
 #include "CZoneServerInfoList.h"
+#include "SecondPasswdMgr.h"
 #include "RagnarokLobbyServer/common/CMapInfoList.h"
+#include "RagnarokLobbyServer/common/NLuaState.h"
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <stddef.h>
@@ -9,6 +11,24 @@
 
 #include <algorithm>
 #include <new>
+
+static const int LUA_GLOBALSINDEX = -10002;
+
+extern "C" {
+void fn_01185(lua_State* L, int idx, const char* k);
+int fn_01192(lua_State* L, int idx);
+int fn_01193(lua_State* L, int idx);
+int fn_01200(lua_State* L, int nargs, int nresults, int errfunc);
+void fn_01201(lua_State* L, int b);
+void fn_01202(lua_State* L, int (*fn)(lua_State*), int n);
+void fn_01209(lua_State* L, const char* s);
+void fn_01221(lua_State* L, int idx, const char* k);
+int fn_01228(lua_State* L, int idx);
+const char* fn_01231(lua_State* L, int idx, size_t* len);
+double fn_01232(lua_State* L, int idx);
+void fn_01239(lua_State* L);
+int fn_01265(lua_State* L, const char* filename);
+}
 
 C_ASSERT(sizeof(SESCAPEINFO) == 0x24);
 C_ASSERT(sizeof(SACCESSIBLEMAPINFO) == 0x14);
@@ -141,6 +161,48 @@ bool CAccessibleMapInfoList::IsJail(std::string in_MapName) {
   return true;
 }
 
+// OFFSET: 0x0040215E
+// FUNCTION: fn_00066
+bool CAccessibleMapInfoList::LoadAccessibleMapListFromFile() {
+  NLuaState luaState;
+  bool result = false;
+  if (!luaState.isOK()) {
+    return result;
+  }
+
+  fn_01239(luaState);
+  fn_01202(luaState, InsertEscape, 0);
+  fn_01221(luaState, LUA_GLOBALSINDEX, "InsertEscape");
+  fn_01202(luaState, InsertJail, 0);
+  fn_01221(luaState, LUA_GLOBALSINDEX, "InsertJail");
+
+  if (fn_01265(luaState, "AccessibleMaplist.lua") != 0) {
+    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+    return result;
+  }
+  if (fn_01200(luaState, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+    return result;
+  }
+
+  fn_01185(luaState, LUA_GLOBALSINDEX, "main");
+  if (fn_01200(luaState, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+    return result;
+  }
+  if (!fn_01193(luaState, -1)) {
+    MessageBoxA(NULL, "second return value is not string...", "CAccessibleMapInfoList", MB_OK);
+    return result;
+  }
+  if (!fn_01228(luaState, -2)) {
+    std::string error = std::string("error found :") + std::string(fn_01231(luaState, -1, NULL));
+    MessageBoxA(NULL, error.c_str(), "CAccessibleMapInfoList", MB_OK);
+  } else {
+    result = true;
+  }
+  return result;
+}
+
 // OFFSET: 0x004022E9
 // FUNCTION: fn_00067
 bool CAccessibleMapInfoList::UpdateStatus() {
@@ -150,6 +212,8 @@ bool CAccessibleMapInfoList::UpdateStatus() {
   }
   return true;
 }
+
+
 
 // OFFSET: 0x00414A36
 // FUNCTION: fn_00655

@@ -21,7 +21,7 @@ NIPAddr::NIPAddr() : m_IPAddr(0) {}
 
 // OFFSET: 0x00428355
 // FUNCTION: fn_01316
-NIPAddr::~NIPAddr() {}
+inline NIPAddr::~NIPAddr() {}
 
 // OFFSET: 0x004283C1
 // FUNCTION: fn_01318

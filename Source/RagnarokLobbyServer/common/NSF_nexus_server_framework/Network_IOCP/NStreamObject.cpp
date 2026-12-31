@@ -275,6 +275,7 @@ bool NStreamObject::Send(const char* in_pBuf, const unsigned int in_Size) {
 // OFFSET: 0x0044650A
 // FUNCTION: fn_01926
 bool NStreamObject::SendPost() {
+  NStreamOperation* const pOp = &m_SendOperation;
   if (m_SendRefCnt > 0) {
     return true;
   }
@@ -293,7 +294,6 @@ bool NStreamObject::SendPost() {
   if (pData != NULL) {
     memcpy_s(m_SendOperation.m_Buffer, sizeof(m_SendOperation.m_Buffer), pData, sendSize);
 
-    NStreamOperation* const pOp = &m_SendOperation;
     pOp->m_DataLength = sendSize;
     pOp->m_WSABuf.buf = m_SendOperation.m_Buffer;
     pOp->m_WSABuf.len = sendSize;

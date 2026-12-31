@@ -53,6 +53,24 @@
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
 enum {
+  HEADER_CH_ENTER = 0x65,
+  HEADER_CH_SELECT_CHAR = 0x66,
+  HEADER_CH_PING = 0x187,
+  HEADER_CH_CHARACTER_PASSWORD = 0x23B,
+  HEADER_CH_DELETE_CHAR3_RESERVED = 0x827,
+  HEADER_CH_DELETE_CHAR3 = 0x829,
+  HEADER_CH_DELETE_CHAR3_CANCEL = 0x82B,
+  HEADER_CH_SELECT_ACCESSIBLE_MAPNAME = 0x841,
+  HEADER_CH_SECOND_PASSWD_ACK = 0x8B8,
+  HEADER_CH_MAKE_SECOND_PASSWD = 0x8BA,
+  HEADER_CH_DELETE_SECOND_PASSWD = 0x8BC,
+  HEADER_CH_EDIT_SECOND_PASSWD = 0x8BE,
+  HEADER_CH_AVAILABLE_SECOND_PASSWD = 0x8C5,
+  HEADER_CH_REQ_CHANGE_CHARACTER_SLOT = 0x8D4,
+  HEADER_CH_REQ_CHANGE_CHARACTERNAME = 0x8FC,
+  HEADER_CH_DELETE_CHAR3_EXT = 0x98F,
+  HEADER_CH_CHARLIST_REQ = 0x9A1,
+  HEADER_CH_MAKE_CHAR = 0xA39,
   HEADER_CH_DELETE_CHAR = 0x68,
   HEADER_HC_REFUSE_ENTER = 0x6C,
   HEADER_HC_NOTIFY_ZONESVR = 0x71,
@@ -672,6 +690,57 @@ bool CUserProcess::OnRecv(char* buffer, int* len) {
   }
   *len = nProcessedSize;
   return true;
+}
+
+// OFFSET: 0x004154E2
+// FUNCTION: fn_00668
+bool CUserProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize) {
+  if (HEADER_CH_ENTER == wPacketType) {
+    return ProcessPacket_CH_ENTER(dwSessionID, pPacket);
+  }
+  if (!unknown_003D) {
+    return false;
+  }
+
+  switch (wPacketType) {
+    case HEADER_CH_SELECT_CHAR:
+      return ProcessPacket_CH_SELECT_CHAR(dwSessionID, pPacket);
+    case HEADER_CH_PING:
+      return ProcessPacket_CH_PING(dwSessionID, pPacket);
+    case HEADER_CH_CHARACTER_PASSWORD:
+      return ProcessPacket_CH_CHARACTER_PASSWORD(dwSessionID, pPacket);
+    case HEADER_CH_DELETE_CHAR3_RESERVED:
+      return ProcessPacket_CH_DELETE_CHAR3_RESERVED(dwSessionID, pPacket);
+    case HEADER_CH_DELETE_CHAR3:
+      return ProcessPacket_CH_DELETE_CHAR3(dwSessionID, pPacket);
+    case HEADER_CH_DELETE_CHAR3_CANCEL:
+      return ProcessPacket_CH_DELETE_CHAR3_CANCEL(dwSessionID, pPacket);
+    case HEADER_CH_SELECT_ACCESSIBLE_MAPNAME:
+      return ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(dwSessionID, pPacket);
+    case HEADER_CH_SECOND_PASSWD_ACK:
+      return ProcessPacket_CH_Second_Passwd_Ack(dwSessionID, pPacket);
+    case HEADER_CH_MAKE_SECOND_PASSWD:
+      return ProcessPacket_CH_MAKE_Second_Passwd(dwSessionID, pPacket);
+    case HEADER_CH_DELETE_SECOND_PASSWD:
+      return ProcessPacket_CH_DELETE_Second_Passwd(dwSessionID, pPacket);
+    case HEADER_CH_EDIT_SECOND_PASSWD:
+      return ProcessPacket_CH_EDIT_Second_Passwd(dwSessionID, pPacket);
+    case HEADER_CH_NOT_AVAILABLE_SECOND_PASSWD:
+      return ProcessPacket_CH_NOT_Available_Second_Passwd(dwSessionID, pPacket);
+    case HEADER_CH_AVAILABLE_SECOND_PASSWD:
+      return ProcessPacket_CH_Available_Second_Passwd(dwSessionID, pPacket);
+    case HEADER_CH_REQ_CHANGE_CHARACTER_SLOT:
+      return ProcessPacket_CH_REQ_CHANGE_CHARACTER_SLOT(dwSessionID, pPacket);
+    case HEADER_CH_REQ_CHANGE_CHARACTERNAME:
+      return ProcessPacket_ChangeCharacterName(dwSessionID, pPacket);
+    case HEADER_CH_DELETE_CHAR3_EXT:
+      return ProcessPacket_CH_DELETE_CHAR3_EXT(dwSessionID, pPacket);
+    case HEADER_CH_CHARLIST_REQ:
+      return SendCharInfoPerPage();
+    case HEADER_CH_MAKE_CHAR:
+      return OnMakeChar(dwSessionID, pPacket);
+  }
+  return false;
 }
 
 // OFFSET: 0x004156DA

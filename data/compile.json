@@ -31,6 +31,8 @@
   "Source/RagnarokLobbyServer/CharacterServer/CIdentifyEnterTraceLog.cpp": 0,
   "Source/RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
+  "Source/RagnarokLobbyServer/common/CGlobalInfoDB.cpp": 0,
+  "Source/RagnarokLobbyServer/common/IPInfoDB.cpp": 0,
   "Source/RagnarokLobbyServer/common/NFileLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/NIPAddr.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.cpp": 0,

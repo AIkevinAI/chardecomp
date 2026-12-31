@@ -1209,18 +1209,13 @@ void __fastcall fn_00146(std::codecvt<char, char, int>* in_pThis) {
   CCharCodecvtAccess::Destroy(in_pThis);
 }
 
-struct CCharCtypeAccess : std::ctype<char> {
-  // INLINED
-  static void Destroy(std::ctype<char>* in_pThis) {
-    static_cast<CCharCtypeAccess*>(in_pThis)->std::ctype<char>::~ctype();
-  }
+struct SCharCtype : std::ctype<char> {
+  ~SCharCtype();
 };
 
 // OFFSET: 0x00404199
 // FUNCTION: fn_00147
-void __fastcall fn_00147(std::ctype<char>* in_pThis) {
-  CCharCtypeAccess::Destroy(in_pThis);
-}
+SCharCtype::~SCharCtype() {}
 
 
 struct SCharFilebuf : std::basic_filebuf<char> {

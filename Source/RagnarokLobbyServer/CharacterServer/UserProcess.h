@@ -40,6 +40,7 @@ public:
   void Open(unsigned int in_0030, unsigned int in_002C);
   void SetSession(CUserSessionObject* in_pSession);
   NIPAddr GetIPAddr();
+  CHARINFO* GetCharInfoByGID(DWORD in_dwGID);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

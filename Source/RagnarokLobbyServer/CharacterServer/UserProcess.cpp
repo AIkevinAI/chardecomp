@@ -2,6 +2,8 @@
 
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 
+#include <algorithm>
+
 enum {
   HEADER_HC_REFUSE_ENTER = 0x6C,
 };
@@ -40,4 +42,17 @@ void CUserProcess::Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, boo
 // FUNCTION: fn_00688
 void CUserProcess::SetSession(CUserSessionObject* in_pSession) {
   m_pSession = in_pSession;
+}
+
+
+
+// OFFSET: 0x00414A8A
+// FUNCTION: fn_00657
+DWORD GetGIDByCharNum(CCharInfoList& in_CharInfoList, int in_CharNum) {
+  for (CCharInfoList::iterator it = in_CharInfoList.begin(); it != in_CharInfoList.end(); ++it) {
+    if (it->CharNum == in_CharNum) {
+      return it->GID;
+    }
+  }
+  return 0;
 }

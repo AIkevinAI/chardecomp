@@ -1,10 +1,38 @@
 #include "CClientMgr.h"
 
 #include "CClientConnectThread.h"
+#include "RagnarokLobbyServer/CharacterServer/CHsvrSchedulerIdentity.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NOutputTextMgr.h"
+
+#include <new>
 
 // GLOBAL: gl_00092
 CClientMgr* CClientMgr::m_cpSelf = NULL;
+
+namespace {
+class lCRequestConnectTask : public NSchedulerTask<CClientMgr> {
+public:
+  /* 000C */ unsigned int m_ClientID;
+
+  lCRequestConnectTask(unsigned int in_ClientID, unsigned long in_Delay) : m_ClientID(in_ClientID) {
+    CHsvrSchedulerIdentity* identity = CHsvrSchedulerIdentity::m_cpSelf;
+    m_Time = timeGetTime() + in_Delay;
+    m_Identity = identity->Get();
+  }
+
+  virtual bool operator()(CClientMgr* in_cpOwner) {
+    CClient* pClient = in_cpOwner->GetClient(m_ClientID);
+    if (pClient != NULL) {
+      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_IPAddr.m_IPAddr);
+      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0001, pClient->GetMyID(), pClient->m_Port);
+      NMessageMgr::m_cpSelf->Post(CClientConnectThread::m_cpSelf->GetMyID(), 0x6A0002, pClient->GetMyID(), 0);
+    }
+    return true;
+  }
+};
+}
 
 // OFFSET: 0x00421112
 // FUNCTION: fn_00967
@@ -27,6 +55,38 @@ CClient* CClientMgr::GetClient(const unsigned int in_ClientID) {
   return NULL;
 }
 
+// OFFSET: 0x0042124F
+// FUNCTION: fn_00972
+void CClientMgr::OnConnectFail(const unsigned int in_ClientID) {
+  CClient* pClient = this->GetClient(in_ClientID);
+  if (pClient == NULL) {
+    return;
+  }
+
+  NOutputTextMgr::m_cpSelf->InsertFmt("[%s] connect fail %s(%d)",
+                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 181, "[acc connection] [%s] connect fail %s(%d)",
+                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+
+  NMessageMgr::m_cpSelf->Post(this->GetMyID(), 0x690003, pClient->GetMyID(), 0);
+}
+
+// OFFSET: 0x0042135D
+// FUNCTION: fn_00973
+void CClientMgr::OnCreateSocketFail(const unsigned int in_ClientID) {
+  CClient* pClient = this->GetClient(in_ClientID);
+  if (pClient == NULL) {
+    return;
+  }
+
+  NOutputTextMgr::m_cpSelf->InsertFmt("[%s] connect fail(createsocket) %s(%d)",
+                                      std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("Client\\CClientMgr.cpp", 169, "[acc connection] [%s] connect fail(createsocket) %s(%d)",
+                                        std::string(pClient->m_Name).c_str(), std::string(NIPAddrc(pClient->m_IPAddr)).c_str(), pClient->m_Port);
+
+  NMessageMgr::m_cpSelf->Post(this->GetMyID(), 0x690003, pClient->GetMyID(), 0);
+}
+
 // OFFSET: 0x0042146B
 // FUNCTION: fn_00974
 void CClientMgr::OnConnect(const unsigned int in_ClientID, const SOCKET in_hSocket) {
@@ -37,6 +97,7 @@ void CClientMgr::OnConnect(const unsigned int in_ClientID, const SOCKET in_hSock
   }
   pClient->Slot18(in_hSocket);
 }
+
 
 // OFFSET: 0x004216B0
 // FUNCTION: fn_00978

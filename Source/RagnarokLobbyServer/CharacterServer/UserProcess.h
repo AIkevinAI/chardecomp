@@ -63,6 +63,8 @@ public:
   std::tuple<bool, bool, CHARINFO*> AddMakeCharInfo(DWORD in_dwSessionID, const USERINFO& in_UserInfo, int in_nCharNum);
   CHARINFO* GetCharInfoByGID(DWORD in_dwGID);
   bool UpdateMapnameByRestart(int in_CharNum);
+  bool IsExistChar(DWORD in_dwGID);
+  bool LoadCharInfo(DWORD in_dwAID);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

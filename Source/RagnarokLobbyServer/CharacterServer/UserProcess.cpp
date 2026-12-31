@@ -1,11 +1,17 @@
 #include "UserProcess.h"
 
+#include "RagnarokLobbyServer/CharacterServer/Character.h"
+#include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
+#include "RagnarokLobbyServer/CharacterServer/UserList.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 #include "Character.h"
 
 #include <string.h>
+#include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <algorithm>
+
+#include <string.h>
 
 extern "C" __declspec(dllimport) DWORD WINAPI timeGetTime();
 
@@ -92,4 +98,36 @@ bool CUserProcess::UpdateMapnameByRestart(int in_CharNum) {
     return true;
   }
   return false;
+}
+
+struct IsSameGID {
+  DWORD m_dwGID;
+
+  // INLINED
+  bool operator()(const CHARINFO& in_CharInfo) const {
+    return in_CharInfo.GID == m_dwGID;
+  }
+};
+
+// OFFSET: 0x00414B25
+// FUNCTION: fn_00660
+bool CUserProcess::IsExistChar(DWORD in_dwGID) {
+  IsSameGID isSameGID = {in_dwGID};
+  return std::find_if(m_CharInfoList.begin(), m_CharInfoList.end(), isSameGID) != m_CharInfoList.end();
+}
+
+// OFFSET: 0x00414B45
+// FUNCTION: fn_00661
+bool CUserProcess::LoadCharInfo(DWORD in_dwAID) {
+  SyncObject sync(&m_CS.m_cs);
+  m_CharInfoList.clear();
+  return CCharacterDB::m_cpSelf->GetCharInfo(in_dwAID, m_CharInfoList, 1).first;
+}
+
+// OFFSET: 0x00414AB5
+// FUNCTION: fn_00658
+int GetProducibleSlot(DWORD in_dwAID) {
+  USERINFO userInfo;
+  memset(&userInfo, 0, sizeof(userInfo));
+  return CUserList::m_cpSelf->Get(in_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo)) ? g_nDefaultProducibleSlot : 0;
 }

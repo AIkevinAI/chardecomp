@@ -183,7 +183,7 @@ template _Vb_iterator<_Wrap_alloc<allocator<unsigned int> > > NSTL_Copy_backward
 // FUNCTION: fn_01357
 template<class _InIt, class _OutIt>
 _OutIt NSTL_Move_nonscalar(_InIt _First, _InIt _Last, _OutIt _Dest, _Nonscalar_ptr_iterator_tag) {
-  for (; _First != _Last; ++_First, ++_Dest)
+  for (; _First != _Last; ++_Dest, ++_First)
     *_Dest = move(*_First);
   return (_Dest);
 }

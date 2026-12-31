@@ -1,3 +1,4 @@
+#define _USE_32BIT_TIME_T
 #include <winsock2.h>
 
 #include "UserProcess.h"
@@ -22,6 +23,8 @@
 #include "RagnarokLobbyServer/CharacterServer/CharacterDB.h"
 #include "RagnarokLobbyServer/CharacterServer/Server/UserServer/CUserSessionObject.h"
 #include "Character.h"
+#include "RagnarokLobbyServer/CharacterServer/CLoginRequestMgr.h"
+#include "RagnarokLobbyServer/CharacterServer/Client/Account/CAccountClient.h"
 #include "RagnarokLobbyServer/CharacterServer/CForbiddenWord.h"
 #include "RagnarokLobbyServer/CharacterServer/CPreventNameList.h"
 #include "RagnarokLobbyServer/CharacterServer/CharSlotChange.h"
@@ -62,6 +65,9 @@ enum {
   HEADER_HC_NOT_AVAILABLE_SECOND_PASSWD = 0x8C4,
   HEADER_HC_ACK_CHANGE_CHARACTER_SLOT = 0x8D5,
   HEADER_HC_CHAR_INFO = 0x8E3,
+  HEADER_HC_REFUSE_SELECTCHAR = 0x2CA,
+  HEADER_HC_DELETE_CHAR3_RESERVED = 0x828,
+  HEADER_HA_LOGIN = 0x2905,
   HEADER_HC_ACK_CHANGE_CHARACTERNAME = 0x8FD,
   HEADER_CH_MAKE_CHAR_NOT_STATS = 0x970,
   HEADER_HC_CHARLIST_NOTIFY = 0x9A0,
@@ -144,6 +150,59 @@ struct PACKET_HC_CHAR_INFO {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ CHARACTER_INFO CharacterInfo;
 };
+
+struct PACKET_CH_ENTER {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD AuthCode;
+  /* 000A */ DWORD UserLevel;
+  /* 000E */ unsigned short ClientType;
+  /* 0010 */ unsigned char Sex;
+};
+
+C_ASSERT(sizeof(PACKET_CH_ENTER) == 17);
+
+struct PACKET_HA_LOGIN {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD AID;
+  /* 0006 */ DWORD AuthCode;
+  /* 000A */ bool Sex;
+  /* 000B */ DWORD UserCount;
+  /* 000F */ int ServerSID;
+  /* 0013 */ DWORD IP;
+};
+
+C_ASSERT(sizeof(PACKET_HA_LOGIN) == 23);
+
+struct PACKET_CH_DELETE_CHAR3_RESERVED {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD GID;
+};
+
+C_ASSERT(sizeof(PACKET_CH_DELETE_CHAR3_RESERVED) == 6);
+
+struct PACKET_HC_DELETE_CHAR3_RESERVED {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ DWORD GID;
+  /* 0006 */ int Result;
+  /* 000A */ int RemainTime;
+};
+
+C_ASSERT(sizeof(PACKET_HC_DELETE_CHAR3_RESERVED) == 14);
+
+struct PACKET_CH_SELECT_CHAR {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned char CharNum;
+};
+
+C_ASSERT(sizeof(PACKET_CH_SELECT_CHAR) == 3);
+
+struct PACKET_HC_REFUSE_SELECTCHAR {
+  /* 0000 */ unsigned short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+};
+
+C_ASSERT(sizeof(PACKET_HC_REFUSE_SELECTCHAR) == 3);
 
 struct PACKET_CH_REQ_CHANGE_CHARACTER_SLOT {
   /* 0000 */ unsigned short PacketType;
@@ -1532,5 +1591,313 @@ bool CUserProcess::SortCharSlot(int in_nExceptCharNum) {
   notifyPacket.PageCount = (g_nMaxUserSlot + 2) / 3;
   Send(reinterpret_cast<char*>(&notifyPacket), sizeof(notifyPacket), m_dwSessionID, false);
   m_SendChar.Reset();
+  return true;
+}
+
+// OFFSET: 0x00416273
+// FUNCTION: fn_00674
+bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_DELETE_CHAR3_RESERVED* p = reinterpret_cast<const PACKET_CH_DELETE_CHAR3_RESERVED*>(in_pPacket);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xB67, "[CDRF]-Not Find! AID(%d)\n", m_dwAID);
+    return false;
+  }
+  if (!userInfo.bAuthSecondPW) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0xB6E, "%s - (reason:Not Authenticate SecondPW) AID(%d)", __FUNCTION__, userInfo.AID);
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0};
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (!g_bDeleteCharacter) {
+    PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+    packet.GID = p->GID;
+    packet.Result = 2;
+    packet.RemainTime = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  CHARINFO* pCharInfo = FindCharInfo(p->GID);
+  if (pCharInfo == NULL) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xB98, "[CDRF]-MistMatch  AID(%d) GID(%d)\n", m_dwAID, p->GID);
+    return false;
+  }
+
+  __time32_t now = _time32(NULL);
+  std::pair<bool, int> result = CCharacterDB::m_cpSelf->UpdateDeleteReservedDate(pCharInfo->AID, pCharInfo->GID, now);
+  if (!result.first) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0xBA2, "reason:DelReserved DB Problem!! AID(%d), GID(%d)", pCharInfo->AID, pCharInfo->GID);
+    PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+    packet.GID = p->GID;
+    packet.Result = 3;
+    packet.RemainTime = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 1) {
+    PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+    packet.GID = p->GID;
+    packet.Result = 4;
+    packet.RemainTime = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 2) {
+    PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+    packet.GID = p->GID;
+    packet.Result = 5;
+    packet.RemainTime = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+  if (result.second == 3) {
+    PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+    packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+    packet.GID = p->GID;
+    packet.Result = 6;
+    packet.RemainTime = 0;
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  pCharInfo->DeleteReservedDate = now;
+  PACKET_HC_DELETE_CHAR3_RESERVED packet = {0};
+  packet.PacketType = HEADER_HC_DELETE_CHAR3_RESERVED;
+  packet.GID = p->GID;
+  packet.Result = 1;
+  packet.RemainTime = max(1, InstanceCCharacterConfig()->GetCharacterDeleteDelaySecond(GetIPAddr()) - time(NULL) + pCharInfo->DeleteReservedDate);
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  return true;
+}
+
+// OFFSET: 0x00417E14
+// FUNCTION: fn_00682
+bool CUserProcess::ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_ENTER* p = reinterpret_cast<const PACKET_CH_ENTER*>(in_pPacket);
+
+  if (m_pSession->m_DisconnectTime > 0 && m_pSession->m_DisconnectType == 1) {
+    m_pSession->SetDisconnectTime(0, 0);
+  }
+
+  // GLOBAL: gl_00236
+  static CZoneServerInfoList* pZoneServerInfoList = CZoneServerInfoList::m_cpSelf;
+  // GLOBAL: gl_00237
+  static int nServerSID = CServerInfoList::m_cpSelf->GetSID(g_dwServerIP, 2);
+
+  CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x46C, GetIPAddr(), "recv HEADER_CH_ENTER");
+  if (unknown_003C) {
+    CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x487, GetIPAddr(), "fail duplicate auth request");
+    return false;
+  }
+  m_CS.Enter();
+  unknown_003C = 1;
+  m_CS.Leave();
+
+  DWORD dwUserCount = pZoneServerInfoList->GetTotalUserCount();
+
+  CLoginRequestMgr::lcRequest request = {0};
+  request.unknown_0008 = p->AuthCode;
+  request.unknown_000C = m_dwIP;
+  request.unknown_0004 = in_dwSessionID;
+  request.m_pProcess = this;
+  CLoginRequestMgr::m_cpSelf->Push(p->AID, request);
+
+  if (g_nMaxConnectWorldUser > 0 && dwUserCount >= static_cast<DWORD>(g_nMaxConnectWorldUser)) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp",
+      0x4E3,
+      "BAN_MAX_CONNECT_USER_COUNT : AID[%d], CurUserCount[%d], SetUserCount[%d]",
+      p->AID,
+      dwUserCount,
+      g_nMaxConnectWorldUser);
+
+    DWORD dwAID = p->AID;
+    Send(reinterpret_cast<char*>(&dwAID), sizeof(dwAID), in_dwSessionID, false);
+
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0x6F};
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  PACKET_HA_LOGIN packet;
+  memset(&packet, 0, sizeof(packet));
+  packet.PacketType = HEADER_HA_LOGIN;
+  packet.AID = p->AID;
+  packet.AuthCode = p->AuthCode;
+  packet.IP = m_dwIP;
+  packet.ServerSID = nServerSID;
+  packet.UserCount = dwUserCount;
+  packet.Sex = p->Sex ? true : false;
+  CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
+  CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x520, GetIPAddr(), "send ASVR HA_LOGIN AID(%d)", packet.AID);
+  return true;
+}
+
+// OFFSET: 0x004180EA
+// FUNCTION: fn_00684
+bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_pPacket) {
+  const PACKET_CH_SELECT_CHAR* p = reinterpret_cast<const PACKET_CH_SELECT_CHAR*>(in_pPacket);
+
+  // GLOBAL: gl_00241
+  static CMapInfoList* pMapServerList = CMapInfoList::m_cpSelf;
+  // GLOBAL: gl_00242
+  static CZoneServerInfoList* pZoneInfoList = CZoneServerInfoList::m_cpSelf;
+  // GLOBAL: gl_00243
+  static CCharacterDB* pSelectCharDB = CCharacterDB::m_cpSelf;
+
+  CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x53B, GetIPAddr(), "[%d] recv CH_SELECT_CHAR", m_dwAID);
+
+  USERINFO userInfo = {0};
+  if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
+    return false;
+  }
+  if (!m_SendChar.m_bComplete) {
+    return false;
+  }
+  if (!userInfo.bAuthSecondPW) {
+    PACKET_HC_REFUSE_ENTER packet = {HEADER_HC_REFUSE_ENTER, 0};
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    CloseOuter(in_dwSessionID, 5000);
+    return true;
+  }
+
+  if (g_nServerType == 0 || g_nServerType == 2) {
+    if (p->CharNum >= g_nMaxUserSlot) {
+      PACKET_HC_REFUSE_SELECTCHAR packet = {HEADER_HC_REFUSE_SELECTCHAR, 0};
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcess.cpp",
+        0x595,
+        "HEADER_HC_REFUSE_SELECTCHAR(%d) by over slotNum(%d:%d:%d) in free",
+        userInfo.AID,
+        p->CharNum,
+        g_nNormalUserSlot,
+        g_nPremiumUserSlot);
+      return true;
+    }
+  } else if (g_nServerType == 1) {
+    if (p->CharNum >= g_nNormalUserSlot + g_nBillUserSlot) {
+      PACKET_HC_REFUSE_SELECTCHAR packet = {HEADER_HC_REFUSE_SELECTCHAR, 0};
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+      CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x5A6, GetIPAddr(), "[%d] fail selected character slot over", m_dwAID);
+      return true;
+    }
+  }
+
+  int nCharIndex = 0;
+  unknown_005C = true;
+  for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it) {
+    if (it->GID != 0 && it->CharNum == p->CharNum) {
+      break;
+    }
+    ++nCharIndex;
+  }
+  if (nCharIndex >= g_nMaxUserSlot) {
+    CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x5D8, GetIPAddr(), "[%d] fail max character slot over", m_dwAID);
+    return false;
+  }
+
+  CHARINFO charInfo = m_CharInfoList[nCharIndex];
+  if (charInfo.DeleteReservedDate != 0) {
+    return false;
+  }
+  charInfo.mapname[16] = '\0';
+  if (g_RestrictedMapNameList.IsExist(charInfo.mapname, 16)) {
+    pSelectCharDB->UpdateMapName(charInfo.GID, charInfo.restartMapname);
+    if (!UpdateMapnameByRestart(nCharIndex)) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "UserProcess.cpp", 0x610, "%s(%d) - nSelCharIdx < 0 || nSelCharIdx > CHARINFO_SLOT_COUNT  => [%d]", nCharIndex);
+    }
+    memcpy(charInfo.mapname, charInfo.restartMapname, 16);
+    charInfo.mapname[15] = '\0';
+  }
+
+  if (g_bUseCharacterPassword) {
+    if (IsCharPasswdAuthed(charInfo.AID, charInfo.CharNum) == 1) {
+      int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.unknown_0110);
+      if (nServerID == -1) {
+        unknown_005C = false;
+        return false;
+      }
+      SZONESERVERINFO zoneServerInfo;
+      if (!pZoneInfoList->GetZoneServerInfo(nServerID, &zoneServerInfo)) {
+        return false;
+      }
+      USERINFO currentUserInfo;
+      if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&currentUserInfo))) {
+        return false;
+      }
+      currentUserInfo.unknown_0008 = charInfo.GID;
+      currentUserInfo.unknown_000C = charInfo.CharNum;
+      SetUserInfoServerID(&currentUserInfo, nServerID);
+      currentUserInfo.unknown_0080 = m_dwIP;
+      CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(currentUserInfo));
+
+      PACKET_HC_NOTIFY_ZONESVR packet = {0};
+      packet.PacketType = HEADER_HC_NOTIFY_ZONESVR;
+      packet.GID = charInfo.GID;
+      packet.IP = zoneServerInfo.IP;
+      packet.Port = zoneServerInfo.Port;
+      memcpy(packet.MapName, charInfo.mapname, sizeof(packet.MapName));
+      Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+      CloseOuter(in_dwSessionID, 5000);
+      return true;
+    }
+
+    unknown_0078 = nCharIndex;
+    unknown_007C = 0;
+    PACKET_HC_CHARACTER_PASSWORD packet;
+    packet.PacketType = HEADER_HC_CHARACTER_PASSWORD;
+    packet.Result = 1;
+    packet.unknown_0004 = rand() % 100000000;
+    unknown_0064 = packet.unknown_0004;
+    if (pSelectCharDB->CheckCharacterPassword(charInfo.GID, -1) == true) {
+      packet.Result = 0;
+    } else {
+      packet.Result = 1;
+    }
+    Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+    return true;
+  }
+
+  int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.unknown_0110);
+  if (nServerID == -1) {
+    CCriticalErrorLog::m_cpSelf->WriteFmt(
+      "UserProcess.cpp", 0x72F, "SelectCharacter - %s: Get Map SID Error MapName(%s)\n", charInfo.charname, charInfo.mapname);
+    return false;
+  }
+  if (!CheckAccessibleMap(in_dwSessionID, charInfo.GID, charInfo.mapname, charInfo.unknown_0110)) {
+    return true;
+  }
+  SZONESERVERINFO zoneServerInfo;
+  memset(&zoneServerInfo, 0, sizeof(zoneServerInfo));
+  if (!pZoneInfoList->GetZoneServerInfo(nServerID, &zoneServerInfo)) {
+    return false;
+  }
+  userInfo.unknown_0008 = charInfo.GID;
+  userInfo.unknown_000C = charInfo.CharNum;
+  SetUserInfoServerID(&userInfo, nServerID);
+  userInfo.unknown_0080 = m_dwIP;
+  CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
+
+  PACKET_HC_NOTIFY_ZONESVR packet = {0};
+  packet.PacketType = HEADER_HC_NOTIFY_ZONESVR;
+  packet.GID = charInfo.GID;
+  packet.IP = zoneServerInfo.IP;
+  packet.Port = zoneServerInfo.Port;
+  memcpy(packet.MapName, charInfo.mapname, sizeof(packet.MapName));
+  Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
+  CEnterTraceLog::GetObj()->WriteFmt(
+    "UserProcess.cpp", 0x786, GetIPAddr(), "[%d] send ZSVR info %s(%d)", m_dwAID, NIPAddrc(NIPAddr(packet.IP)), packet.Port);
+  CloseOuter(in_dwSessionID, 5000);
   return true;
 }

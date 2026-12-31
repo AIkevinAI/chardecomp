@@ -68,7 +68,7 @@ public:
   /* 003D */ bool unknown_003D;
   /* 003E */ char unknown_003E[0x1A];
   /* 0058 */ int unknown_0058;
-  /* 005C */ char unknown_005C[4];
+  /* 005C */ bool unknown_005C;
   /* 0060 */ DWORD m_dwAID;
   /* 0064 */ int unknown_0064;
   /* 0068 */ char unknown_0068[4];
@@ -105,6 +105,9 @@ public:
   bool UpdateCharStartMap(int in_nCount);
   void OnAccountPacket(short* in_pPacket, int in_dwSessionID);
   bool SendCharInfo(int in_GID);
+  bool ProcessPacket_CH_DELETE_CHAR3_RESERVED(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket);
+  bool ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_REQ_CHANGE_CHARACTER_SLOT(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_ChangeCharacterName(DWORD in_dwSessionID, char* in_pPacket);
   bool SortCharSlot(int in_nExceptCharNum);

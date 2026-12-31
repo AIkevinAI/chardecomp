@@ -115,6 +115,9 @@ std::map<int, std::map<int, int> > g_CharPasswdMap;
 // GLOBAL: gl_00210
 bool g_bDeleteCharacter;
 
+// GLOBAL: gl_00206
+CRestrictedMapNameList g_RestrictedMapNameList;
+
 // GLOBAL: gl_00094
 bool g_bMakeCharacter = false;
 
@@ -126,6 +129,9 @@ bool g_bUseCharacterPassword;
 
 // GLOBAL: gl_00178
 DWORD g_dwServerIP;
+
+// GLOBAL: gl_00203
+int g_nMaxConnectWorldUser;
 
 // GLOBAL: gl_00095
 int g_nServerType;

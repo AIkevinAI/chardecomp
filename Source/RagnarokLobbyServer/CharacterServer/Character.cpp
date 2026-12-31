@@ -1196,18 +1196,13 @@ void __fastcall fn_00145(std::basic_streambuf<char>* in_pThis) {
   in_pThis->std::basic_streambuf<char>::~basic_streambuf();
 }
 
-struct CCharCodecvtAccess : std::codecvt<char, char, int> {
-  // INLINED
-  static void Destroy(std::codecvt<char, char, int>* in_pThis) {
-    static_cast<CCharCodecvtAccess*>(in_pThis)->std::codecvt<char, char, int>::~codecvt();
-  }
+struct SCharCodecvt : std::codecvt<char, char, int> {
+  ~SCharCodecvt();
 };
 
 // OFFSET: 0x00404160
 // FUNCTION: fn_00146
-void __fastcall fn_00146(std::codecvt<char, char, int>* in_pThis) {
-  CCharCodecvtAccess::Destroy(in_pThis);
-}
+SCharCodecvt::~SCharCodecvt() {}
 
 struct SCharCtype : std::ctype<char> {
   ~SCharCtype();

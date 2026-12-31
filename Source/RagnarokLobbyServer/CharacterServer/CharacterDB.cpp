@@ -282,7 +282,7 @@ BOOL CCharacterDB::MakeCharInfo(CHARINFO& in_Info) {
     return FALSE;
   }
 
-  while ((ret = handler.MoreResults()) != SQL_NO_DATA) {
+  while (SQL_NO_DATA != (ret = handler.MoreResults())) {
     if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
       CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 245, "%s", handler.GetErrorString().c_str());
       handler.Disconnect();
@@ -436,7 +436,7 @@ std::pair<bool, int> CCharacterDB::UpdateDeleteReservedDate(int in_AID, int in_G
     return std::make_pair(false, -1);
   }
 
-  while ((ret = handler.MoreResults()) != SQL_NO_DATA) {
+  while (SQL_NO_DATA != (ret = handler.MoreResults())) {
     if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
       CCriticalErrorLog::m_cpSelf->WriteFmtAlways("CharacterDB.cpp", 433, "%s", handler.GetErrorString().c_str());
       handler.Disconnect();

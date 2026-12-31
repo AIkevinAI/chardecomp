@@ -687,3 +687,43 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
   }
   return 0;
 }
+
+// OFFSET: 0x00408049
+// FUNCTION: fn_00263
+void lcSetWindowTitle() {
+  std::string title;
+  char szVersion[MAX_PATH] = {0};
+  _snprintf(szVersion, sizeof(szVersion), "CHR - INTERNATIONAL SC%d.%d", 14, 2);
+  title = std::string(szVersion);
+
+  std::string serverType("NORMAL");
+  if (g_nServerType == 0) {
+    serverType = "FREE";
+  } else if (g_nServerType == 1) {
+    serverType = "BILL";
+  } else if (g_nServerType == 2) {
+    serverType = "PREMIUM";
+  } else if (g_nServerType == 3) {
+    serverType = "UNION";
+  }
+
+  char szServerName[sizeof(g_ServerInfo.Name) + 1] = {0};
+  memcpy_s(szServerName, sizeof(szServerName), g_ServerInfo.Name, sizeof(g_ServerInfo.Name));
+  std::string serverName(szServerName);
+
+  std::string unused;
+  std::string indoor;
+  if (CCharacterConfig::m_cpSelf->IsGravityIndoorVer()) {
+    indoor = "INDOOR";
+  }
+
+  title += std::string(" ") + serverType;
+  if (!serverName.empty()) {
+    title += std::string(" ") + serverName;
+  }
+  if (!indoor.empty()) {
+    title += std::string(" - ") + indoor;
+  }
+  title += std::string(" (") + std::string("Feb  5 2020 08:55:01") + std::string(")");
+  SetWindowTextA(g_hWnd, title.c_str());
+}

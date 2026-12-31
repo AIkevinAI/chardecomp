@@ -58,6 +58,7 @@ void CleanUp();
 void ClearCharPasswdMap(int in_AID);
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow);
 BOOL IsCharPasswdAuthed(int in_AID, int in_GID);
+void lcSetWindowTitle();
 void MakeCharacterInfo(const NIPAddr in_IPAddr, const CHARINFO* in_pCharInfo, CHARACTER_INFO* out_pCharacterInfo);
 ATOM MyRegisterClass(HINSTANCE hInstance);
 void OnPaint(HWND hWnd);

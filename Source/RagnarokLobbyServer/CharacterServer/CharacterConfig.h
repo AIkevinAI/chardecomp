@@ -42,6 +42,11 @@ public:
   std::string GetCharacterLogDBPW();
   std::string GetGlobalDBPW();
   std::string GetIPInfoDBPW();
+
+  // INLINED
+  bool IsGravityIndoorVer() const {
+    return m_bGravityIndoorVer;
+  }
 };
 
 // INLINED

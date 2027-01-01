@@ -46,6 +46,7 @@
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
 #include <algorithm>
+#include <iterator>
 #include <malloc.h>
 #include <string>
 
@@ -670,7 +671,12 @@ struct CVectorUcopy {
 
 // OFFSET: 0x00414343
 // FUNCTION: fn_00631
-SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest, void* in_pAlloc, SACCESSIBLEMAPINFO* in_pTag) {
+SACCESSIBLEMAPINFO* fn_00631(
+  std::move_iterator<SACCESSIBLEMAPINFO*> in_pFirst,
+  std::move_iterator<SACCESSIBLEMAPINFO*> in_pLast,
+  SACCESSIBLEMAPINFO* in_pDest,
+  void* in_pAlloc,
+  SACCESSIBLEMAPINFO* in_pTag) {
   try {
     for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
       if (in_pDest != NULL) {
@@ -687,7 +693,7 @@ SACCESSIBLEMAPINFO* fn_00631(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* 
 // FUNCTION: fn_00628
 SACCESSIBLEMAPINFO* CVectorUcopy::fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
   char alloc;
-  return fn_00631(in_pFirst, in_pLast, in_pDest, &alloc, in_pDest);
+  return fn_00631(std::make_move_iterator(in_pFirst), std::make_move_iterator(in_pLast), in_pDest, &alloc, in_pDest);
 }
 
 // OFFSET: 0x0041440B

@@ -11,11 +11,14 @@ public:
   // INLINED
   CSubRef(CStream* pStream) : m_pStream(pStream) {}
 
-  // INLINED
-  ~CSubRef() {
-    m_pStream->SubRef();
-  }
+  ~CSubRef();
 };
+
+// OFFSET: 0x00459187
+// FUNCTION: fn_03484
+inline CSubRef::~CSubRef() {
+  m_pStream->SubRef();
+}
 
 // OFFSET: 0x00459194
 // FUNCTION: fn_02575

@@ -12,6 +12,24 @@
 
 using namespace std;
 
+// OFFSET: 0x0042D49F
+// FUNCTION: fn_03483
+template <>
+bool std::_Parser<const char*, char, std::regex_traits<char> >::_IdentityEscape() {
+  if (!(((_L_flags & _L_ident_ECMA) && !_Traits.isctype(_Char, regex_traits<char>::_Ch_alnum) && _Char != '_') ||
+        (!(_L_flags & _L_ident_ECMA) &&
+         (_Char == '.' || _Char == '[' || _Char == '\\' || _Char == '*' || _Char == '|' || _Char == '^' || _Char == '$')) ||
+        ((_L_flags & _L_ident_ERE) &&
+         (_Char == '(' || _Char == ')' || _Char == '+' || _Char == '?' || _Char == '{' || _Char == '}')) ||
+        ((_L_flags & _L_ident_awk) && (_Char == '"' || _Char == '/')))) {
+    return false;
+  }
+  _Val = _Char;
+  _Next();
+  return true;
+}
+
+
 // OFFSET: 0x00428DFA
 // FUNCTION: fn_01333
 // OFFSET: 0x00428E45

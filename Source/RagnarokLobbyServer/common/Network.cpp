@@ -111,16 +111,17 @@ DWORD CNetwork::GetLocalIP(bool bPublic) {
     return 0;
   }
 
+  char**& addresses = h->h_addr_list;
   DWORD dwIP = 0;
   for (int i = 0; h->h_addr_list[i] != NULL; ++i) {
-    dwIP = ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+    dwIP = reinterpret_cast<const in_addr*>(addresses[i])->s_addr;
     if (this->IsPrivateIP(dwIP)) {
       if (bPublic == false) {
-        return ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+        return reinterpret_cast<const in_addr*>(addresses[i])->s_addr;
       }
     } else {
       if (bPublic == true) {
-        return ((in_addr*)h->h_addr_list[i])->S_un.S_addr;
+        return reinterpret_cast<const in_addr*>(addresses[i])->s_addr;
       }
     }
   }

@@ -580,15 +580,18 @@ int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, 
 // OFFSET: 0x00419E98
 // FUNCTION: fn_00722
 std::vector<char> MakePacket2ABB(const SUSER_DATA& in_UserData, bool in_b0008) {
-  PACKET_2ABB packet;
-  memset(&packet, 0, sizeof(packet));
+  PACKET_2ABB packet = {0};
   packet.PacketType = 0x2ABB;
   packet.unknown_0009 = 100;
   packet.unknown_000D = 100;
   packet.unknown_0011 = 100;
+  int value = 300;
   packet.unknown_0008 = in_b0008;
   packet.AID = in_UserData.AID;
-  packet.unknown_0015 = g_ServerConfig.ServerType != 0 ? 600 : 300;
+  if (g_ServerConfig.ServerType) {
+    value = 600;
+  }
+  packet.unknown_0015 = value;
 
   std::vector<char> buffer;
   buffer.insert(buffer.end(), reinterpret_cast<char*>(&packet), reinterpret_cast<char*>(&packet) + sizeof(packet));

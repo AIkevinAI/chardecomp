@@ -9,7 +9,7 @@
 struct SMAPINFO {
   /* 0000 */ int ZSID;
   /* 0004 */ char MapName[16];
-  /* 0014 */ int unknown_0014;
+  /* 0014 */ int MapID;
   /* 0018 */ int Type;
 };
 

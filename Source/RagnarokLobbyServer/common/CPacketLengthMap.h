@@ -7,14 +7,14 @@ public:
   struct lcPacketLength {
     /* 0000 */ int m_Length;
     /* 0004 */ int m_MinLength;
-    /* 0008 */ int unknown_0008;
+    /* 0008 */ int m_ReplayFactor;
 
     // INLINED
-    lcPacketLength(int in_Length, int in_MinLength, int in_Unknown) : m_Length(in_Length), m_MinLength(in_MinLength), unknown_0008(in_Unknown) {}
+    lcPacketLength(int in_Length, int in_MinLength, int in_ReplayFactor) : m_Length(in_Length), m_MinLength(in_MinLength), m_ReplayFactor(in_ReplayFactor) {}
 
     // INLINED
     ~lcPacketLength() {
-      int u0 = m_Length + m_MinLength + unknown_0008;
+      int u0 = m_Length + m_MinLength + m_ReplayFactor;
       (void)u0;
     }
   };
@@ -37,7 +37,7 @@ public:
   CPacketLengthMap();
   ~CPacketLengthMap();
 
-  void Insert(int in_PacketID, int in_Length, int in_MinLength, int in_Unknown);
+  void Insert(int in_PacketID, int in_Length, int in_MinLength, int in_ReplayFactor);
   void InsertServerPacketLength();
   void InsertClientPacketLength();
   void InsertExtendedClientPacketLength();

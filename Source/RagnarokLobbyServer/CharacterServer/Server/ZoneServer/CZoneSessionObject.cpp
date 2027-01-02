@@ -7,7 +7,7 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkLog.h"
 
 #pragma pack(push, 1)
-struct PACKET_2A24 {
+struct PACKET_HZ_ZSVR_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ int ServerID;
   /* 0006 */ bool bConnected;
@@ -88,7 +88,7 @@ void CZoneSessionObject::ProcessClose() {
     int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_IPAddr.m_IPAddr, m_PacketHandler.m_Process.m_nPort);
     CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 0);
 
-    PACKET_2A24 packet;
+    PACKET_HZ_ZSVR_INFO packet;
     packet.PacketType = 0x2A24;
     packet.ServerID = nServerID;
     packet.bConnected = false;

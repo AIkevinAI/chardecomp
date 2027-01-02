@@ -11,18 +11,18 @@
 class CIntSetAndListMap : public CSingleton<CIntSetAndListMap> {
 public:
   struct lcListEntry {
-    /* 0000 */ std::list<int> unknown_0000;
+    /* 0000 */ std::list<int> m_List;
   };
 
   struct lcListTable {
-    /* 0000 */ std::unordered_map<int, lcListEntry> unknown_0000;
+    /* 0000 */ std::unordered_map<int, lcListEntry> m_ListMap;
   };
 
   static CIntSetAndListMap* m_cpSelf;
 
   /* 0000 */ int unknown_0000[3];
-  /* 000C */ std::set<int> unknown_000C;
-  /* 0014 */ lcListTable unknown_0014;
+  /* 000C */ std::set<int> m_IntSet;
+  /* 0014 */ lcListTable m_ListTable;
 
   CIntSetAndListMap();
   ~CIntSetAndListMap();

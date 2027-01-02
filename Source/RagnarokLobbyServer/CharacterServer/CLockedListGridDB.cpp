@@ -3,7 +3,7 @@
 #include <stddef.h>
 
 C_ASSERT(offsetof(CLockedListGridDB, m_cs) == 0x20);
-C_ASSERT(offsetof(CLockedListGridDB, unknown_00CC) == 0xCC);
+C_ASSERT(offsetof(CLockedListGridDB, m_ListGrid) == 0xCC);
 
 // GLOBAL: gl_00250
 CLockedListGridDB* CLockedListGridDB::m_cpSelf = NULL;

@@ -10,9 +10,9 @@ class CLoginRequestMgr {
 public:
   struct lcRequest {
     /* 0000 */ CUserProcess* m_pProcess;
-    /* 0004 */ int unknown_0004;
-    /* 0008 */ int unknown_0008;
-    /* 000C */ int unknown_000C;
+    /* 0004 */ int m_SessionID;
+    /* 0008 */ int m_AuthCode;
+    /* 000C */ int m_IP;
   };
 
   typedef std::map<unsigned long, lcRequest> REQUESTCONTAINER;

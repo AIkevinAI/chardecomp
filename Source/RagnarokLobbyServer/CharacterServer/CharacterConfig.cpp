@@ -124,9 +124,9 @@ std::pair<bool, std::string> CCharacterConfig::InitDBPW() {
   m_CharacterDBPW = gameResult.second;
   m_CharacterLogDBPW = gameResult.second;
   m_IPInfoDBPW = gameResult.second;
-  m_unknown_01B0 = gameResult.second;
-  m_unknown_01C8 = gameResult.second;
-  m_unknown_01E0 = gameResult.second;
+  m_GameDBPW1 = gameResult.second;
+  m_GameDBPW2 = gameResult.second;
+  m_GameDBPW3 = gameResult.second;
 
   const char* userPassword = GetInfo("USER_DBPW");
   if (userPassword == NULL) {
@@ -159,45 +159,45 @@ bool CCharacterConfig::LoadConfigFile() {
     return false;
   }
 
-  fn_01239(lua);
-  fn_01202(lua, SetSecretScanSystemLogOutput, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemLogOutput");
-  fn_01202(lua, GravityIndoorVer, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "GravityIndoorVer");
-  fn_01202(lua, SetSecretScanSystemActive, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemActive");
-  fn_01202(lua, SetSecretScanSystemServerCommunicationTimeOutSEC, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemServerCommunicationTimeOutSEC");
-  fn_01202(lua, SetOutputCriticalLog, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetOutputCriticalLog");
-  fn_01202(lua, SetDefaultMaxStoreCnt, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetDefaultMaxStoreCnt");
-  fn_01202(lua, SetFatigue, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetFatigue");
-  fn_01202(lua, TribeCharMakeBlock_Add, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "TribeCharMakeBlock_Add");
+  luaL_openlibs(lua);
+  lua_pushcclosure(lua, SetSecretScanSystemLogOutput, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemLogOutput");
+  lua_pushcclosure(lua, GravityIndoorVer, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "GravityIndoorVer");
+  lua_pushcclosure(lua, SetSecretScanSystemActive, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemActive");
+  lua_pushcclosure(lua, SetSecretScanSystemServerCommunicationTimeOutSEC, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetSecretScanSystemServerCommunicationTimeOutSEC");
+  lua_pushcclosure(lua, SetOutputCriticalLog, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetOutputCriticalLog");
+  lua_pushcclosure(lua, SetDefaultMaxStoreCnt, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetDefaultMaxStoreCnt");
+  lua_pushcclosure(lua, SetFatigue, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetFatigue");
+  lua_pushcclosure(lua, TribeCharMakeBlock_Add, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "TribeCharMakeBlock_Add");
 
-  if (fn_01265(lua, s_pConfigFileName) != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
+  if (luaL_loadfile(lua, s_pConfigFileName) != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
     return false;
   }
-  if (fn_01200(lua, 0, 0, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
-    return false;
-  }
-
-  fn_01185(lua, LUA_GLOBALSINDEX, "main");
-  if (fn_01200(lua, 0, 2, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
+  if (lua_pcall(lua, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
     return false;
   }
 
-  if (!fn_01193(lua, -1)) {
+  lua_getfield(lua, LUA_GLOBALSINDEX, "main");
+  if (lua_pcall(lua, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CAccountConfigMgr", MB_OK);
+    return false;
+  }
+
+  if (!lua_isstring(lua, -1)) {
     MessageBoxA(NULL, "second return value is not string...", "CAccountConfigMgr", MB_OK);
     return false;
   }
-  if (!fn_01228(lua, -2)) {
-    const std::string message = std::string("error found :") + std::string(fn_01231(lua, -1, NULL));
+  if (!lua_toboolean(lua, -2)) {
+    const std::string message = std::string("error found :") + std::string(lua_tolstring(lua, -1, NULL));
     MessageBoxA(NULL, message.c_str(), "CAccountConfigMgr", MB_OK);
     return false;
   }
@@ -218,115 +218,115 @@ void CCharacterConfig::Open(const char* pszScript) {
 // OFFSET: 0x00409C71
 // FUNCTION: fn_00302
 int CCharacterConfig::GravityIndoorVer(lua_State* L) {
-  if (fn_01236(L, -1) != LUA_TBOOLEAN) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must boolean"));
+  if (lua_type(L, -1) != LUA_TBOOLEAN) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must boolean"));
     return 2;
   }
 
-  m_cpSelf->m_bGravityIndoorVer = fn_01228(L, -1) != 0;
-  fn_01201(L, true);
-  fn_01209(L, FormatText("good"));
+  m_cpSelf->m_bGravityIndoorVer = lua_toboolean(L, -1) != 0;
+  lua_pushboolean(L, true);
+  lua_pushstring(L, FormatText("good"));
   return 2;
 }
 
 // OFFSET: 0x00409CDF
 // FUNCTION: fn_00303
 int CCharacterConfig::SetDefaultMaxStoreCnt(lua_State* L) {
-  if (!fn_01192(L, -1)) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must number"));
+  if (!lua_isnumber(L, -1)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must number"));
     return 2;
   }
 
-  m_cpSelf->m_nDefaultMaxStoreCnt = static_cast<int>(fn_01232(L, -1));
-  fn_01201(L, true);
-  fn_01209(L, "good");
+  m_cpSelf->m_nDefaultMaxStoreCnt = static_cast<int>(lua_tonumber(L, -1));
+  lua_pushboolean(L, true);
+  lua_pushstring(L, "good");
   return 2;
 }
 
 // OFFSET: 0x00409D46
 // FUNCTION: fn_00304
 int CCharacterConfig::SetFatigue(lua_State* L) {
-  if (fn_01236(L, 1) != LUA_TBOOLEAN) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must boolean"));
+  if (lua_type(L, 1) != LUA_TBOOLEAN) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must boolean"));
     return 2;
   }
 
-  fn_01201(L, true);
-  fn_01209(L, "good");
+  lua_pushboolean(L, true);
+  lua_pushstring(L, "good");
   return 2;
 }
 
 // OFFSET: 0x00409D96
 // FUNCTION: fn_00305
 int CCharacterConfig::SetOutputCriticalLog(lua_State* L) {
-  if (fn_01236(L, -1) != LUA_TBOOLEAN) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must boolean"));
+  if (lua_type(L, -1) != LUA_TBOOLEAN) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must boolean"));
     return 2;
   }
 
-  m_cpSelf->m_bOutputCriticalLog = fn_01228(L, -1) != 0;
-  fn_01201(L, true);
-  fn_01209(L, FormatText("good"));
+  m_cpSelf->m_bOutputCriticalLog = lua_toboolean(L, -1) != 0;
+  lua_pushboolean(L, true);
+  lua_pushstring(L, FormatText("good"));
   return 2;
 }
 
 // OFFSET: 0x00409E04
 // FUNCTION: fn_00306
 int CCharacterConfig::SetSecretScanSystemActive(lua_State* L) {
-  if (fn_01236(L, -1) != LUA_TBOOLEAN) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1rd is must boolean"));
+  if (lua_type(L, -1) != LUA_TBOOLEAN) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1rd is must boolean"));
     return 2;
   }
 
-  fn_01201(L, true);
-  fn_01209(L, FormatText("good"));
+  lua_pushboolean(L, true);
+  lua_pushstring(L, FormatText("good"));
   return 2;
 }
 
 // OFFSET: 0x00409E4B
 // FUNCTION: fn_00307
 int CCharacterConfig::SetSecretScanSystemLogOutput(lua_State* L) {
-  if (fn_01236(L, -1) != LUA_TBOOLEAN) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 3rd is must number"));
+  if (lua_type(L, -1) != LUA_TBOOLEAN) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 3rd is must number"));
     return 2;
   }
 
-  fn_01201(L, true);
-  fn_01209(L, FormatText("good"));
+  lua_pushboolean(L, true);
+  lua_pushstring(L, FormatText("good"));
   return 2;
 }
 
 // OFFSET: 0x00409E92
 // FUNCTION: fn_00308
 int CCharacterConfig::SetSecretScanSystemServerCommunicationTimeOutSEC(lua_State* L) {
-  if (!fn_01192(L, -1)) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must number"));
+  if (!lua_isnumber(L, -1)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must number"));
     return 2;
   }
 
-  fn_01232(L, -1);
-  fn_01201(L, true);
-  fn_01209(L, FormatText("good"));
+  lua_tonumber(L, -1);
+  lua_pushboolean(L, true);
+  lua_pushstring(L, FormatText("good"));
   return 2;
 }
 
 // OFFSET: 0x00409EF0
 // FUNCTION: fn_00309
 int CCharacterConfig::TribeCharMakeBlock_Add(lua_State* L) {
-  if (!fn_01192(L, 1)) {
-    fn_01201(L, false);
-    fn_01209(L, FormatText("argument 1st is must number"));
+  if (!lua_isnumber(L, 1)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, FormatText("argument 1st is must number"));
     return 2;
   }
 
-  fn_01201(L, true);
-  fn_01209(L, "good");
+  lua_pushboolean(L, true);
+  lua_pushstring(L, "good");
   return 2;
 }

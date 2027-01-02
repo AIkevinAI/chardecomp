@@ -6,7 +6,7 @@
 
 class CStringListMap {
 public:
-  /* 0000 */ std::map<std::string, std::vector<std::string> > unknown_0000;
+  /* 0000 */ std::map<std::string, std::vector<std::string> > m_StringListMap;
 
   CStringListMap();
   ~CStringListMap();

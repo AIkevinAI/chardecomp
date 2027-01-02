@@ -3,7 +3,7 @@
 // OFFSET: 0x00437B28
 // FUNCTION: fn_01869
 CStringListMap::CStringListMap() {
-  unknown_0000.clear();
+  m_StringListMap.clear();
 }
 
 // OFFSET: 0x00437BD6

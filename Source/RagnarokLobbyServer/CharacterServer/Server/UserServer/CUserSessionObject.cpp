@@ -20,7 +20,7 @@ struct PACKET_HC_REFUSE_ENTER {
 // FUNCTION: fn_01047
 CUserSessionObject::CUserSessionObject()
     : NInter(), NRecycleObject("UserSessionObject"), NObject(), m_ProcessStep(), unknown_0034(0), m_PacketHandler(), m_Scheduler(), m_MessageQueue(),
-      m_IPAddr(), m_DisconnectReqCnt(0), m_DisconnectTime(0), m_DisconnectType(0), m_SessionIdentityKey(0), unknown_0138(false) {
+      m_IPAddr(), m_DisconnectReqCnt(0), m_DisconnectTime(0), m_DisconnectType(0), m_SessionIdentityKey(0), m_bPacket0AECReceived(false) {
   NMessageMgr::m_cpSelf->Insert(this->GetMyID(), this);
 }
 
@@ -61,7 +61,7 @@ int CUserSessionObject::GetDisconnectReqCnt() {
 // FUNCTION: fn_01061
 void CUserSessionObject::Open(NStreamObject* in_pStreamObject, const unsigned long in_IPAddr) {
   m_pStreamObject = in_pStreamObject;
-  unknown_0138 = false;
+  m_bPacket0AECReceived = false;
   m_IPAddr.m_IPAddr = in_IPAddr;
 
   m_PacketHandler.Close();
@@ -82,7 +82,7 @@ void CUserSessionObject::Open(NStreamObject* in_pStreamObject, const unsigned lo
 // OFFSET: 0x00423146
 // FUNCTION: fn_01062
 void CUserSessionObject::Reset() {
-  unknown_0138 = false;
+  m_bPacket0AECReceived = false;
   m_pStreamObject = NULL;
   unknown_0034 = 0;
 }

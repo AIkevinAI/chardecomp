@@ -60,7 +60,7 @@ void CIPInfoDB::LoadMapInfo() {
   char mapName[50] = {0};
   handler.BindCol(1, SQL_C_SLONG, &mapInfo.ZSID, 0, &cbNumber);
   handler.BindCol(2, SQL_C_CHAR, mapName, sizeof(mapName), &cbString);
-  handler.BindCol(3, SQL_C_SLONG, &mapInfo.unknown_0014, 0, &cbNumber);
+  handler.BindCol(3, SQL_C_SLONG, &mapInfo.MapID, 0, &cbNumber);
   handler.BindCol(4, SQL_C_SLONG, &mapInfo.Type, 0, &cbNumber);
 
   while (true) {

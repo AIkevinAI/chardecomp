@@ -1,9 +1,8 @@
 #include "NLuaState.h"
 
-#include <stddef.h>
+#include "LuaAPI.h"
 
-extern "C" lua_State* fn_01267();
-extern "C" void fn_01979(lua_State*);
+#include <stddef.h>
 
 // OFFSET: 0x00427343
 // FUNCTION: fn_01279
@@ -22,7 +21,7 @@ NLuaState::~NLuaState() {
 // OFFSET: 0x00427395
 // FUNCTION: fn_01282
 bool NLuaState::Init() {
-  m_pLuaState = fn_01267();
+  m_pLuaState = luaL_newstate();
   if (m_pLuaState == NULL) {
     return false;
   }
@@ -33,7 +32,7 @@ bool NLuaState::Init() {
 // FUNCTION: fn_01283
 void NLuaState::Destroy() {
   if (m_pLuaState != NULL) {
-    fn_01979(m_pLuaState);
+    lua_close(m_pLuaState);
     m_pLuaState = NULL;
   }
 }

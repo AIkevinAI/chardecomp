@@ -291,37 +291,37 @@ bool CSecondPasswdMgr::LoadScript() {
     return false;
   }
 
-  fn_01239(lua);
-  fn_01202(lua, ScriptCommandSetRestrictSecondPW, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetRestrictSecondPW");
-  fn_01202(lua, ScriptCommandSetSecondPWNoCheckIP, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetSecondPWNoCheckIP");
-  fn_01202(lua, ScriptCommandSetEnableSecondPW, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetEnableSecondPW");
-  fn_01202(lua, ScriptCommandSetUsedSecondPWNotAvail, 0);
-  fn_01221(lua, LUA_GLOBALSINDEX, "SetUsedSecondPWNotAvail");
+  luaL_openlibs(lua);
+  lua_pushcclosure(lua, ScriptCommandSetRestrictSecondPW, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetRestrictSecondPW");
+  lua_pushcclosure(lua, ScriptCommandSetSecondPWNoCheckIP, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetSecondPWNoCheckIP");
+  lua_pushcclosure(lua, ScriptCommandSetEnableSecondPW, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetEnableSecondPW");
+  lua_pushcclosure(lua, ScriptCommandSetUsedSecondPWNotAvail, 0);
+  lua_setfield(lua, LUA_GLOBALSINDEX, "SetUsedSecondPWNotAvail");
 
-  if (fn_01265(lua, "SecondpwConfig.lua") != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+  if (luaL_loadfile(lua, "SecondpwConfig.lua") != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
     return false;
   }
-  if (fn_01200(lua, 0, 0, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
-    return false;
-  }
-
-  fn_01185(lua, LUA_GLOBALSINDEX, "main");
-  if (fn_01200(lua, 0, 2, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+  if (lua_pcall(lua, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
     return false;
   }
 
-  if (!fn_01193(lua, -1)) {
+  lua_getfield(lua, LUA_GLOBALSINDEX, "main");
+  if (lua_pcall(lua, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(lua, -1, NULL), "CSecondPasswdMgr", MB_OK);
+    return false;
+  }
+
+  if (!lua_isstring(lua, -1)) {
     MessageBoxA(NULL, "second return value is not string...", "CSecondPasswdMgr", MB_OK);
     return false;
   }
-  if (!fn_01228(lua, -2)) {
-    const std::string message = std::string("error found :") + std::string(fn_01231(lua, -1, NULL));
+  if (!lua_toboolean(lua, -2)) {
+    const std::string message = std::string("error found :") + std::string(lua_tolstring(lua, -1, NULL));
     MessageBoxA(NULL, message.c_str(), "CSecondPasswdMgr", MB_OK);
     return false;
   }

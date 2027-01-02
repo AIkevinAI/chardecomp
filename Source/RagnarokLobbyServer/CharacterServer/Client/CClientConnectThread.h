@@ -21,7 +21,7 @@ public:
 
   /* 0038 */ bool m_bOK;
   /* 003C */ NMessageQueue m_MessageQueue;
-  /* 0074 */ std::map<unsigned int, std::vector<unsigned int>> unknown_0074;
+  /* 0074 */ std::map<unsigned int, std::vector<unsigned int>> m_ConnectParamMap;
 
   CClientConnectThread();
   virtual ~CClientConnectThread();

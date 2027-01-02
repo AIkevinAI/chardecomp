@@ -13,7 +13,7 @@ CIntSetAndListMap::CIntSetAndListMap() {}
 // OFFSET: 0x0040E9E8
 // FUNCTION: fn_00458
 CIntSetAndListMap::~CIntSetAndListMap() {
-  if (unknown_000C.size() > 0) {
-    unknown_000C.clear();
+  if (m_IntSet.size() > 0) {
+    m_IntSet.clear();
   }
 }

@@ -7,17 +7,17 @@ public:
   static bool CreateInstance();
   static void DestroyInstance();
 
-  /* 0004 */ bool unknown_0004;
+  /* 0004 */ bool m_bSkipZoneServerCheck;
   /* 0005 */ bool m_bOK;
 
   // INLINED
-  CGlobalInfoDB() : unknown_0004(false), m_bOK(true) {}
+  CGlobalInfoDB() : m_bSkipZoneServerCheck(false), m_bOK(true) {}
 
   // INLINED
   virtual ~CGlobalInfoDB() {}
 
   // INLINED
-  bool GetUnknown0004() const {
-    return unknown_0004;
+  bool IsZoneServerCheckSkipped() const {
+    return m_bSkipZoneServerCheck;
   }
 };

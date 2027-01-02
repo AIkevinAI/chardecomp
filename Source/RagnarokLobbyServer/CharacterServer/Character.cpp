@@ -477,9 +477,9 @@ void MakeCharacterInfo(const NIPAddr in_IPAddr, const CHARINFO* in_pCharInfo, CH
       max(1, InstanceCCharacterConfig()->GetCharacterDeleteDelaySecond(in_IPAddr) - time(NULL) + in_pCharInfo->DeleteReservedDate);
   }
 
-  out_pCharacterInfo->unknown_008E = in_pCharInfo->unknown_0100;
-  out_pCharacterInfo->unknown_0092 = in_pCharInfo->unknown_0104;
-  out_pCharacterInfo->unknown_0096 = in_pCharInfo->unknown_0108;
+  out_pCharacterInfo->robe = in_pCharInfo->robe;
+  out_pCharacterInfo->chrSlotChangeCnt = in_pCharInfo->chrSlotChangeCnt;
+  out_pCharacterInfo->charNameChangeCnt = in_pCharInfo->charNameChangeCnt;
   out_pCharacterInfo->sex = in_pCharInfo->sex;
 }
 
@@ -1180,13 +1180,13 @@ SCharStringPairDerived::~SCharStringPairDerived() {}
 
 // OFFSET: 0x00404280
 // FUNCTION: fn_00152
-void __fastcall fn_00152(std::_Facet_base* in_pThis) {
+void __fastcall DestroyFacetBase(std::_Facet_base* in_pThis) {
   in_pThis->std::_Facet_base::~_Facet_base();
 }
 
 // OFFSET: 0x0040434C
 // FUNCTION: fn_00155
-void __fastcall fn_00155(std::codecvt_base* in_pThis) {
+void __fastcall DestroyCodecvtBase(std::codecvt_base* in_pThis) {
   in_pThis->std::codecvt_base::~codecvt_base();
 }
 
@@ -1249,13 +1249,13 @@ SCharSystemError::SCharSystemError(int in_CodeValue, const void* in_Category, co
 
 // OFFSET: 0x00403731
 // FUNCTION: fn_00114
-void __stdcall fn_00114(std::pair<int, std::map<int, int> >* in_pDest, std::pair<int, std::map<int, int> >* in_pSrc) {
+void __stdcall ConstructCharPasswdPair(std::pair<int, std::map<int, int> >* in_pDest, std::pair<int, std::map<int, int> >* in_pSrc) {
   Construct(in_pDest, std::move(*in_pSrc));
 }
 
 // OFFSET: 0x00403761
 // FUNCTION: fn_00115
-void __stdcall fn_00115(SMapName* in_pDest, const SMapName* in_pSrc) {
+void __stdcall ConstructMapName(SMapName* in_pDest, const SMapName* in_pSrc) {
   Construct(in_pDest, *in_pSrc);
 }
 
@@ -1274,12 +1274,12 @@ SCharMapTreeMove::SCharMapTreeMove(Tree&& in_Other, const allocator_type& in_All
 
 struct SCharNestedMapHolder : std::map<int, std::map<int, int> >::_Mybase::_Mybase {
   typedef std::map<int, std::map<int, int> > Map;
-  Map::iterator fn_00252(Map::const_iterator first, Map::const_iterator last);
+  Map::iterator EraseRange(Map::const_iterator first, Map::const_iterator last);
   ~SCharNestedMapHolder();
 };
 
 // OFFSET: 0x00403FF1
 // FUNCTION: fn_00139
 SCharNestedMapHolder::~SCharNestedMapHolder() {
-  fn_00252(Map::const_iterator(_Myhead->_Left, this), Map::const_iterator(_Myhead, this));
+  EraseRange(Map::const_iterator(_Myhead->_Left, this), Map::const_iterator(_Myhead, this));
 }

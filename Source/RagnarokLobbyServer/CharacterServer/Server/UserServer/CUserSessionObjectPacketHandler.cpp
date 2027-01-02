@@ -20,7 +20,7 @@ CUserSessionObjectPacketHandler::~CUserSessionObjectPacketHandler() {}
 void CUserSessionObjectPacketHandler::OnPacket(const unsigned short in_PacketID, const int in_PacketSize, char* in_pPacket) {
   switch (in_PacketID) {
   case 0xAEC:
-    m_pSession->unknown_0138 = true;
+    m_pSession->m_bPacket0AECReceived = true;
     break;
   default:
     if (!m_Process.ProcessPacket(0, in_pPacket, in_PacketID, in_PacketSize)) {

@@ -10,14 +10,14 @@ struct CHARINFO {
   /* 0000 */ DWORD GID;
   /* 0008 */ __int64 exp;
   /* 0010 */ DWORD AID;
-  /* 0014 */ int unknown_0014;
+  /* 0014 */ int GuildID;
   /* 0018 */ int money;
   /* 0020 */ __int64 jobexp;
   /* 0028 */ int joblevel;
   /* 002C */ int bodystate;
   /* 0030 */ int healthstate;
   /* 0034 */ int effectstate;
-  /* 0038 */ char unknown_0038[8];
+  /* 0038 */ char virtueAndHonor[8];
   /* 0040 */ int hp;
   /* 0044 */ int maxhp;
   /* 0048 */ int sp;
@@ -50,20 +50,20 @@ struct CHARINFO {
   /* 00E8 */ int Dex;
   /* 00EC */ int Luk;
   /* 00F0 */ int CharNum;
-  /* 00F4 */ char unknown_00F4[8];
+  /* 00F4 */ char haircolor[8];
   /* 00FC */ int DeleteReservedDate;
-  /* 0100 */ int unknown_0100;
-  /* 0104 */ int unknown_0104;
-  /* 0108 */ int unknown_0108;
+  /* 0100 */ int robe;
+  /* 0104 */ int chrSlotChangeCnt;
+  /* 0108 */ int charNameChangeCnt;
   /* 010C */ char sex;
-  /* 0110 */ int unknown_0110;
+  /* 0110 */ int ZSID;
 };
 
 C_ASSERT(sizeof(CHARINFO) == 0x118);
 C_ASSERT(offsetof(CHARINFO, charname) == 0x8C);
 C_ASSERT(offsetof(CHARINFO, job) == 0xCC);
 C_ASSERT(offsetof(CHARINFO, CharNum) == 0xF0);
-C_ASSERT(offsetof(CHARINFO, unknown_0110) == 0x110);
+C_ASSERT(offsetof(CHARINFO, ZSID) == 0x110);
 
 #pragma pack(push, 1)
 struct CHARACTER_INFO {
@@ -105,9 +105,9 @@ struct CHARACTER_INFO {
   /* 0077 */ char unknown_0077[3];
   /* 007A */ char mapname[16];
   /* 008A */ int DeleteReservedDate;
-  /* 008E */ int unknown_008E;
-  /* 0092 */ int unknown_0092;
-  /* 0096 */ int unknown_0096;
+  /* 008E */ int robe;
+  /* 0092 */ int chrSlotChangeCnt;
+  /* 0096 */ int charNameChangeCnt;
   /* 009A */ char sex;
 };
 #pragma pack(pop)

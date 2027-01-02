@@ -25,48 +25,48 @@
 #include <vector>
 
 #pragma pack(push, 1)
-struct PACKET_290B {
+struct PACKET_ZH_CHAR_EXIT {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ BYTE unknown_0006;
+  /* 0006 */ BYTE DisconnectType;
 };
 
-struct PACKET_290C {
+struct PACKET_HA_CHAR_EXIT {
   /* 0000 */ short PacketType;
-  /* 0002 */ DWORD unknown_0002;
+  /* 0002 */ DWORD TotalUsingTime;
   /* 0006 */ DWORD AID;
-  /* 000A */ BYTE unknown_000A;
+  /* 000A */ BYTE ExitType;
 };
 
-struct PACKET_290F {
+struct PACKET_HZ_ACK_RESTART {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
 };
 
-struct PACKET_2910 {
+struct PACKET_ZH_RESTART {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
 };
 
-struct PACKET_2913 {
+struct PACKET_ZH_SAVECHARINFO {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
 };
 
-struct PACKET_2914 {
+struct PACKET_ZH_MAPMOVE {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ DWORD unknown_0006;
+  /* 0006 */ DWORD NAID;
   /* 000A */ int ServerID;
 };
 
-struct PACKET_2915 {
+struct PACKET_HZ_ACK_MAPMOVE {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ DWORD unknown_0006;
+  /* 0006 */ DWORD NAID;
 };
 
-struct PACKET_2932 {
+struct PACKET_HA_PCINFOUPDATE {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
 };
@@ -80,99 +80,99 @@ struct PACKET_ZH_REQ_REMAINTIME {
   /* 0002 */ DWORD AID;
 };
 
-struct PACKET_2974 {
+struct PACKET_HZ_DISCONNECT_RIGHTNOW {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ char unknown_0006;
+  /* 0006 */ char ErrorCode;
 };
 
-struct PACKET_29B8 {
+struct PACKET_HA_REQ_PLAYING_LIMITINFO {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
 };
 
-struct PACKET_2A24 {
+struct PACKET_HZ_ZSVR_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ int ServerID;
   /* 0006 */ bool bConnected;
   /* 0007 */ bool bFull;
 };
 
-struct PACKET_2A25 {
+struct PACKET_ZH_ZSVR_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ int MaxUserCount;
   /* 0006 */ int UserCount;
 };
 
-struct PACKET_2A33 {
+struct PACKET_ZH_USER_COUNT_ACK {
   /* 0000 */ short PacketType;
   /* 0002 */ int UserCount;
 };
 
-struct PACKET_2A34 {
+struct PACKET_ZH_CHAR_EXIT2 {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ BYTE unknown_0006;
+  /* 0006 */ BYTE DisconnectType;
   /* 0007 */ int UserCount;
 };
 
-struct PACKET_2A84 {
+struct PACKET_ZH_LOGON2RD {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ DWORD unknown_0006;
-  /* 000A */ DWORD unknown_000A;
+  /* 0006 */ DWORD GID;
+  /* 000A */ DWORD AuthCode;
 };
 
-struct PACKET_2A85 {
+struct PACKET_ZH_START2RD {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ DWORD unknown_0006;
-  /* 000A */ DWORD unknown_000A;
+  /* 0006 */ DWORD GID;
+  /* 000A */ DWORD AuthCode;
   /* 000E */ int UserCount;
 };
 
-struct PACKET_2A9C {
+struct PACKET_HZ_LOGON_TW {
   /* 0000 */ short PacketType;
   /* 0002 */ bool bResult;
-  /* 0003 */ char unknown_0003[24];
+  /* 0003 */ char ID[24];
   /* 001B */ DWORD AID;
-  /* 001F */ DWORD unknown_001F;
-  /* 0023 */ DWORD unknown_0023;
-  /* 0027 */ DWORD unknown_0027;
-  /* 002B */ bool unknown_002B;
+  /* 001F */ DWORD GID;
+  /* 0023 */ DWORD TotalUsingTime;
+  /* 0027 */ DWORD CharNum;
+  /* 002B */ bool bWorldEntrance;
 };
 
-struct PACKET_2ABB {
+struct PACKET_HZ_PERSONAL_INFORMATION_TW {
   /* 0000 */ short PacketType;
   /* 0002 */ short PacketLength;
   /* 0004 */ DWORD AID;
-  /* 0008 */ bool unknown_0008;
-  /* 0009 */ int unknown_0009;
-  /* 000D */ int unknown_000D;
-  /* 0011 */ int unknown_0011;
-  /* 0015 */ int unknown_0015;
+  /* 0008 */ bool bWorldEntrance;
+  /* 0009 */ int Exp;
+  /* 000D */ int Death;
+  /* 0011 */ int Drop;
+  /* 0015 */ int MaxStoreCnt;
 };
 
-struct PACKET_2A35 {
+struct PACKET_ZH_RESTART2 {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
   /* 0006 */ int UserCount;
 };
 
-struct PACKET_2A3D {
+struct PACKET_ZH_AUTH_REQ {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD IP;
   /* 0006 */ short Port;
   /* 0008 */ int ServerID;
 };
 
-struct PACKET_2A3E {
+struct PACKET_HZ_AUTH_ACK {
   /* 0000 */ short PacketType;
 };
 #pragma pack(pop)
 
-C_ASSERT(sizeof(PACKET_2A9C) == 0x2C);
-C_ASSERT(sizeof(PACKET_2ABB) == 0x19);
+C_ASSERT(sizeof(PACKET_HZ_LOGON_TW) == 0x2C);
+C_ASSERT(sizeof(PACKET_HZ_PERSONAL_INFORMATION_TW) == 0x19);
 
 // OFFSET: 0x00419385
 // FUNCTION: fn_00700
@@ -196,7 +196,7 @@ void CZoneSvrProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineN
   int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
   CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 0);
 
-  PACKET_2A24 packet;
+  PACKET_HZ_ZSVR_INFO packet;
   packet.PacketType = 0x2A24;
   packet.ServerID = nServerID;
   packet.bConnected = false;
@@ -314,9 +314,9 @@ void CZoneSvrProcess::DisconnectUser(DWORD dwAID, BYTE byType, int nUserCount) {
   }
 
   if (byType == 0) {
-    PACKET_290C packet = {0};
+    PACKET_HA_CHAR_EXIT packet = {0};
     packet.PacketType = 0x290C;
-    packet.unknown_000A = 0;
+    packet.ExitType = 0;
     packet.AID = dwAID;
     CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
   }
@@ -334,7 +334,7 @@ void CZoneSvrProcess::MoveServerUser(DWORD dwSessionID, DWORD dwAID, int nUserCo
   CUserVerify::m_cpSelf->DeleteUserVerify(dwAID);
   CSecondPasswdMgr::m_cpSelf->SetMoveServerUser(dwAID);
 
-  PACKET_290F packet;
+  PACKET_HZ_ACK_RESTART packet;
   packet.PacketType = 0x290F;
   packet.AID = dwAID;
   Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
@@ -357,11 +357,11 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
   case 0x2904:
     return true;
   case 0x2908:
-    return OnPacket2908(dwSessionID, pPacket);
+    return OnLogon(dwSessionID, pPacket);
   case 0x290B:
     return OnDisconnectUser(dwSessionID, pPacket);
   case 0x2910: {
-    PACKET_2910* p = reinterpret_cast<PACKET_2910*>(pPacket);
+    PACKET_ZH_RESTART* p = reinterpret_cast<PACKET_ZH_RESTART*>(pPacket);
     MoveServerUser(dwSessionID, p->AID, -1);
     return true;
   }
@@ -376,7 +376,7 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
   case 0x29BB:
     return true;
   case 0x29DA:
-    return OnPacket29DA(dwSessionID, pPacket);
+    return OnPlayerAlive(dwSessionID, pPacket);
   case 0x29EB:
     return true;
   case 0x2A25:
@@ -386,7 +386,7 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
   case 0x2A34:
     return OnDisconnectUserWithCount(dwSessionID, pPacket);
   case 0x2A35: {
-    PACKET_2A35* p = reinterpret_cast<PACKET_2A35*>(pPacket);
+    PACKET_ZH_RESTART2* p = reinterpret_cast<PACKET_ZH_RESTART2*>(pPacket);
     MoveServerUser(dwSessionID, p->AID, p->UserCount);
     return true;
   }
@@ -410,28 +410,28 @@ bool CZoneSvrProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPack
 // OFFSET: 0x00419A67
 // FUNCTION: fn_00710
 bool CZoneSvrProcess::OnDisconnectUser(DWORD dwSessionID, char* pPacket) {
-  PACKET_290B* p = reinterpret_cast<PACKET_290B*>(pPacket);
-  DisconnectUser(p->AID, p->unknown_0006, -1);
+  PACKET_ZH_CHAR_EXIT* p = reinterpret_cast<PACKET_ZH_CHAR_EXIT*>(pPacket);
+  DisconnectUser(p->AID, p->DisconnectType, -1);
   return true;
 }
 
 // OFFSET: 0x00419A82
 // FUNCTION: fn_00711
 bool CZoneSvrProcess::OnMoveServerUser(DWORD dwSessionID, char* pPacket) {
-  PACKET_2914* p = reinterpret_cast<PACKET_2914*>(pPacket);
+  PACKET_ZH_MAPMOVE* p = reinterpret_cast<PACKET_ZH_MAPMOVE*>(pPacket);
 
   USERINFO userInfo = {0};
   if (CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
     SetUserInfoServerID(&userInfo, p->ServerID);
     userInfo.unknown_0014 = 0;
-    userInfo.unknown_00E9 = true;
+    userInfo.bMovedServer = true;
     CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
   }
 
-  PACKET_2915 packet;
+  PACKET_HZ_ACK_MAPMOVE packet;
   packet.PacketType = 0x2915;
   packet.AID = p->AID;
-  packet.unknown_0006 = p->unknown_0006;
+  packet.NAID = p->NAID;
   this->Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
   return true;
 }
@@ -439,10 +439,10 @@ bool CZoneSvrProcess::OnMoveServerUser(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x00419B3C
 // FUNCTION: fn_00712
 bool CZoneSvrProcess::OnUpdateUserVerify(DWORD dwSessionID, char* pPacket) {
-  PACKET_2913* p = reinterpret_cast<PACKET_2913*>(pPacket);
+  PACKET_ZH_SAVECHARINFO* p = reinterpret_cast<PACKET_ZH_SAVECHARINFO*>(pPacket);
   CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
 
-  PACKET_2932 packet;
+  PACKET_HA_PCINFOUPDATE packet;
   packet.PacketType = 0x2932;
   packet.AID = p->AID;
   CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
@@ -450,11 +450,11 @@ bool CZoneSvrProcess::OnUpdateUserVerify(DWORD dwSessionID, char* pPacket) {
 }
 
 // FOLDED: fn_00712
-bool CZoneSvrProcess::OnPacket29DA(DWORD dwSessionID, char* pPacket) {
-  PACKET_2913* p = reinterpret_cast<PACKET_2913*>(pPacket);
+bool CZoneSvrProcess::OnPlayerAlive(DWORD dwSessionID, char* pPacket) {
+  PACKET_ZH_SAVECHARINFO* p = reinterpret_cast<PACKET_ZH_SAVECHARINFO*>(pPacket);
   CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
 
-  PACKET_2932 packet;
+  PACKET_HA_PCINFOUPDATE packet;
   packet.PacketType = 0x2932;
   packet.AID = p->AID;
   CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
@@ -473,15 +473,15 @@ bool CZoneSvrProcess::OnReqRemainTime(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x00419BA1
 // FUNCTION: fn_00714
 bool CZoneSvrProcess::OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A34* p = reinterpret_cast<PACKET_2A34*>(pPacket);
-  DisconnectUser(p->AID, p->unknown_0006, p->UserCount);
+  PACKET_ZH_CHAR_EXIT2* p = reinterpret_cast<PACKET_ZH_CHAR_EXIT2*>(pPacket);
+  DisconnectUser(p->AID, p->DisconnectType, p->UserCount);
   return true;
 }
 
 // OFFSET: 0x00419BBD
 // FUNCTION: fn_00715
 bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A3D* p = reinterpret_cast<PACKET_2A3D*>(pPacket);
+  PACKET_ZH_AUTH_REQ* p = reinterpret_cast<PACKET_ZH_AUTH_REQ*>(pPacket);
   CZoneServerInfoList* pZoneServerInfoList = CZoneServerInfoList::m_cpSelf;
   int nServerID = pZoneServerInfoList->GetSID(p->IP, p->Port);
   if (nServerID != p->ServerID) {
@@ -491,7 +491,7 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
   }
 
   m_nPort = p->Port;
-  if (!CGlobalInfoDB::m_cpSelf->GetUnknown0004() && !pZoneServerInfoList->IsZoneServer(m_dwIP, m_nPort)) {
+  if (!CGlobalInfoDB::m_cpSelf->IsZoneServerCheckSkipped() && !pZoneServerInfoList->IsZoneServer(m_dwIP, m_nPort)) {
     char szIP[100] = {0};
     CNetwork::m_cpSelf->GetTextIP(m_dwIP, szIP);
     CCriticalErrorLog::m_cpSelf->WriteFmt("ZoneSvrProcess.cpp", 2260, "not zone server connected %s\n", szIP);
@@ -502,7 +502,7 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
   m_cpZoneSessionObject->m_ServerID = nServerID;
   unsigned int nUpdateSeq = CZoneServerInfoList::m_cpSelf->SetConnect(nServerID, 1);
 
-  PACKET_2A24 packet;
+  PACKET_HZ_ZSVR_INFO packet;
   packet.PacketType = 0x2A24;
   packet.ServerID = nServerID;
   packet.bConnected = true;
@@ -520,7 +520,7 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
   }
 
   {
-    PACKET_2A3E authPacket;
+    PACKET_HZ_AUTH_ACK authPacket;
     authPacket.PacketType = 0x2A3E;
     Send(reinterpret_cast<char*>(&authPacket), sizeof(authPacket), dwSessionID, false);
   }
@@ -533,7 +533,7 @@ bool CZoneSvrProcess::OnZoneAuth(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x00419DB3
 // FUNCTION: fn_00716
 bool CZoneSvrProcess::OnMaxUserCount(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A25* p = reinterpret_cast<PACKET_2A25*>(pPacket);
+  PACKET_ZH_ZSVR_INFO* p = reinterpret_cast<PACKET_ZH_ZSVR_INFO*>(pPacket);
   int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
   CZoneServerInfoList::m_cpSelf->SetMaxUserCount(nServerID, p->MaxUserCount);
   UpdateUserCount(nServerID, p->UserCount);
@@ -543,7 +543,7 @@ bool CZoneSvrProcess::OnMaxUserCount(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x00419DF4
 // FUNCTION: fn_00717
 bool CZoneSvrProcess::OnUserCount(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A33* p = reinterpret_cast<PACKET_2A33*>(pPacket);
+  PACKET_ZH_USER_COUNT_ACK* p = reinterpret_cast<PACKET_ZH_USER_COUNT_ACK*>(pPacket);
   int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
   UpdateUserCount(nServerID, p->UserCount);
   return true;
@@ -562,7 +562,7 @@ void CZoneSvrProcess::Send(char* buf, DWORD len, DWORD dwSessionID, bool bBroadc
 void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
   std::pair<bool, bool> result = CZoneServerInfoList::m_cpSelf->SetUserCount(nServerID, nUserCount);
   if (result.first == true) {
-    PACKET_2A24 packet;
+    PACKET_HZ_ZSVR_INFO packet;
     packet.PacketType = 0x2A24;
     packet.ServerID = nServerID;
     packet.bConnected = true;
@@ -573,63 +573,63 @@ void CZoneSvrProcess::UpdateUserCount(int nServerID, int nUserCount) {
 
 // OFFSET: 0x00419E95
 // FUNCTION: fn_00721
-int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown) {
+int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwGID) {
   return 0;
 }
 
 // OFFSET: 0x00419E98
 // FUNCTION: fn_00722
-std::vector<char> MakePacket2ABB(const SUSER_DATA& in_UserData, bool in_b0008) {
-  PACKET_2ABB packet = {0};
+std::vector<char> MakePersonalInformationTW(const SUSER_DATA& in_UserData, bool in_bWorldEntrance) {
+  PACKET_HZ_PERSONAL_INFORMATION_TW packet = {0};
   packet.PacketType = 0x2ABB;
-  packet.unknown_0009 = 100;
-  packet.unknown_000D = 100;
-  packet.unknown_0011 = 100;
+  packet.Exp = 100;
+  packet.Death = 100;
+  packet.Drop = 100;
   int value = 300;
-  packet.unknown_0008 = in_b0008;
+  packet.bWorldEntrance = in_bWorldEntrance;
   packet.AID = in_UserData.AID;
   if (g_ServerConfig.ServerType) {
     value = 600;
   }
-  packet.unknown_0015 = value;
+  packet.MaxStoreCnt = value;
 
   std::vector<char> buffer;
   buffer.insert(buffer.end(), reinterpret_cast<char*>(&packet), reinterpret_cast<char*>(&packet) + sizeof(packet));
-  reinterpret_cast<PACKET_2ABB*>(&buffer[0])->PacketLength = static_cast<short>(buffer.size());
+  reinterpret_cast<PACKET_HZ_PERSONAL_INFORMATION_TW*>(&buffer[0])->PacketLength = static_cast<short>(buffer.size());
   return buffer;
 }
 
 // OFFSET: 0x00419F38
 // FUNCTION: fn_00723
-bool CZoneSvrProcess::OnPacket2908(DWORD dwSessionID, char* pPacket) {
+bool CZoneSvrProcess::OnLogon(DWORD dwSessionID, char* pPacket) {
   return true;
 }
 
 // OFFSET: 0x00419F3D
 // FUNCTION: fn_00724
 bool CZoneSvrProcess::OnReqUserData(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A84* p = reinterpret_cast<PACKET_2A84*>(pPacket);
+  PACKET_ZH_LOGON2RD* p = reinterpret_cast<PACKET_ZH_LOGON2RD*>(pPacket);
   int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
   SUSER_DATA userData = {0};
-  if (CUserList::m_cpSelf->Get(p->AID, &userData) == true && p->unknown_000A == userData.unknown_007C && userData.unknown_0008 == p->unknown_0006 &&
+  if (CUserList::m_cpSelf->Get(p->AID, &userData) == true && p->AuthCode == userData.AuthCode && userData.GID == p->GID &&
       userData.ServerID == nServerID) {
-    std::vector<char> buffer = MakePacket2ABB(userData, !userData.unknown_00E9);
+    std::vector<char> buffer = MakePersonalInformationTW(userData, !userData.bMovedServer);
     Send(&buffer[0], buffer.size(), dwSessionID, false);
 
-    PACKET_2A9C packet = {0};
+    PACKET_HZ_LOGON_TW packet = {0};
     packet.PacketType = 0x2A9C;
     packet.AID = userData.AID;
-    memcpy_s(packet.unknown_0003, sizeof(packet.unknown_0003), userData.unknown_002E, sizeof(packet.unknown_0003) - 1);
-    packet.unknown_0027 = userData.unknown_000C;
+    memcpy_s(packet.ID, sizeof(packet.ID), userData.ID, sizeof(packet.ID) - 1);
+    packet.CharNum = userData.CharNum;
     packet.bResult = true;
-    packet.unknown_0023 = 0;
-    packet.unknown_001F = p->unknown_0006;
-    packet.unknown_002B = !userData.unknown_00E9;
+    packet.TotalUsingTime = 0;
+    packet.GID = p->GID;
+    packet.bWorldEntrance = !userData.bMovedServer;
     Send(reinterpret_cast<char*>(&packet), sizeof(packet), dwSessionID, false);
     return true;
   }
 
-  PACKET_2A9C packet = {0};
+  PACKET_HZ_LOGON_TW packet = {0};
   packet.PacketType = 0x2A9C;
   packet.AID = p->AID;
   packet.bResult = false;
@@ -640,21 +640,21 @@ bool CZoneSvrProcess::OnReqUserData(DWORD dwSessionID, char* pPacket) {
 // OFFSET: 0x0041A0BE
 // FUNCTION: fn_00725
 bool CZoneSvrProcess::OnVerifyUser(DWORD dwSessionID, char* pPacket) {
-  PACKET_2A85* p = reinterpret_cast<PACKET_2A85*>(pPacket);
+  PACKET_ZH_START2RD* p = reinterpret_cast<PACKET_ZH_START2RD*>(pPacket);
   int nServerID = CZoneServerInfoList::m_cpSelf->GetSID(m_dwIP, m_nPort);
   UpdateUserCount(nServerID, p->UserCount);
 
   USERINFO userInfo = {0};
-  if (CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true && p->unknown_000A == userInfo.unknown_007C &&
-      p->unknown_0006 == userInfo.unknown_0008 && nServerID == userInfo.ServerID) {
+  if (CUserList::m_cpSelf->Get(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true && p->AuthCode == userInfo.AuthCode &&
+      p->GID == userInfo.GID && nServerID == userInfo.ServerID) {
     CUserVerify::m_cpSelf->UpdateUserVerify(p->AID, 1500000);
     if (g_nLimitLevel != 0) {
-      PACKET_29B8 packet = {0x29B8};
+      PACKET_HA_REQ_PLAYING_LIMITINFO packet = {0x29B8};
       packet.AID = p->AID;
       CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
     }
   } else {
-    PACKET_2974 packet = {0x2974};
+    PACKET_HZ_DISCONNECT_RIGHTNOW packet = {0x2974};
     packet.AID = p->AID;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
   }

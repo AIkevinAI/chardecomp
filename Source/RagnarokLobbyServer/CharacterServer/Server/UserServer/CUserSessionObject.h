@@ -65,7 +65,7 @@ public:
   /* 012C */ unsigned long m_DisconnectTime;
   /* 0130 */ int m_DisconnectType;
   /* 0134 */ unsigned int m_SessionIdentityKey;
-  /* 0138 */ bool unknown_0138;
+  /* 0138 */ bool m_bPacket0AECReceived;
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CUserSessionObject();

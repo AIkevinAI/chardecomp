@@ -18,8 +18,8 @@ CPacketLengthMap::~CPacketLengthMap() {}
 
 // OFFSET: 0x004381C3
 // FUNCTION: fn_01889
-inline void CPacketLengthMap::Insert(int in_PacketID, int in_Length, int in_MinLength, int in_Unknown) {
-  m_PacketLengthMap.insert(std::make_pair(in_PacketID, lcPacketLength(in_Length, in_MinLength, in_Unknown)));
+inline void CPacketLengthMap::Insert(int in_PacketID, int in_Length, int in_MinLength, int in_ReplayFactor) {
+  m_PacketLengthMap.insert(std::make_pair(in_PacketID, lcPacketLength(in_Length, in_MinLength, in_ReplayFactor)));
 }
 
 // OFFSET: 0x00438203

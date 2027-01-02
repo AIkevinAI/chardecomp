@@ -328,7 +328,7 @@ std::pair<bool, bool> InsertMakeChar(
   if (charInfo.headpalette < 0 || charInfo.headpalette >= 9) {
     charInfo.headpalette = 0;
   }
-  charInfo.unknown_0110 = 0;
+  charInfo.ZSID = 0;
 
   std::pair<bool, const SStartMap*> startMap = CStartMapMgr::m_cpSelf->GetStartMap(charInfo.job);
   if (!startMap.first) {

@@ -133,7 +133,7 @@ struct PACKET_HC_NOTIFY_ZONESVR {
 struct PACKET_HC_CHARACTER_PASSWORD {
   /* 0000 */ short PacketType;
   /* 0002 */ short Result;
-  /* 0004 */ int unknown_0004;
+  /* 0004 */ int Seed;
 };
 
 struct PACKET_HC_DELETE_CHAR3_CANCEL {
@@ -354,9 +354,9 @@ C_ASSERT(sizeof(PACKET_HC_SECOND_PASSWD_LOGIN) == 12);
 
 struct PACKET_HA_LOGON_REFUSED {
   /* 0000 */ unsigned short PacketType;
-  /* 0002 */ DWORD unknown_0002;
+  /* 0002 */ DWORD TotalUsingTime;
   /* 0006 */ DWORD AID;
-  /* 000A */ unsigned char unknown_000A;
+  /* 000A */ unsigned char ExitType;
 };
 
 C_ASSERT(sizeof(PACKET_HA_LOGON_REFUSED) == 11);
@@ -419,7 +419,7 @@ namespace {
 
 // OFFSET: 0x00413B75
 // FUNCTION: fn_00613
-void fn_00613(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Bottom, lcSortCharSlotData& in_Val) {
+void AdjustCharSlotHeap(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Bottom, lcSortCharSlotData& in_Val) {
   int top = in_Hole;
   int idx = 2 * in_Hole + 2;
   for (; idx < in_Bottom; idx = 2 * idx + 2) {
@@ -440,7 +440,7 @@ struct lcNonscalarTag {};
 
 // OFFSET: 0x00413F1B
 // FUNCTION: fn_00621
-lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDestEnd, lcNonscalarTag) {
+lcSortCharSlotData* CopyCharSlotBackward(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDestEnd, lcNonscalarTag) {
   while (in_pFirst != in_pLast) {
     --in_pLast;
     --in_pDestEnd;
@@ -451,14 +451,14 @@ lcSortCharSlotData* fn_00621(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* 
 
 // OFFSET: 0x00413D1F
 // FUNCTION: fn_00617
-void fn_00617(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+void InsertionSortCharSlot(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   if (in_pFirst != in_pLast) {
     for (lcSortCharSlotData* next = in_pFirst; ++next != in_pLast;) {
       lcSortCharSlotData* next1 = next;
       lcSortCharSlotData val = *next;
       if (val < *in_pFirst) {
         lcNonscalarTag tag;
-        fn_00621(in_pFirst, next, ++next1, tag);
+        CopyCharSlotBackward(in_pFirst, next, ++next1, tag);
         *in_pFirst = val;
       } else {
         for (lcSortCharSlotData* first1 = next1; val < *--first1; next1 = first1) {
@@ -472,18 +472,18 @@ void fn_00617(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
 
 // OFFSET: 0x00413DDC
 // FUNCTION: fn_00618
-void fn_00618(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+void MakeCharSlotHeap(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   int bottom = static_cast<int>(in_pLast - in_pFirst);
   for (int hole = bottom / 2; 0 < hole; ) {
     --hole;
     lcSortCharSlotData val = in_pFirst[hole];
-    fn_00613(in_pFirst, hole, bottom, val);
+    AdjustCharSlotHeap(in_pFirst, hole, bottom, val);
   }
 }
 
 // OFFSET: 0x00413E4E
 // FUNCTION: fn_00619
-void fn_00619(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
+void MedianOfThreeCharSlot(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
   if (*in_pMid < *in_pFirst) {
     std::iter_swap(in_pMid, in_pFirst);
   }
@@ -497,35 +497,35 @@ void fn_00619(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSort
 
 // OFFSET: 0x00413E93
 // FUNCTION: fn_00620
-void fn_00620(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
+void MedianCharSlot(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pMid, lcSortCharSlotData* in_pLast) {
   if (40 < in_pLast - in_pFirst) {
     int step = static_cast<int>((in_pLast - in_pFirst + 1) / 8);
-    fn_00619(in_pFirst, in_pFirst + step, in_pFirst + 2 * step);
-    fn_00619(in_pMid - step, in_pMid, in_pMid + step);
-    fn_00619(in_pLast - 2 * step, in_pLast - step, in_pLast);
-    fn_00619(in_pFirst + step, in_pMid, in_pLast - step);
+    MedianOfThreeCharSlot(in_pFirst, in_pFirst + step, in_pFirst + 2 * step);
+    MedianOfThreeCharSlot(in_pMid - step, in_pMid, in_pMid + step);
+    MedianOfThreeCharSlot(in_pLast - 2 * step, in_pLast - step, in_pLast);
+    MedianOfThreeCharSlot(in_pFirst + step, in_pMid, in_pLast - step);
   } else {
-    fn_00619(in_pFirst, in_pMid, in_pLast);
+    MedianOfThreeCharSlot(in_pFirst, in_pMid, in_pLast);
   }
 }
 
 // OFFSET: 0x00413F49
 // FUNCTION: fn_00622
-void fn_00622(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, lcSortCharSlotData& in_Val, int* in_pTag) {
+void PopCharSlotHeapTo(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, lcSortCharSlotData& in_Val, int* in_pTag) {
   *in_pDest = *in_pFirst;
-  fn_00613(in_pFirst, 0, static_cast<int>(in_pLast - in_pFirst), in_Val);
+  AdjustCharSlotHeap(in_pFirst, 0, static_cast<int>(in_pLast - in_pFirst), in_Val);
 }
 
 // OFFSET: 0x00413F7C
 // FUNCTION: fn_00623
-void fn_00623(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+void PopCharSlotHeap(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   lcSortCharSlotData val = *(in_pLast - 1);
-  fn_00622(in_pFirst, in_pLast - 1, in_pLast - 1, val, static_cast<int*>(NULL));
+  PopCharSlotHeapTo(in_pFirst, in_pLast - 1, in_pLast - 1, val, static_cast<int*>(NULL));
 }
 
 // OFFSET: 0x00413FC6
 // FUNCTION: fn_00624
-void fn_00624(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Top, const lcSortCharSlotData& in_Val) {
+void PushCharSlotHeap(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Top, const lcSortCharSlotData& in_Val) {
   int idx = (in_Hole - 1) / 2;
   while (in_Top < in_Hole && in_pFirst[idx].m_CharNum < in_Val.m_CharNum) {
     in_pFirst[in_Hole] = in_pFirst[idx];
@@ -537,7 +537,7 @@ void fn_00624(lcSortCharSlotData* in_pFirst, int in_Hole, int in_Top, const lcSo
 
 // OFFSET: 0x00414028
 // FUNCTION: fn_00625
-void fn_00625(char* in_pFirst, char* in_pMid, char* in_pLast, int* in_pDiffType, char* in_pValType) {
+void RotateChars(char* in_pFirst, char* in_pMid, char* in_pLast, int* in_pDiffType, char* in_pValType) {
   int shift = static_cast<int>(in_pMid - in_pFirst);
   int count = static_cast<int>(in_pLast - in_pFirst);
   for (int factor = shift; factor != 0; ) {
@@ -566,7 +566,7 @@ void fn_00625(char* in_pFirst, char* in_pMid, char* in_pLast, int* in_pDiffType,
 
 // OFFSET: 0x00414171
 // FUNCTION: fn_00627
-void fn_00627(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+void SortCharSlotHeap(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   for (; 1 < in_pLast - in_pFirst; --in_pLast) {
     std::_Pop_heap(in_pFirst, in_pLast);
   }
@@ -574,9 +574,9 @@ void fn_00627(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
 
 // OFFSET: 0x004141E7
 // FUNCTION: fn_00630
-std::pair<lcSortCharSlotData*, lcSortCharSlotData*> fn_00630(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
+std::pair<lcSortCharSlotData*, lcSortCharSlotData*> PartitionCharSlot(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast) {
   lcSortCharSlotData* mid = in_pFirst + (in_pLast - in_pFirst) / 2;
-  fn_00620(in_pFirst, mid, in_pLast - 1);
+  MedianCharSlot(in_pFirst, mid, in_pLast - 1);
   lcSortCharSlotData* pfirst = mid;
   lcSortCharSlotData* plast = pfirst + 1;
 
@@ -632,17 +632,17 @@ std::pair<lcSortCharSlotData*, lcSortCharSlotData*> fn_00630(lcSortCharSlotData*
 
 // OFFSET: 0x004140A6
 // FUNCTION: fn_00626
-void fn_00626(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int in_Ideal) {
+void SortCharSlotData(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int in_Ideal) {
   int count = static_cast<int>(in_pLast - in_pFirst);
   for (; 0x20 < count && 0 < in_Ideal; ) {
-    std::pair<lcSortCharSlotData*, lcSortCharSlotData*> mid = fn_00630(in_pFirst, in_pLast);
+    std::pair<lcSortCharSlotData*, lcSortCharSlotData*> mid = PartitionCharSlot(in_pFirst, in_pLast);
     in_Ideal /= 2;
     in_Ideal += in_Ideal / 2;
     if (mid.first - in_pFirst < in_pLast - mid.second) {
-      fn_00626(in_pFirst, mid.first, in_Ideal);
+      SortCharSlotData(in_pFirst, mid.first, in_Ideal);
       in_pFirst = mid.second;
     } else {
-      fn_00626(mid.second, in_pLast, in_Ideal);
+      SortCharSlotData(mid.second, in_pLast, in_Ideal);
       in_pLast = mid.first;
     }
     count = static_cast<int>(in_pLast - in_pFirst);
@@ -656,7 +656,7 @@ void fn_00626(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, int i
 }
 
 struct CSortDataAllocator {
-  void fn_00634(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src);
+  void Construct(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src);
 
   // INLINED
   void Destroy(lcSortCharSlotData* in_pDest) {
@@ -665,13 +665,13 @@ struct CSortDataAllocator {
 };
 
 struct CVectorUcopy {
-  SACCESSIBLEMAPINFO* fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest);
-  lcSortCharSlotData* fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest);
+  SACCESSIBLEMAPINFO* Umove(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest);
+  lcSortCharSlotData* Umove(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest);
 };
 
 // OFFSET: 0x00414343
 // FUNCTION: fn_00631
-SACCESSIBLEMAPINFO* fn_00631(
+SACCESSIBLEMAPINFO* UninitializedMoveAccessibleMapInfo(
   std::move_iterator<SACCESSIBLEMAPINFO*> in_pFirst,
   std::move_iterator<SACCESSIBLEMAPINFO*> in_pLast,
   SACCESSIBLEMAPINFO* in_pDest,
@@ -691,24 +691,24 @@ SACCESSIBLEMAPINFO* fn_00631(
 
 // OFFSET: 0x004141A5
 // FUNCTION: fn_00628
-SACCESSIBLEMAPINFO* CVectorUcopy::fn_00628(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
+SACCESSIBLEMAPINFO* CVectorUcopy::Umove(SACCESSIBLEMAPINFO* in_pFirst, SACCESSIBLEMAPINFO* in_pLast, SACCESSIBLEMAPINFO* in_pDest) {
   char alloc;
-  return fn_00631(std::make_move_iterator(in_pFirst), std::make_move_iterator(in_pLast), in_pDest, &alloc, in_pDest);
+  return UninitializedMoveAccessibleMapInfo(std::make_move_iterator(in_pFirst), std::make_move_iterator(in_pLast), in_pDest, &alloc, in_pDest);
 }
 
 // OFFSET: 0x0041440B
 // FUNCTION: fn_00634
-void CSortDataAllocator::fn_00634(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src) {
+void CSortDataAllocator::Construct(lcSortCharSlotData* in_pDest, lcSortCharSlotData&& in_Src) {
   ::new (static_cast<void*>(in_pDest)) lcSortCharSlotData(std::forward<lcSortCharSlotData>(in_Src));
 }
 
 // OFFSET: 0x00414390
 // FUNCTION: fn_00632
-lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, CSortDataAllocator& in_Alloc, int in_Tag, lcSortCharSlotData* in_pTag2) {
+lcSortCharSlotData* UninitializedMoveCharSlot(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest, CSortDataAllocator& in_Alloc, int in_Tag, lcSortCharSlotData* in_pTag2) {
   lcSortCharSlotData* next = in_pDest;
   try {
     for (; in_pFirst != in_pLast; ++in_pDest, ++in_pFirst) {
-      in_Alloc.fn_00634(in_pDest, std::move(*in_pFirst));
+      in_Alloc.Construct(in_pDest, std::move(*in_pFirst));
     }
   } catch (...) {
     for (; next != in_pDest; ++next) {
@@ -721,14 +721,14 @@ lcSortCharSlotData* fn_00632(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* 
 
 // OFFSET: 0x004141C5
 // FUNCTION: fn_00629
-lcSortCharSlotData* CVectorUcopy::fn_00629(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
+lcSortCharSlotData* CVectorUcopy::Umove(lcSortCharSlotData* in_pFirst, lcSortCharSlotData* in_pLast, lcSortCharSlotData* in_pDest) {
   CSortDataAllocator alloc;
-  return fn_00632(in_pFirst, in_pLast, in_pDest, alloc, 0, in_pDest);
+  return UninitializedMoveCharSlot(in_pFirst, in_pLast, in_pDest, alloc, 0, in_pDest);
 }
 
 // OFFSET: 0x004143EF
 // FUNCTION: fn_00633
-void fn_00633(char* in_pBuffer, size_t in_Size, const char* in_pFmt, ...) {
+void FormatChar64(char* in_pBuffer, size_t in_Size, const char* in_pFmt, ...) {
   va_list va;
   va_start(va, in_pFmt);
   _vsnprintf_s(in_pBuffer, 0x40, in_Size, in_pFmt, va);
@@ -738,8 +738,8 @@ void fn_00633(char* in_pBuffer, size_t in_Size, const char* in_pFmt, ...) {
 // OFFSET: 0x0041459B
 // FUNCTION: fn_00641
 CUserProcess::CUserProcess() {
-  unknown_003D = false;
-  unknown_0058 = 0;
+  m_bAuthed = false;
+  m_nAccessibleMapGID = 0;
 }
 
 // OFFSET: 0x0041461A
@@ -752,7 +752,7 @@ bool CUserProcess::CheckAccessibleMap(DWORD in_dwSessionID, int in_GID, const ch
   if (!CAccessibleMapInfoList::m_cpSelf->IsAccessible(in_pMapName, in_ZSID)) {
     PACKET_HC_NOTIFY_ACCESSIBLE_MAPNAME header = {HEADER_HC_NOTIFY_ACCESSIBLE_MAPNAME};
     std::vector<SACCESSIBLEMAPINFO> mapList = CAccessibleMapInfoList::m_cpSelf->GetAccessibleMapList();
-    unknown_0058 = in_GID;
+    m_nAccessibleMapGID = in_GID;
 
     std::vector<char> buffer;
     buffer.insert(buffer.end(), reinterpret_cast<char*>(&header), reinterpret_cast<char*>(&header + 1));
@@ -850,8 +850,8 @@ void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int i
   pAccept->ValidSlot = g_ServerConfig.NormalUserSlot;
 
   m_dwAID = p->AID;
-  unknown_003D = true;
-  unknown_0058 = 0;
+  m_bAuthed = true;
+  m_nAccessibleMapGID = 0;
 
   const int nPacketLength = sizeof(PACKET_HC_ACCEPT_ENTER);
   pAccept->PacketLength = nPacketLength;
@@ -866,7 +866,7 @@ void CUserProcess::OnAccountPacket(char* in_pPacket, DWORD in_dwSessionID, int i
 
 // OFFSET: 0x00414E43
 // FUNCTION: fn_00665
-void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_00E8) {
+void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_bSkipSecondPW) {
   PACKET_HC_SECOND_PASSWD_LOGIN packet = {0};
   packet.PacketType = HEADER_HC_SECOND_PASSWD_LOGIN;
   packet.Seed = CSecondPasswdMgr::m_cpSelf->SetUserSeed(in_dwAID);
@@ -874,7 +874,7 @@ void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, b
   std::pair<bool, int> status = CSecondPasswdMgr::m_cpSelf->GetUserStatusInfo(in_dwAID);
 
   if (CSecondPasswdMgr::m_cpSelf->GetSecondPWNoCheckIP(m_dwIP) != true && CSecondPasswdMgr::m_cpSelf->GetEnableSecondPW() && in_bAuthSecondPW != true &&
-      in_00E8 != true) {
+      in_bSkipSecondPW != true) {
     if (!status.first) {
       CCriticalErrorLog::m_cpSelf->WriteFmt("UserProcess.cpp", 0xFAE, "[STEP] GetUserStatusInfo DB Error. AID[%d]", in_dwAID);
       packet.Seed = 0;
@@ -895,7 +895,7 @@ void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, b
         return;
       }
       userInfo.bAuthSecondPW = true;
-      userInfo.unknown_00E6 = true;
+      userInfo.bNotAvailSecondPW = true;
       CUserList::m_cpSelf->Insert(packet.AID, reinterpret_cast<SUSER_DATA&>(userInfo));
       packet.Seed = 0;
       packet.Result = 7;
@@ -910,14 +910,14 @@ void CUserProcess::SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, b
       return;
     }
     if (status.first == true && status.second == 3) {
-      userInfo.unknown_00E6 = true;
+      userInfo.bNotAvailSecondPW = true;
     }
     userInfo.bAuthSecondPW = true;
     CUserList::m_cpSelf->Insert(packet.AID, reinterpret_cast<SUSER_DATA&>(userInfo));
     packet.Seed = 0;
-    if (userInfo.unknown_00E6 == true) {
+    if (userInfo.bNotAvailSecondPW == true) {
       packet.Result = 7;
-    } else if (in_bAuthSecondPW == true || in_00E8 == true) {
+    } else if (in_bAuthSecondPW == true || in_bSkipSecondPW == true) {
       packet.Result = 0;
     }
   }
@@ -999,7 +999,7 @@ bool CUserProcess::ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketT
   if (HEADER_CH_ENTER == wPacketType) {
     return ProcessPacket_CH_ENTER(dwSessionID, pPacket);
   }
-  if (!unknown_003D) {
+  if (!m_bAuthed) {
     return false;
   }
 
@@ -1056,21 +1056,21 @@ bool CUserProcess::ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, cha
 
   PACKET_CH_CHARACTER_PASSWORD* pPacket = reinterpret_cast<PACKET_CH_CHARACTER_PASSWORD*>(in_pPacket);
   PACKET_HC_CHARACTER_PASSWORD packet;
-  packet.unknown_0004 = unknown_0064;
+  packet.Seed = m_nPasswordSeed;
   int password = 0;
   int newPassword = 0;
   DecryptCharacterPassword(pPacket->Password, &password);
   DecryptCharacterPassword(pPacket->NewPassword, &newPassword);
   if (password > 1) {
-    password -= unknown_0064;
+    password -= m_nPasswordSeed;
   }
-  newPassword -= unknown_0064;
+  newPassword -= m_nPasswordSeed;
   packet.PacketType = HEADER_HC_CHARACTER_PASSWORD;
 
   switch (pPacket->Type) {
     case 2: {
       if (newPassword >= 400000000 && newPassword < 900000000) {
-        if (pCharDB->UpdateCharacterPassword(m_CharInfoList[unknown_0078].GID, password, newPassword)) {
+        if (pCharDB->UpdateCharacterPassword(m_CharInfoList[m_nSelectedCharIndex].GID, password, newPassword)) {
           packet.Result = 2;
         } else {
           packet.Result = 3;
@@ -1080,13 +1080,13 @@ bool CUserProcess::ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, cha
       break;
     }
     case 3: {
-      if (pCharDB->CheckCharacterPassword(m_CharInfoList[unknown_0078].GID, password) && password >= 400000000 && password < 900000000) {
-        CHARINFO charInfo = m_CharInfoList[unknown_0078];
-        int nZSID = pMapList->GetServerID(charInfo.mapname, charInfo.unknown_0110);
+      if (pCharDB->CheckCharacterPassword(m_CharInfoList[m_nSelectedCharIndex].GID, password) && password >= 400000000 && password < 900000000) {
+        CHARINFO charInfo = m_CharInfoList[m_nSelectedCharIndex];
+        int nZSID = pMapList->GetServerID(charInfo.mapname, charInfo.ZSID);
         if (nZSID == -1) {
           return false;
         }
-        if (!CheckAccessibleMap(in_dwSessionID, charInfo.GID, charInfo.mapname, charInfo.unknown_0110)) {
+        if (!CheckAccessibleMap(in_dwSessionID, charInfo.GID, charInfo.mapname, charInfo.ZSID)) {
           return true;
         }
 
@@ -1098,10 +1098,10 @@ bool CUserProcess::ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, cha
         if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&userInfo))) {
           return false;
         }
-        userInfo.unknown_0008 = charInfo.GID;
-        userInfo.unknown_000C = charInfo.CharNum;
+        userInfo.GID = charInfo.GID;
+        userInfo.CharNum = charInfo.CharNum;
         SetUserInfoServerID(&userInfo, nZSID);
-        userInfo.unknown_0080 = m_dwIP;
+        userInfo.IP = m_dwIP;
         CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
 
         PACKET_HC_NOTIFY_ZONESVR zonePacket = {0};
@@ -1114,8 +1114,8 @@ bool CUserProcess::ProcessPacket_CH_CHARACTER_PASSWORD(DWORD in_dwSessionID, cha
         CloseOuter(in_dwSessionID, 5000);
         SetCharPasswdAuthed(charInfo.AID, charInfo.CharNum);
       } else {
-        ++unknown_007C;
-        if (unknown_007C >= 3) {
+        ++m_PasswordFailCount;
+        if (m_PasswordFailCount >= 3) {
           packet.Result = 5;
           Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
           CloseOuter(in_dwSessionID, 2000);
@@ -1183,7 +1183,7 @@ bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3(DWORD in_dwSessionID, char* in_
     Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
     return true;
   }
-  if (pCharInfo->unknown_0014 != 0) {
+  if (pCharInfo->GuildID != 0) {
     return false;
   }
   std::pair<bool, int> grid = CCharacterDB::m_cpSelf->GetGrid(pCharInfo->GID);
@@ -1265,9 +1265,9 @@ void CUserProcess::SetDisconnectTime(DWORD in_dwSessionID, DWORD in_dwTime) {
 
 // OFFSET: 0x00414B15
 // FUNCTION: fn_00659
-void CUserProcess::Open(unsigned int in_0030, unsigned int in_002C) {
+void CUserProcess::Open(unsigned int in_dwSessionID, unsigned int in_dwIP) {
   m_pSession = NULL;
-  CProcess::Open(in_0030, in_002C);
+  CProcess::Open(in_dwSessionID, in_dwIP);
 }
 
 // OFFSET: 0x00414E09
@@ -1329,7 +1329,7 @@ bool CUserProcess::ProcessPacket_CH_DELETE_CHAR3_EXT(DWORD in_dwSessionID, char*
     Send(reinterpret_cast<char*>(&packet), sizeof(packet), in_dwSessionID, false);
     return true;
   }
-  if (pCharInfo->unknown_0014 != 0) {
+  if (pCharInfo->GuildID != 0) {
     return false;
   }
   std::pair<bool, int> grid = CCharacterDB::m_cpSelf->GetGrid(pCharInfo->GID);
@@ -1436,7 +1436,7 @@ struct IsSameGID {
 
 // OFFSET: 0x00413BF7
 // FUNCTION: fn_00614
-CHARINFO* fn_00614(CHARINFO* in_pBegin, CHARINFO* in_pEnd, DWORD in_dwGID) {
+CHARINFO* FindCharInfoByGID(CHARINFO* in_pBegin, CHARINFO* in_pEnd, DWORD in_dwGID) {
   while (in_pBegin != in_pEnd && in_pBegin->GID != in_dwGID) {
     ++in_pBegin;
   }
@@ -1445,7 +1445,7 @@ CHARINFO* fn_00614(CHARINFO* in_pBegin, CHARINFO* in_pEnd, DWORD in_dwGID) {
 
 // OFFSET: 0x00413C15
 // FUNCTION: fn_00615
-CHARINFO* fn_00615(CHARINFO* in_pBegin, CHARINFO* in_pEnd, IsSameChangeNameGID in_Finder) {
+CHARINFO* FindChangeNameCharInfo(CHARINFO* in_pBegin, CHARINFO* in_pEnd, IsSameChangeNameGID in_Finder) {
   while (in_pBegin != in_pEnd && in_pBegin->GID != in_Finder.m_Packet.GID) {
     ++in_pBegin;
   }
@@ -1879,7 +1879,7 @@ bool CUserProcess::ProcessPacket_CH_NOT_Available_Second_Passwd(DWORD in_dwSessi
   }
 
   userInfo.bAuthSecondPW = true;
-  userInfo.unknown_00E6 = true;
+  userInfo.bNotAvailSecondPW = true;
   CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
 
   PACKET_HC_SECOND_PASSWD_RESULT packet = {0};
@@ -2312,20 +2312,20 @@ bool CUserProcess::ProcessPacket_CH_ENTER(DWORD in_dwSessionID, char* in_pPacket
   static int nServerSID = CServerInfoList::m_cpSelf->GetSID(g_dwServerIP, 2);
 
   CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x46C, GetIPAddr(), "recv HEADER_CH_ENTER");
-  if (unknown_003C) {
+  if (m_bAuthRequested) {
     CEnterTraceLog::GetObj()->WriteFmt("UserProcess.cpp", 0x487, GetIPAddr(), "fail duplicate auth request");
     return false;
   }
   m_CS.Enter();
-  unknown_003C = 1;
+  m_bAuthRequested = 1;
   m_CS.Leave();
 
   DWORD dwUserCount = pZoneServerInfoList->GetTotalUserCount();
 
   CLoginRequestMgr::lcRequest request = {0};
-  request.unknown_0008 = p->AuthCode;
-  request.unknown_000C = m_dwIP;
-  request.unknown_0004 = in_dwSessionID;
+  request.m_AuthCode = p->AuthCode;
+  request.m_IP = m_dwIP;
+  request.m_SessionID = in_dwSessionID;
   request.m_pProcess = this;
   CLoginRequestMgr::m_cpSelf->Push(p->AID, request);
 
@@ -2413,7 +2413,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
   }
 
   int nCharIndex = 0;
-  unknown_005C = true;
+  m_bCharSelected = true;
   for (CCharInfoList::iterator it = m_CharInfoList.begin(); it != m_CharInfoList.end(); ++it) {
     if (it->GID != 0 && it->CharNum == p->CharNum) {
       break;
@@ -2442,9 +2442,9 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
 
   if (g_bUseCharacterPassword) {
     if (IsCharPasswdAuthed(charInfo.AID, charInfo.CharNum) == 1) {
-      int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.unknown_0110);
+      int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.ZSID);
       if (nServerID == -1) {
-        unknown_005C = false;
+        m_bCharSelected = false;
         return false;
       }
       SZONESERVERINFO zoneServerInfo;
@@ -2455,10 +2455,10 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
       if (!CUserList::m_cpSelf->Get(m_dwAID, reinterpret_cast<SUSER_DATA*>(&currentUserInfo))) {
         return false;
       }
-      currentUserInfo.unknown_0008 = charInfo.GID;
-      currentUserInfo.unknown_000C = charInfo.CharNum;
+      currentUserInfo.GID = charInfo.GID;
+      currentUserInfo.CharNum = charInfo.CharNum;
       SetUserInfoServerID(&currentUserInfo, nServerID);
-      currentUserInfo.unknown_0080 = m_dwIP;
+      currentUserInfo.IP = m_dwIP;
       CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(currentUserInfo));
 
       PACKET_HC_NOTIFY_ZONESVR packet = {0};
@@ -2472,13 +2472,13 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
       return true;
     }
 
-    unknown_0078 = nCharIndex;
-    unknown_007C = 0;
+    m_nSelectedCharIndex = nCharIndex;
+    m_PasswordFailCount = 0;
     PACKET_HC_CHARACTER_PASSWORD packet;
     packet.PacketType = HEADER_HC_CHARACTER_PASSWORD;
     packet.Result = 1;
-    packet.unknown_0004 = rand() % 100000000;
-    unknown_0064 = packet.unknown_0004;
+    packet.Seed = rand() % 100000000;
+    m_nPasswordSeed = packet.Seed;
     if (pSelectCharDB->CheckCharacterPassword(charInfo.GID, -1) == true) {
       packet.Result = 0;
     } else {
@@ -2488,13 +2488,13 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
     return true;
   }
 
-  int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.unknown_0110);
+  int nServerID = pMapServerList->GetServerID(charInfo.mapname, charInfo.ZSID);
   if (nServerID == -1) {
     CCriticalErrorLog::m_cpSelf->WriteFmt(
       "UserProcess.cpp", 0x72F, "SelectCharacter - %s: Get Map SID Error MapName(%s)\n", charInfo.charname, charInfo.mapname);
     return false;
   }
-  if (!CheckAccessibleMap(in_dwSessionID, charInfo.GID, charInfo.mapname, charInfo.unknown_0110)) {
+  if (!CheckAccessibleMap(in_dwSessionID, charInfo.GID, charInfo.mapname, charInfo.ZSID)) {
     return true;
   }
   SZONESERVERINFO zoneServerInfo;
@@ -2502,10 +2502,10 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
   if (!pZoneInfoList->GetZoneServerInfo(nServerID, &zoneServerInfo)) {
     return false;
   }
-  userInfo.unknown_0008 = charInfo.GID;
-  userInfo.unknown_000C = charInfo.CharNum;
+  userInfo.GID = charInfo.GID;
+  userInfo.CharNum = charInfo.CharNum;
   SetUserInfoServerID(&userInfo, nServerID);
-  userInfo.unknown_0080 = m_dwIP;
+  userInfo.IP = m_dwIP;
   CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
 
   PACKET_HC_NOTIFY_ZONESVR packet = {0};
@@ -2524,7 +2524,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_CHAR(DWORD in_dwSessionID, char* in_p
 // OFFSET: 0x00414B9D
 // FUNCTION: fn_00662
 void CUserProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum) {
-  if (!unknown_005C && m_dwAID != 0 && unknown_003D) {
+  if (!m_bCharSelected && m_dwAID != 0 && m_bAuthed) {
     CUserList::m_cpSelf->Delete(m_dwAID);
     CUserVerify::m_cpSelf->DeleteUserVerify(m_dwAID);
     if (g_bUseCharacterPassword) {
@@ -2534,7 +2534,7 @@ void CUserProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum)
     PACKET_HA_LOGON_REFUSED packet = {0};
     packet.PacketType = HEADER_HA_LOGON_REFUSED;
     packet.AID = m_dwAID;
-    packet.unknown_000A = 4;
+    packet.ExitType = 4;
     CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&packet), sizeof(packet));
   }
 
@@ -2546,8 +2546,8 @@ void CUserProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum)
   }
 
   m_CS.Enter();
-  unknown_003D = false;
-  unknown_005C = false;
+  m_bAuthed = false;
+  m_bCharSelected = false;
   m_dwAID = 0;
   m_CharInfoList.clear();
   m_CS.Leave();
@@ -2560,13 +2560,13 @@ void CUserProcess::OnClose(const char* in_pSourceFileName, int in_SourceLineNum)
 // FUNCTION: fn_00663
 bool CUserProcess::OnConnect() {
   m_CS.Enter();
-  unknown_003C = 0;
-  unknown_003D = false;
-  unknown_005C = false;
+  m_bAuthRequested = 0;
+  m_bAuthed = false;
+  m_bCharSelected = false;
   m_dwAID = 0;
   m_CharInfoList.clear();
   m_CharInfoList.reserve(1);
-  unknown_0078 = 0;
+  m_nSelectedCharIndex = 0;
   unknown_0068 = false;
   m_CS.Leave();
 
@@ -2617,7 +2617,7 @@ bool CUserProcess::ProcessPacket_CH_Available_Second_Passwd(DWORD in_dwSessionID
   }
 
   userInfo.bAuthSecondPW = true;
-  userInfo.unknown_00E6 = false;
+  userInfo.bNotAvailSecondPW = false;
   CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
   PACKET_HC_AVAILABLE_SECOND_PASSWD packet = {HEADER_HC_AVAILABLE_SECOND_PASSWD};
   packet.Result = 0;
@@ -2694,7 +2694,7 @@ bool CUserProcess::SendCharInfoPerPage() {
     _freea(pPacket);
   }
   if (m_SendChar.m_bComplete) {
-    SendSecondPasswdLogin(m_dwAID, m_dwSessionID, userInfo.bAuthSecondPW, userInfo.unknown_00E8);
+    SendSecondPasswdLogin(m_dwAID, m_dwSessionID, userInfo.bAuthSecondPW, userInfo.bSkipSecondPW);
   }
   return true;
 }
@@ -2729,7 +2729,7 @@ bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSession
 
   int nMapIndex = packet.MapIndex;
   bool bAccessible = CAccessibleMapInfoList::m_cpSelf->IsAccessible(nMapIndex);
-  if (unknown_0058 == 0 || static_cast<int>(m_CharInfoList[nCharIndex].GID) != unknown_0058) {
+  if (m_nAccessibleMapGID == 0 || static_cast<int>(m_CharInfoList[nCharIndex].GID) != m_nAccessibleMapGID) {
     std::string ip = CNetwork::m_cpSelf->GetTextIP(m_dwIP);
     CCriticalErrorLog::m_cpSelf->WriteFmt(
       "UserProcess.cpp",
@@ -2778,10 +2778,10 @@ bool CUserProcess::ProcessPacket_CH_SELECT_ACCESSIBLE_MAPNAME(DWORD in_dwSession
   }
 
   const CHARINFO& charInfo = m_CharInfoList[nCharIndex];
-  userInfo.unknown_0008 = charInfo.GID;
-  userInfo.unknown_000C = charInfo.CharNum;
+  userInfo.GID = charInfo.GID;
+  userInfo.CharNum = charInfo.CharNum;
   SetUserInfoServerID(&userInfo, nServerID);
-  userInfo.unknown_0080 = m_dwIP;
+  userInfo.IP = m_dwIP;
   CUserList::m_cpSelf->Insert(m_dwAID, reinterpret_cast<SUSER_DATA&>(userInfo));
 
   PACKET_HC_NOTIFY_ZONESVR zonePacket = {0};

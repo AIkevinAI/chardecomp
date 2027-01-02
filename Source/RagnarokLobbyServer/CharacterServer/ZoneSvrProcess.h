@@ -32,16 +32,16 @@ public:
   bool OnDisconnectUser(DWORD dwSessionID, char* pPacket);
   bool OnMoveServerUser(DWORD dwSessionID, char* pPacket);
   bool OnUpdateUserVerify(DWORD dwSessionID, char* pPacket);
-  bool OnPacket29DA(DWORD dwSessionID, char* pPacket);
+  bool OnPlayerAlive(DWORD dwSessionID, char* pPacket);
   bool OnReqRemainTime(DWORD dwSessionID, char* pPacket);
   bool OnDisconnectUserWithCount(DWORD dwSessionID, char* pPacket);
   bool OnZoneAuth(DWORD dwSessionID, char* pPacket);
   bool OnMaxUserCount(DWORD dwSessionID, char* pPacket);
   bool OnUserCount(DWORD dwSessionID, char* pPacket);
   void UpdateUserCount(int nServerID, int nUserCount);
-  bool OnPacket2908(DWORD dwSessionID, char* pPacket);
+  bool OnLogon(DWORD dwSessionID, char* pPacket);
   bool OnReqUserData(DWORD dwSessionID, char* pPacket);
   bool OnVerifyUser(DWORD dwSessionID, char* pPacket);
 };
 
-int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwUnknown);
+int MakePacketLimitInfo(PACKET_LIMIT_INFO* out_pPacket, USERINFO* in_pUserInfo, DWORD in_dwGID);

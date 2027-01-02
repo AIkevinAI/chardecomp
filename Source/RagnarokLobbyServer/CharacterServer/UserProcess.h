@@ -13,8 +13,8 @@ class CUserSessionObject;
 struct USERINFO {
   /* 0000 */ CUserProcess* pProcess;
   /* 0004 */ DWORD dwSessionID;
-  /* 0008 */ DWORD unknown_0008;
-  /* 000C */ DWORD unknown_000C;
+  /* 0008 */ DWORD GID;
+  /* 000C */ DWORD CharNum;
   /* 0010 */ int ServerID;
   /* 0014 */ char unknown_0014;
   /* 0015 */ char Birthday[24];
@@ -23,17 +23,17 @@ struct USERINFO {
   /* 0047 */ char unknown_0047;
   /* 0048 */ char Email[50];
   /* 007A */ char unknown_007A[2];
-  /* 007C */ DWORD unknown_007C;
-  /* 0080 */ DWORD unknown_0080;
+  /* 007C */ DWORD AuthCode;
+  /* 0080 */ DWORD IP;
   /* 0084 */ DWORD AID;
   /* 0088 */ char unknown_0088[0x54];
-  /* 00DC */ int unknown_00DC;
+  /* 00DC */ int PremiumInfo;
   /* 00E0 */ int RateType;
   /* 00E4 */ char unknown_00E4[2];
-  /* 00E6 */ bool unknown_00E6;
+  /* 00E6 */ bool bNotAvailSecondPW;
   /* 00E7 */ bool bAuthSecondPW;
-  /* 00E8 */ bool unknown_00E8;
-  /* 00E9 */ bool unknown_00E9;
+  /* 00E8 */ bool bSkipSecondPW;
+  /* 00E9 */ bool bMovedServer;
   /* 00EA */ char unknown_00EA[2];
 };
 
@@ -64,18 +64,18 @@ public:
     }
   };
 
-  /* 003C */ char unknown_003C;
-  /* 003D */ bool unknown_003D;
+  /* 003C */ char m_bAuthRequested;
+  /* 003D */ bool m_bAuthed;
   /* 003E */ char unknown_003E[0x1A];
-  /* 0058 */ int unknown_0058;
-  /* 005C */ bool unknown_005C;
+  /* 0058 */ int m_nAccessibleMapGID;
+  /* 005C */ bool m_bCharSelected;
   /* 0060 */ DWORD m_dwAID;
-  /* 0064 */ int unknown_0064;
+  /* 0064 */ int m_nPasswordSeed;
   /* 0068 */ bool unknown_0068;
   /* 0069 */ char unknown_0069[3];
   /* 006C */ CCharInfoList m_CharInfoList;
-  /* 0078 */ int unknown_0078;
-  /* 007C */ unsigned char unknown_007C;
+  /* 0078 */ int m_nSelectedCharIndex;
+  /* 007C */ unsigned char m_PasswordFailCount;
   /* 007D */ char unknown_007D[3];
   /* 0080 */ CSendChar m_SendChar;
   /* 0090 */ CUserSessionObject* m_pSession;
@@ -90,7 +90,7 @@ public:
   virtual void OnClose(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual bool ProcessPacket(DWORD dwSessionID, char* pPacket, WORD wPacketType, int nPacketSize);
 
-  void Open(unsigned int in_0030, unsigned int in_002C);
+  void Open(unsigned int in_dwSessionID, unsigned int in_dwIP);
   void SetDisconnectTime(DWORD in_dwSessionID, DWORD in_dwTime);
   bool MakeChar(
     DWORD in_dwSessionID, char* in_pCharName, int in_nCharNum, short in_Head, unsigned char in_HeadPalette, int in_nJob, unsigned char in_Sex
@@ -127,7 +127,7 @@ public:
   bool ProcessPacket_CH_DELETE_CHAR3_CANCEL(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3(DWORD in_dwSessionID, char* in_pPacket);
   bool ProcessPacket_CH_DELETE_CHAR3_EXT(DWORD in_dwSessionID, char* in_pPacket);
-  void SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_00E8);
+  void SendSecondPasswdLogin(DWORD in_dwAID, DWORD in_dwSessionID, bool in_bAuthSecondPW, bool in_bSkipSecondPW);
 };
 
 static_assert(sizeof(CUserProcess) == 0x94, "");

@@ -2,6 +2,7 @@
 #include "CZoneServerInfoList.h"
 #include "SecondPasswdMgr.h"
 #include "RagnarokLobbyServer/common/CMapInfoList.h"
+#include "RagnarokLobbyServer/common/LuaAPI.h"
 #include "RagnarokLobbyServer/common/NLuaState.h"
 #include "RagnarokLobbyServer/common/SyncObject.h"
 
@@ -11,24 +12,6 @@
 
 #include <algorithm>
 #include <new>
-
-static const int LUA_GLOBALSINDEX = -10002;
-
-extern "C" {
-void fn_01185(lua_State* L, int idx, const char* k);
-int fn_01192(lua_State* L, int idx);
-int fn_01193(lua_State* L, int idx);
-int fn_01200(lua_State* L, int nargs, int nresults, int errfunc);
-void fn_01201(lua_State* L, int b);
-void fn_01202(lua_State* L, int (*fn)(lua_State*), int n);
-void fn_01209(lua_State* L, const char* s);
-void fn_01221(lua_State* L, int idx, const char* k);
-int fn_01228(lua_State* L, int idx);
-const char* fn_01231(lua_State* L, int idx, size_t* len);
-double fn_01232(lua_State* L, int idx);
-void fn_01239(lua_State* L);
-int fn_01265(lua_State* L, const char* filename);
-}
 
 C_ASSERT(sizeof(SESCAPEINFO) == 0x24);
 C_ASSERT(sizeof(SACCESSIBLEMAPINFO) == 0x14);
@@ -173,32 +156,32 @@ bool CAccessibleMapInfoList::LoadAccessibleMapListFromFile() {
     return result;
   }
 
-  fn_01239(luaState);
-  fn_01202(luaState, InsertEscape, 0);
-  fn_01221(luaState, LUA_GLOBALSINDEX, "InsertEscape");
-  fn_01202(luaState, InsertJail, 0);
-  fn_01221(luaState, LUA_GLOBALSINDEX, "InsertJail");
+  luaL_openlibs(luaState);
+  lua_pushcclosure(luaState, InsertEscape, 0);
+  lua_setfield(luaState, LUA_GLOBALSINDEX, "InsertEscape");
+  lua_pushcclosure(luaState, InsertJail, 0);
+  lua_setfield(luaState, LUA_GLOBALSINDEX, "InsertJail");
 
-  if (fn_01265(luaState, "AccessibleMaplist.lua") != 0) {
-    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+  if (luaL_loadfile(luaState, "AccessibleMaplist.lua") != 0) {
+    MessageBoxA(NULL, lua_tolstring(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
     return result;
   }
-  if (fn_01200(luaState, 0, 0, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+  if (lua_pcall(luaState, 0, 0, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
     return result;
   }
 
-  fn_01185(luaState, LUA_GLOBALSINDEX, "main");
-  if (fn_01200(luaState, 0, 2, 0) != 0) {
-    MessageBoxA(NULL, fn_01231(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
+  lua_getfield(luaState, LUA_GLOBALSINDEX, "main");
+  if (lua_pcall(luaState, 0, 2, 0) != 0) {
+    MessageBoxA(NULL, lua_tolstring(luaState, -1, NULL), "CAccessibleMapInfoList", MB_OK);
     return result;
   }
-  if (!fn_01193(luaState, -1)) {
+  if (!lua_isstring(luaState, -1)) {
     MessageBoxA(NULL, "second return value is not string...", "CAccessibleMapInfoList", MB_OK);
     return result;
   }
-  if (!fn_01228(luaState, -2)) {
-    std::string error = std::string("error found :") + std::string(fn_01231(luaState, -1, NULL));
+  if (!lua_toboolean(luaState, -2)) {
+    std::string error = std::string("error found :") + std::string(lua_tolstring(luaState, -1, NULL));
     MessageBoxA(NULL, error.c_str(), "CAccessibleMapInfoList", MB_OK);
   } else {
     result = true;
@@ -219,45 +202,45 @@ bool CAccessibleMapInfoList::UpdateStatus() {
 // OFFSET: 0x00402AEC
 // FUNCTION: fn_00087
 int CAccessibleMapInfoList::InsertEscape(lua_State* L) {
-  if (!fn_01193(L, -3)) {
-    fn_01201(L, 0);
-    fn_01209(L, MakeFormatString("argment 1st is must string").c_str());
+  if (!lua_isstring(L, -3)) {
+    lua_pushboolean(L, 0);
+    lua_pushstring(L, MakeFormatString("argment 1st is must string").c_str());
     return 2;
   }
-  if (!fn_01192(L, -2)) {
-    fn_01201(L, 0);
-    fn_01209(L, MakeFormatString("argment 2nd is must number").c_str());
+  if (!lua_isnumber(L, -2)) {
+    lua_pushboolean(L, 0);
+    lua_pushstring(L, MakeFormatString("argment 2nd is must number").c_str());
     return 2;
   }
-  if (!fn_01192(L, -1)) {
-    fn_01201(L, 0);
-    fn_01209(L, MakeFormatString("argment 3rd is must number").c_str());
+  if (!lua_isnumber(L, -1)) {
+    lua_pushboolean(L, 0);
+    lua_pushstring(L, MakeFormatString("argment 3rd is must number").c_str());
     return 2;
   }
 
-  std::string mapName = fn_01231(L, -3, NULL);
+  std::string mapName = lua_tolstring(L, -3, NULL);
   int zsid = CMapInfoList::m_cpSelf->GetServerID(mapName.c_str());
-  int x = static_cast<int>(fn_01232(L, -2));
-  int y = static_cast<int>(fn_01232(L, -1));
+  int x = static_cast<int>(lua_tonumber(L, -2));
+  int y = static_cast<int>(lua_tonumber(L, -1));
   InstanceCAccessibleMapInfoList()->InsertEscape(zsid, mapName, x, y);
-  fn_01201(L, 1);
-  fn_01209(L, MakeFormatString("good").c_str());
+  lua_pushboolean(L, 1);
+  lua_pushstring(L, MakeFormatString("good").c_str());
   return 2;
 }
 
 // OFFSET: 0x00402C91
 // FUNCTION: fn_00088
 int CAccessibleMapInfoList::InsertJail(lua_State* L) {
-  if (!fn_01193(L, -1)) {
-    fn_01201(L, 0);
-    fn_01209(L, MakeFormatString("argment 1st is must string").c_str());
+  if (!lua_isstring(L, -1)) {
+    lua_pushboolean(L, 0);
+    lua_pushstring(L, MakeFormatString("argment 1st is must string").c_str());
     return 2;
   }
 
-  std::string mapName = fn_01231(L, -1, NULL);
+  std::string mapName = lua_tolstring(L, -1, NULL);
   InstanceCAccessibleMapInfoList()->InsertJail(mapName);
-  fn_01201(L, 1);
-  fn_01209(L, MakeFormatString("good").c_str());
+  lua_pushboolean(L, 1);
+  lua_pushstring(L, MakeFormatString("good").c_str());
   return 2;
 }
 

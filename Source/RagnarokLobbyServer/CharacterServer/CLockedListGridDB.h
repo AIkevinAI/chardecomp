@@ -14,7 +14,7 @@ public:
 
   /* 0020 */ CCriticalSection m_cs;
   /* 0038 */ char unknown_0038[0x94];
-  /* 00CC */ std::list<int> unknown_00CC[3][10];
+  /* 00CC */ std::list<int> m_ListGrid[3][10];
   /* 01BC */ char unknown_01BC[0x1C];
 
   CLockedListGridDB();

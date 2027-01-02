@@ -9,11 +9,11 @@ class CBufferedStringListMap : public CSingleton<CBufferedStringListMap> {
 public:
   static CBufferedStringListMap* m_cpSelf;
 
-  /* 0000 */ int unknown_0000;
-  /* 0004 */ int unknown_0004;
-  /* 0008 */ char* unknown_0008;
-  /* 000C */ char* unknown_000C;
-  /* 0010 */ CStringListMap unknown_0010;
+  /* 0000 */ int m_nFirstValue;
+  /* 0004 */ int m_nSecondValue;
+  /* 0008 */ char* m_pFirstBuffer;
+  /* 000C */ char* m_pSecondBuffer;
+  /* 0010 */ CStringListMap m_StringListMap;
 
   CBufferedStringListMap();
   ~CBufferedStringListMap();

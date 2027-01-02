@@ -143,14 +143,14 @@ std::pair<bool, int> CCharacterDB::GetCharInfo(int in_AID, CCharInfoList& in_Cha
   handler.BindCol(19, SQL_C_CHAR, info.mapname, sizeof(info.mapname), &cbString);
   handler.BindCol(20, SQL_C_SLONG, &info.xPos, 0, &cbNumber);
   handler.BindCol(21, SQL_C_SLONG, &info.yPos, 0, &cbNumber);
-  handler.BindCol(22, SQL_C_SLONG, &info.unknown_0014, 0, &cbNumber);
+  handler.BindCol(22, SQL_C_SLONG, &info.GuildID, 0, &cbNumber);
   handler.BindCol(23, SQL_C_SLONG, &info.CharNum, 0, &cbNumber);
   handler.BindCol(24, SQL_C_SLONG, &info.speed, 0, &cbNumber);
   handler.BindCol(25, SQL_C_SLONG, &info.money, 0, &cbNumber);
   handler.BindCol(26, SQL_C_SBIGINT, &info.jobexp, 0, &cbNumber);
-  handler.BindCol(27, SQL_C_SLONG, info.unknown_0038, 0, &cbNumber);
-  handler.BindCol(28, SQL_C_SLONG, info.unknown_0038 + 4, 0, &cbNumber);
-  handler.BindCol(29, SQL_C_SLONG, info.unknown_00F4, 0, &cbNumber);
+  handler.BindCol(27, SQL_C_SLONG, info.virtueAndHonor, 0, &cbNumber);
+  handler.BindCol(28, SQL_C_SLONG, info.virtueAndHonor + 4, 0, &cbNumber);
+  handler.BindCol(29, SQL_C_SLONG, info.haircolor, 0, &cbNumber);
   handler.BindCol(30, SQL_C_SLONG, &info.joblevel, 0, &cbNumber);
   handler.BindCol(31, SQL_C_SLONG, &info.bodystate, 0, &cbNumber);
   handler.BindCol(32, SQL_C_SLONG, &info.healthstate, 0, &cbNumber);
@@ -167,12 +167,12 @@ std::pair<bool, int> CCharacterDB::GetCharInfo(int in_AID, CCharInfoList& in_Cha
   handler.BindCol(43, SQL_C_SLONG, &info.accessory3, 0, &cbNumber);
   handler.BindCol(44, SQL_C_SLONG, &info.shield, 0, &cbNumber);
   handler.BindCol(45, SQL_C_TYPE_TIMESTAMP, &timestamp, 8, &cbTimestamp);
-  handler.BindCol(46, SQL_C_SLONG, &info.unknown_0100, 0, &cbNumber);
-  handler.BindCol(47, SQL_C_SLONG, &info.unknown_0104, 0, &cbNumber);
-  handler.BindCol(48, SQL_C_SLONG, &info.unknown_0108, 0, &cbNumber);
+  handler.BindCol(46, SQL_C_SLONG, &info.robe, 0, &cbNumber);
+  handler.BindCol(47, SQL_C_SLONG, &info.chrSlotChangeCnt, 0, &cbNumber);
+  handler.BindCol(48, SQL_C_SLONG, &info.charNameChangeCnt, 0, &cbNumber);
   handler.BindCol(49, SQL_C_SLONG, &info.body, 0, &cbNumber);
   handler.BindCol(50, SQL_C_TINYINT, &info.sex, 0, &cbNumber);
-  handler.BindCol(51, SQL_C_SLONG, &info.unknown_0110, 0, &cbNumber);
+  handler.BindCol(51, SQL_C_SLONG, &info.ZSID, 0, &cbNumber);
 
   const TIMESTAMP_STRUCT emptyTimestamp = {0};
   int count = 0;

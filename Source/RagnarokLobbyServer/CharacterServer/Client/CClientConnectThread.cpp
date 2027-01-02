@@ -108,13 +108,13 @@ unsigned int CClientConnectThread::ThreadFunction() {
             quit = true;
             break;
           case 0x6A0001: {
-            std::vector<unsigned int>& data = unknown_0074[wParam];
+            std::vector<unsigned int>& data = m_ConnectParamMap[wParam];
             data.push_back(lParam);
             break;
           }
           case 0x6A0002: {
             const unsigned int id = wParam;
-            std::vector<unsigned int>& data = unknown_0074[id];
+            std::vector<unsigned int>& data = m_ConnectParamMap[id];
             if (data.size() == 2) {
               NIPAddr addr(data[0]);
               this->Connect(id, addr, data[1]);

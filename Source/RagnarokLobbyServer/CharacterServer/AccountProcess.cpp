@@ -45,10 +45,10 @@ struct PACKET_AH_LOGON {
   /* 0006 */ char ID[24];
   /* 001E */ char Birthday[24];
   /* 0036 */ char Email[40];
-  /* 005E */ int unknown_005E;
+  /* 005E */ int TotalUsingTime;
   /* 0062 */ WORD RateType;
   /* 0064 */ char unknown_0064[6];
-  /* 006A */ int unknown_006A;
+  /* 006A */ int PCBangRateType;
 };
 
 struct PACKET_AH_MOVE_SERVER {
@@ -57,7 +57,7 @@ struct PACKET_AH_MOVE_SERVER {
   /* 0006 */ char ID[24];
   /* 001E */ char Birthday[24];
   /* 0036 */ char Email[50];
-  /* 0068 */ int unknown_0068;
+  /* 0068 */ int TotalUsingTime;
   /* 006C */ DWORD AIDHigh;
 };
 
@@ -67,14 +67,14 @@ struct PACKET_AH_USER_INFO {
   /* 0006 */ char ID[24];
   /* 001E */ char Birthday[24];
   /* 0036 */ char Email[40];
-  /* 005E */ int unknown_005E;
+  /* 005E */ int TotalUsingTime;
 };
 
 struct PACKET_HA_LOGON_REFUSED {
   /* 0000 */ short PacketType;
-  /* 0002 */ int unknown_0002;
+  /* 0002 */ int TotalUsingTime;
   /* 0006 */ DWORD AID;
-  /* 000A */ char unknown_000A;
+  /* 000A */ char ExitType;
 };
 
 struct PACKET_NOTIFY_BAN {
@@ -108,11 +108,11 @@ struct PACKET_LIMIT_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
   /* 0006 */ int unknown_0006;
-  /* 000A */ int unknown_000A;
+  /* 000A */ int isPCBang;
   /* 000E */ char unknown_000E[20];
-  /* 0022 */ float unknown_0022;
-  /* 0026 */ float unknown_0026;
-  /* 002A */ float unknown_002A;
+  /* 0022 */ float ExpRate;
+  /* 0026 */ float DeathRate;
+  /* 002A */ float DropRate;
   /* 002E */ short unknown_002E;
   /* 0030 */ char unknown_0030[6];
 };
@@ -122,20 +122,20 @@ struct PACKET_REQ_LIMIT_INFO {
   /* 0002 */ unsigned short Result;
   /* 0004 */ DWORD AID;
   /* 0008 */ int unknown_0008;
-  /* 000C */ int unknown_000C;
+  /* 000C */ int PremiumInfo;
   /* 0010 */ int unknown_0010;
 };
 
 struct PACKET_ACK_LIMIT_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ unsigned int unknown_0006;
+  /* 0006 */ unsigned int LimitInfo;
 };
 
 struct PACKET_LIMIT_LEVEL {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ int unknown_0006;
+  /* 0006 */ int PlayingTime;
 };
 #pragma pack(pop)
 
@@ -421,8 +421,8 @@ bool CAccountProcess::ProcessPacket_Disconnect(DWORD dwSessionID, char* pPacket)
 
   if (bRequest) {
     if (request.m_pProcess != NULL) {
-      request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
-      request.m_pProcess->CloseOuter(request.unknown_0004, 5000);
+      request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.m_SessionID, false);
+      request.m_pProcess->CloseOuter(request.m_SessionID, 5000);
     }
   } else if (bUser) {
     if (userInfo.pProcess != NULL) {
@@ -441,13 +441,13 @@ bool CAccountProcess::ProcessPacket_LimitInfo(DWORD dwSessionID, char* pPacket) 
   case 1: {
     USERINFO userInfo = {0};
     if (CUserList::m_cpSelf->Pop(p->AID, reinterpret_cast<SUSER_DATA*>(&userInfo)) == true) {
-      userInfo.unknown_00DC = p->unknown_000C;
-      userInfo.unknown_00E9 = false;
+      userInfo.PremiumInfo = p->PremiumInfo;
+      userInfo.bMovedServer = false;
 
       PACKET_LIMIT_INFO packet;
       memset(&packet, 0, sizeof(packet));
-      MakePacketLimitInfo(&packet, &userInfo, userInfo.unknown_0008);
-      packet.unknown_000A = 1;
+      MakePacketLimitInfo(&packet, &userInfo, userInfo.GID);
+      packet.isPCBang = 1;
       CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
       CUserList::m_cpSelf->Insert(p->AID, reinterpret_cast<SUSER_DATA&>(userInfo));
     }
@@ -486,14 +486,14 @@ bool CAccountProcess::ProcessPacket_Logon(DWORD dwSessionID, char* pPacket) {
       packet.PacketType = 0x81;
       packet.ErrorCode = BAN_ADULT;
       if (request.m_pProcess != NULL) {
-        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.unknown_0004, false);
-        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
-        request.m_pProcess->SetDisconnectTime(request.unknown_0004, 5000);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.m_SessionID, false);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.m_SessionID, false);
+        request.m_pProcess->SetDisconnectTime(request.m_SessionID, 5000);
 
         PACKET_HA_LOGON_REFUSED refused = {0};
         refused.PacketType = 0x290C;
         refused.AID = p->AID;
-        refused.unknown_000A = 0;
+        refused.ExitType = 0;
         CAccountClient::m_cpSelf->AsyncSend(reinterpret_cast<char*>(&refused), sizeof(refused));
       }
       return true;
@@ -506,7 +506,7 @@ bool CAccountProcess::ProcessPacket_Logon(DWORD dwSessionID, char* pPacket) {
     packet.PacketType = 0x81;
     packet.ErrorCode = BAN_DUPLICATE;
     if (userInfo.pProcess != NULL) {
-      userInfo.pProcess->unknown_003D = false;
+      userInfo.pProcess->m_bAuthed = false;
       userInfo.pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), userInfo.dwSessionID, false);
       userInfo.pProcess->SetDisconnectTime(userInfo.dwSessionID, 5000);
     }
@@ -519,8 +519,8 @@ bool CAccountProcess::ProcessPacket_Logon(DWORD dwSessionID, char* pPacket) {
   CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&zonePacket), sizeof(zonePacket));
 
   memset(&userInfo, 0, sizeof(userInfo));
-  userInfo.unknown_007C = request.unknown_0008;
-  userInfo.dwSessionID = request.unknown_0004;
+  userInfo.AuthCode = request.m_AuthCode;
+  userInfo.dwSessionID = request.m_SessionID;
   userInfo.pProcess = request.m_pProcess;
   SetUserInfoServerID(&userInfo, -1);
   userInfo.AID = p->AID;
@@ -531,7 +531,7 @@ bool CAccountProcess::ProcessPacket_Logon(DWORD dwSessionID, char* pPacket) {
     if (p->PacketType == 0x29D0 || p->PacketType == 0x2AC1 || p->PacketType == 0x2AE0) {
       userInfo.RateType = p->RateType;
     } else if (p->PacketType == 0x29B6) {
-      userInfo.RateType = p->unknown_006A;
+      userInfo.RateType = p->PCBangRateType;
     }
   }
   userInfo.bAuthSecondPW = CSecondPasswdMgr::m_cpSelf->GetMoveServerUser(p->AID);
@@ -556,9 +556,9 @@ bool CAccountProcess::ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket)
       packet.PacketType = 0x81;
       packet.ErrorCode = BAN_ADULT;
       if (request.m_pProcess != NULL) {
-        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.unknown_0004, false);
-        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.unknown_0004, false);
-        request.m_pProcess->SetDisconnectTime(request.unknown_0004, 5000);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&p->AID), sizeof(p->AID), request.m_SessionID, false);
+        request.m_pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), request.m_SessionID, false);
+        request.m_pProcess->SetDisconnectTime(request.m_SessionID, 5000);
       }
       return true;
     }
@@ -570,7 +570,7 @@ bool CAccountProcess::ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket)
     packet.PacketType = 0x81;
     packet.ErrorCode = BAN_DUPLICATE;
     if (userInfo.pProcess != NULL) {
-      userInfo.pProcess->unknown_003D = false;
+      userInfo.pProcess->m_bAuthed = false;
       userInfo.pProcess->Send(reinterpret_cast<char*>(&packet), sizeof(packet), userInfo.dwSessionID, false);
       userInfo.pProcess->SetDisconnectTime(userInfo.dwSessionID, 5000);
     }
@@ -583,8 +583,8 @@ bool CAccountProcess::ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket)
 
   memset(&userInfo, 0, sizeof(userInfo));
   userInfo.AID = p->AID;
-  userInfo.unknown_007C = request.unknown_0008;
-  userInfo.dwSessionID = request.unknown_0004;
+  userInfo.AuthCode = request.m_AuthCode;
+  userInfo.dwSessionID = request.m_SessionID;
   userInfo.pProcess = request.m_pProcess;
   SetUserInfoServerID(&userInfo, -1);
   memcpy(userInfo.Email, p->Email, sizeof(p->Email));
@@ -597,7 +597,7 @@ bool CAccountProcess::ProcessPacket_MoveServer(DWORD dwSessionID, char* pPacket)
     memcpy(packet.Email, p->Email, sizeof(packet.Email));
     memcpy(packet.ID, p->ID, sizeof(packet.ID));
     memcpy(packet.Birthday, p->Birthday, sizeof(packet.Birthday));
-    packet.unknown_005E = p->unknown_0068;
+    packet.TotalUsingTime = p->TotalUsingTime;
     if (p->PacketType == 0x2995) {
       packet.PacketType = 0x2906;
     } else {
@@ -614,7 +614,7 @@ bool CAccountProcess::ProcessPacket_Relogon(DWORD dwSessionID, char* pPacket) {
   PACKET_AH_LOGON* p = reinterpret_cast<PACKET_AH_LOGON*>(pPacket);
   CLoginRequestMgr::lcRequest request;
   if (CLoginRequestMgr::m_cpSelf->Pop(p->AID, &request) && request.m_pProcess != NULL) {
-    request.m_pProcess->OnAccountPacket(pPacket, request.unknown_0004, 0);
+    request.m_pProcess->OnAccountPacket(pPacket, request.m_SessionID, 0);
   }
   return true;
 }
@@ -630,13 +630,13 @@ bool CAccountProcess::ProcessPacket_ReturnServer(DWORD dwSessionID, char* pPacke
     memcpy(packet.Email, p->Email, sizeof(packet.Email));
     memcpy(packet.ID, p->ID, sizeof(packet.ID));
     memcpy(packet.Birthday, p->Birthday, sizeof(packet.Birthday));
-    packet.unknown_005E = p->unknown_0068;
+    packet.TotalUsingTime = p->TotalUsingTime;
     if (p->PacketType == 0x2995) {
       packet.PacketType = 0x2906;
     } else {
       packet.PacketType = 0x2907;
     }
-    request.m_pProcess->OnAccountPacket(reinterpret_cast<char*>(&packet), request.unknown_0004, 0);
+    request.m_pProcess->OnAccountPacket(reinterpret_cast<char*>(&packet), request.m_SessionID, 0);
   }
   return true;
 }
@@ -654,46 +654,46 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
   case 7: {
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    const float rate = static_cast<float>(1.0 - static_cast<float>(p->unknown_0006 - 1) * 0.5);
-    packet.unknown_0022 = rate;
-    packet.unknown_002A = rate;
-    packet.unknown_0026 = 1.0f;
-    packet.unknown_000A = 1;
+    const float rate = static_cast<float>(1.0 - static_cast<float>(p->LimitInfo - 1) * 0.5);
+    packet.ExpRate = rate;
+    packet.DropRate = rate;
+    packet.DeathRate = 1.0f;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   }
   case 5:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_002A = 1.0f;
-    packet.unknown_0022 = 1.0f;
+    packet.DropRate = 1.0f;
+    packet.ExpRate = 1.0f;
     packet.unknown_002E = 3;
-    packet.unknown_0026 = 1.0f;
-    packet.unknown_000A = 1;
+    packet.DeathRate = 1.0f;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   case 15:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_002A = 1.5f;
-    packet.unknown_0026 = 0.5f;
-    packet.unknown_0022 = 1.5f;
+    packet.DropRate = 1.5f;
+    packet.DeathRate = 0.5f;
+    packet.ExpRate = 1.5f;
     packet.unknown_002E = 4;
-    packet.unknown_000A = 1;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   case 22:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_000A = 1;
-    packet.unknown_0026 = 1.0f;
-    packet.unknown_0022 = 1.0f;
-    packet.unknown_002A = 1.0f;
-    if (p->unknown_0006 != 0) {
-      if (p->unknown_0006 & 4) {
-        packet.unknown_002A = 1.0f;
-        packet.unknown_0022 = 1.168f;
-        packet.unknown_0026 = 0.4f;
+    packet.isPCBang = 1;
+    packet.DeathRate = 1.0f;
+    packet.ExpRate = 1.0f;
+    packet.DropRate = 1.0f;
+    if (p->LimitInfo != 0) {
+      if (p->LimitInfo & 4) {
+        packet.DropRate = 1.0f;
+        packet.ExpRate = 1.168f;
+        packet.DeathRate = 0.4f;
       }
       packet.unknown_002E = 1;
     }
@@ -702,37 +702,37 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
   case 25:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_002A = 1.5f;
-    packet.unknown_0026 = 0.5f;
-    packet.unknown_0022 = 1.5f;
+    packet.DropRate = 1.5f;
+    packet.DeathRate = 0.5f;
+    packet.ExpRate = 1.5f;
     packet.unknown_002E = 3;
-    packet.unknown_000A = 1;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   case 26: {
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    const float rate = static_cast<float>(1.0 - static_cast<float>(p->unknown_0006 - 1) * 0.5);
-    packet.unknown_0022 = rate;
-    packet.unknown_002A = rate;
-    packet.unknown_0026 = 1.0f;
-    packet.unknown_000A = 1;
+    const float rate = static_cast<float>(1.0 - static_cast<float>(p->LimitInfo - 1) * 0.5);
+    packet.ExpRate = rate;
+    packet.DropRate = rate;
+    packet.DeathRate = 1.0f;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   }
   case 31:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_000A = 1;
-    if (p->unknown_0006 != 0) {
-      packet.unknown_002A = 1.5f;
-      packet.unknown_0022 = 1.5f;
-      packet.unknown_0026 = 0.2f;
+    packet.isPCBang = 1;
+    if (p->LimitInfo != 0) {
+      packet.DropRate = 1.5f;
+      packet.ExpRate = 1.5f;
+      packet.DeathRate = 0.2f;
       packet.unknown_002E = 3;
     } else {
-      packet.unknown_002A = 1.0f;
-      packet.unknown_0022 = 1.0f;
-      packet.unknown_0026 = 1.0f;
+      packet.DropRate = 1.0f;
+      packet.ExpRate = 1.0f;
+      packet.DeathRate = 1.0f;
       packet.unknown_002E = 0;
     }
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
@@ -741,10 +741,10 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
     packet.unknown_002E = 3;
-    packet.unknown_002A = 2.0f;
-    packet.unknown_0026 = 0.2f;
-    packet.unknown_0022 = 1.5f;
-    packet.unknown_000A = 1;
+    packet.DropRate = 2.0f;
+    packet.DeathRate = 0.2f;
+    packet.ExpRate = 1.5f;
+    packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   }
@@ -758,7 +758,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitLevel(DWORD dwSessionID, char* pPac
   PACKET_LIMIT_LEVEL packet;
   packet.PacketType = 0x29C0;
   packet.AID = p->AID;
-  packet.unknown_0006 = p->unknown_0006;
+  packet.PlayingTime = p->PlayingTime;
   CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
   return true;
 }

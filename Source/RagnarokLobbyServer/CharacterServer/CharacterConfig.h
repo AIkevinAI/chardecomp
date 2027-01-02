@@ -37,9 +37,9 @@ public:
   /* 0168 */ std::string m_UserDBPW;
   /* 0180 */ std::string m_IPInfoDBPW;
   /* 0198 */ std::string m_GlobalDBPW;
-  /* 01B0 */ std::string m_unknown_01B0;
-  /* 01C8 */ std::string m_unknown_01C8;
-  /* 01E0 */ std::string m_unknown_01E0;
+  /* 01B0 */ std::string m_GameDBPW1;
+  /* 01C8 */ std::string m_GameDBPW2;
+  /* 01E0 */ std::string m_GameDBPW3;
   /* 01F8 */ std::string m_unknown_01F8;
 
   CCharacterConfig();

@@ -1190,39 +1190,6 @@ void __fastcall DestroyCodecvtBase(std::codecvt_base* in_pThis) {
   in_pThis->std::codecvt_base::~codecvt_base();
 }
 
-struct SCharStreambuf : std::basic_streambuf<char> {
-  ~SCharStreambuf();
-};
-
-// OFFSET: 0x00404142
-// FUNCTION: fn_00145
-SCharStreambuf::~SCharStreambuf() {}
-
-struct SCharCodecvt : std::codecvt<char, char, int> {
-  ~SCharCodecvt();
-};
-
-// OFFSET: 0x00404160
-// FUNCTION: fn_00146
-SCharCodecvt::~SCharCodecvt() {}
-
-struct SCharCtype : std::ctype<char> {
-  ~SCharCtype();
-};
-
-// OFFSET: 0x00404199
-// FUNCTION: fn_00147
-SCharCtype::~SCharCtype() {}
-
-
-struct SCharFilebuf : std::basic_filebuf<char> {
-  ~SCharFilebuf();
-};
-
-// OFFSET: 0x00404059
-// FUNCTION: fn_00141
-SCharFilebuf::~SCharFilebuf() {}
-
 template <class T, class U>
 // INLINED
 __forceinline void Construct(T* in_pPtr, U&& in_pArg) {

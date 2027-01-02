@@ -700,18 +700,8 @@ NSTLBasicRegex::NSTLBasicRegex(const char* _Ptr, regex_constants::syntax_option_
   Reset(_Ptr, _Ptr + regex_traits<char>::length(_Ptr), _Flags, random_access_iterator_tag());
 }
 
-struct NSTLNodeBase {
-  // INLINED
-  virtual ~NSTLNodeBase() {}
-  NSTLNodeBase(int _K, int _F) : _Kind(_K), _Flags(_F), _Next(0), _Prev(0) {}
-  /* 0004 */ int _Kind;
-  /* 0008 */ int _Flags;
-  /* 000C */ NSTLNodeBase* _Next;
-  /* 0010 */ NSTLNodeBase* _Prev;
-};
-
-struct NSTLNodeClass : NSTLNodeBase {
-  NSTLNodeClass(int _Ty, int _Fl);
+struct NSTLNodeClass : _Node_base {
+  NSTLNodeClass(_Node_type _Ty, _Node_flags _Fl);
   /* 0014 */ void* _Coll;
   /* 0018 */ void* _Small;
   /* 001C */ void* _Large;
@@ -722,17 +712,17 @@ struct NSTLNodeClass : NSTLNodeBase {
 
 // OFFSET: 0x0042A5A3
 // FUNCTION: fn_01391
-NSTLNodeClass::NSTLNodeClass(int _Ty, int _Fl)
-  : NSTLNodeBase(_Ty, _Fl), _Coll(nullptr), _Small(nullptr), _Large(nullptr), _Ranges(nullptr), _Classes(0), _Equiv(nullptr) {}
+NSTLNodeClass::NSTLNodeClass(_Node_type _Ty, _Node_flags _Fl)
+  : _Node_base(_Ty, _Fl), _Coll(nullptr), _Small(nullptr), _Large(nullptr), _Ranges(nullptr), _Classes(0), _Equiv(nullptr) {}
 
-struct NSTLNodeStr : NSTLNodeBase {
-  NSTLNodeStr(int _Fl);
+struct NSTLNodeStr : _Node_base {
+  NSTLNodeStr(_Node_flags _Fl);
   /* 0014 */ _Buf<char> _Data;
 };
 
 // OFFSET: 0x0042A5F8
 // FUNCTION: fn_01392
-NSTLNodeStr::NSTLNodeStr(int _Fl) : NSTLNodeBase(6, _Fl), _Data() {}
+NSTLNodeStr::NSTLNodeStr(_Node_flags _Fl) : _Node_base(_N_str, _Fl), _Data() {}
 
 struct NSTLMapAlloc {
   template<class _Uty, class _Other>

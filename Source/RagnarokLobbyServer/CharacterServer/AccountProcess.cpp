@@ -96,25 +96,34 @@ struct PACKET_DISCONNECT {
 struct PACKET_REMAINTIME {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ char unknown_0006[12];
+  /* 0006 */ int Result;
+  /* 000A */ int ExpirationDate;
+  /* 000E */ int RemainTime;
 };
 
 struct PACKET_LIVING_ACCOUNT {
   /* 0000 */ short PacketType;
-  /* 0002 */ char unknown_0002[12];
+  /* 0002 */ DWORD AID;
+  /* 0006 */ int Type;
+  /* 000A */ int RemainTime;
 };
 
 struct PACKET_LIMIT_INFO {
   /* 0000 */ short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ int unknown_0006;
+  /* 0006 */ DWORD GID;
   /* 000A */ int isPCBang;
-  /* 000E */ char unknown_000E[20];
+  /* 000E */ int PayType;
+  /* 0012 */ int ConnectionArea;
+  /* 0016 */ int ConnectionState;
+  /* 001A */ int EventNum;
+  /* 001E */ DWORD ConnectionTime;
   /* 0022 */ float ExpRate;
   /* 0026 */ float DeathRate;
   /* 002A */ float DropRate;
-  /* 002E */ short unknown_002E;
-  /* 0030 */ char unknown_0030[6];
+  /* 002E */ short PremiumType;
+  /* 0030 */ short PremiumType2;
+  /* 0032 */ int SpareType4;
 };
 
 struct PACKET_REQ_LIMIT_INFO {
@@ -667,7 +676,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
     packet.AID = p->AID;
     packet.DropRate = 1.0f;
     packet.ExpRate = 1.0f;
-    packet.unknown_002E = 3;
+    packet.PremiumType = 3;
     packet.DeathRate = 1.0f;
     packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
@@ -678,7 +687,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
     packet.DropRate = 1.5f;
     packet.DeathRate = 0.5f;
     packet.ExpRate = 1.5f;
-    packet.unknown_002E = 4;
+    packet.PremiumType = 4;
     packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
@@ -695,7 +704,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
         packet.ExpRate = 1.168f;
         packet.DeathRate = 0.4f;
       }
-      packet.unknown_002E = 1;
+      packet.PremiumType = 1;
     }
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
@@ -705,7 +714,7 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
     packet.DropRate = 1.5f;
     packet.DeathRate = 0.5f;
     packet.ExpRate = 1.5f;
-    packet.unknown_002E = 3;
+    packet.PremiumType = 3;
     packet.isPCBang = 1;
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
@@ -728,19 +737,19 @@ bool CAccountProcess::ProcessPacket_ack_LimitInfo(DWORD dwSessionID, char* pPack
       packet.DropRate = 1.5f;
       packet.ExpRate = 1.5f;
       packet.DeathRate = 0.2f;
-      packet.unknown_002E = 3;
+      packet.PremiumType = 3;
     } else {
       packet.DropRate = 1.0f;
       packet.ExpRate = 1.0f;
       packet.DeathRate = 1.0f;
-      packet.unknown_002E = 0;
+      packet.PremiumType = 0;
     }
     CZoneServer::m_cpSelf->SendAll(reinterpret_cast<char*>(&packet), sizeof(packet));
     break;
   case 35:
     packet.PacketType = 0x29B5;
     packet.AID = p->AID;
-    packet.unknown_002E = 3;
+    packet.PremiumType = 3;
     packet.DropRate = 2.0f;
     packet.DeathRate = 0.2f;
     packet.ExpRate = 1.5f;

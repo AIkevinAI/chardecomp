@@ -41,7 +41,11 @@ public:
   /* 0014 */ bool m_bRecv;
   /* 0018 */ DWORD m_dwCloseTime;
   /* 001C */ DWORD m_dwCloseStartTime;
-  /* 0020 */ char unknown_0020[0x1030];
+  /* 0020 */ char unknown_0020[4];
+  /* 0024 */ int m_nRecvBufSize;
+  /* 0028 */ char* m_pRecvBuf;
+  /* 002C */ int m_nRecvPos;
+  /* 0030 */ OVERLAPPEDEX m_ovRecv;
   /* 1050 */ CQueue m_SendQueue;
   /* 107C */ bool m_bSendable;
   /* 107D */ OVERLAPPEDEX m_ovSend;

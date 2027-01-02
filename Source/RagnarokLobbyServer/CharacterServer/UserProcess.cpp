@@ -179,7 +179,9 @@ struct PACKET_HC_REFUSE_ENTER {
 struct PACKET_ACCOUNT_RESULT {
   /* 0000 */ unsigned short PacketType;
   /* 0002 */ DWORD AID;
-  /* 0006 */ char unknown_0006[0x58];
+  /* 0006 */ char ID[24];
+  /* 001E */ char Birthday[24];
+  /* 0036 */ char Email[40];
   /* 005E */ unsigned char ErrorCode;
 };
 
@@ -193,7 +195,11 @@ struct PACKET_HC_ACCEPT_ENTER {
   /* 0006 */ char BillSlot;
   /* 0007 */ char ProducibleSlot;
   /* 0008 */ char ValidSlot;
-  /* 0009 */ char unknown_0009[20];
+  /* 0009 */ char dummy1_beginbilling;
+  /* 000A */ DWORD code;
+  /* 000E */ DWORD time1;
+  /* 0012 */ DWORD time2;
+  /* 0016 */ char dummy2_endbilling[7];
 };
 
 C_ASSERT(sizeof(PACKET_HC_ACCEPT_ENTER) == 0x1D);

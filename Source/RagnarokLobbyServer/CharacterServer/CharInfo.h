@@ -75,7 +75,8 @@ struct CHARACTER_INFO {
   /* 001C */ int bodystate;
   /* 0020 */ int healthstate;
   /* 0024 */ int effectstate;
-  /* 0028 */ char unknown_0028[8];
+  /* 0028 */ int virtue;
+  /* 002C */ int honor;
   /* 0030 */ short jobpoint;
   /* 0032 */ int hp;
   /* 0036 */ int maxhp;
@@ -102,7 +103,8 @@ struct CHARACTER_INFO {
   /* 0074 */ unsigned char Dex;
   /* 0075 */ unsigned char Luk;
   /* 0076 */ unsigned char CharNum;
-  /* 0077 */ char unknown_0077[3];
+  /* 0077 */ unsigned char haircolor;
+  /* 0078 */ short bIsChangedCharName;
   /* 007A */ char mapname[16];
   /* 008A */ int DeleteReservedDate;
   /* 008E */ int robe;

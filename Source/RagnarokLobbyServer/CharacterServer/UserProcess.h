@@ -17,12 +17,11 @@ struct USERINFO {
   /* 000C */ DWORD CharNum;
   /* 0010 */ int ServerID;
   /* 0014 */ char unknown_0014;
-  /* 0015 */ char Birthday[24];
-  /* 002D */ char unknown_002D;
+  /* 0015 */ char Birthday[25];
   /* 002E */ char ID[25];
   /* 0047 */ char unknown_0047;
   /* 0048 */ char Email[50];
-  /* 007A */ char unknown_007A[2];
+  /* 007A */ char padding_007A[2];
   /* 007C */ DWORD AuthCode;
   /* 0080 */ DWORD IP;
   /* 0084 */ DWORD AID;
@@ -34,7 +33,7 @@ struct USERINFO {
   /* 00E7 */ bool bAuthSecondPW;
   /* 00E8 */ bool bSkipSecondPW;
   /* 00E9 */ bool bMovedServer;
-  /* 00EA */ char unknown_00EA[2];
+  /* 00EA */ char padding_00EA[2];
 };
 
 C_ASSERT(sizeof(USERINFO) == 0xEC);
@@ -72,11 +71,11 @@ public:
   /* 0060 */ DWORD m_dwAID;
   /* 0064 */ int m_nPasswordSeed;
   /* 0068 */ bool unknown_0068;
-  /* 0069 */ char unknown_0069[3];
+  /* 0069 */ char padding_0069[3];
   /* 006C */ CCharInfoList m_CharInfoList;
   /* 0078 */ int m_nSelectedCharIndex;
   /* 007C */ unsigned char m_PasswordFailCount;
-  /* 007D */ char unknown_007D[3];
+  /* 007D */ char padding_007D[3];
   /* 0080 */ CSendChar m_SendChar;
   /* 0090 */ CUserSessionObject* m_pSession;
 

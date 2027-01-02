@@ -11,7 +11,7 @@ NPacketHandler::NPacketHandler() : m_pRecvQueue(NULL) {}
 NPacketHandler::~NPacketHandler() {}
 
 // FOLDED: fn_00721
-int NPacketHandler::Slot04() {
+int NPacketHandler::Process() {
   return 0;
 }
 
@@ -27,7 +27,7 @@ void NPacketHandler::Slot0C(int) {}
 void NPacketHandler::Slot10(int) {}
 
 // FOLDED: fn_00907
-void NPacketHandler::Slot14(int, int) {}
+void NPacketHandler::OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum) {}
 
 // FOLDED: fn_00909
 void NPacketHandler::Slot18(int) {}

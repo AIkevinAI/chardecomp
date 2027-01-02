@@ -9,11 +9,11 @@ public:
   NPacketHandler();
 
   virtual unsigned int GetOwnerID() = 0;
-  virtual int Slot04();
+  virtual int Process();
   virtual int Slot08(int, int);
   virtual void Slot0C(int);
   virtual void Slot10(int);
-  virtual void Slot14(int, int);
+  virtual void OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum);
   virtual void Slot18(int);
   virtual void Slot1C(int);
   // INLINED

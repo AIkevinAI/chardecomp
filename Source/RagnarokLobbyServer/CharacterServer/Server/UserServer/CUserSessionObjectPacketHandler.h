@@ -14,8 +14,8 @@ public:
   virtual ~CUserSessionObjectPacketHandler();
 
   virtual unsigned int GetOwnerID();
-  virtual int Slot04();
-  virtual void Slot14(int, int);
+  virtual int Process();
+  virtual void OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum);
 
   void Close();
   void Init(CUserSessionObject* in_pSession);

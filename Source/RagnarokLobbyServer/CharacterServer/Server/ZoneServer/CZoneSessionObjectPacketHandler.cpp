@@ -37,7 +37,7 @@ void CZoneSessionObjectPacketHandler::Init(CZoneSessionObject* in_pSession) {
 
 // OFFSET: 0x004253FF
 // FUNCTION: fn_01170
-int CZoneSessionObjectPacketHandler::Slot04() {
+int CZoneSessionObjectPacketHandler::Process() {
   for (int i = 1; i <= 100; ++i) {
     const int size = m_pRecvQueue->GetSize();
     if (size < 2) {

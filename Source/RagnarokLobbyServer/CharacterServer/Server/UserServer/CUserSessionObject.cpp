@@ -134,7 +134,7 @@ bool CUserSessionObject::Process() {
 
   if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
     if (this->GetDisconnectReqCnt() == 0) {
-      static_cast<NPacketHandler&>(m_PacketHandler).Slot04();
+      static_cast<NPacketHandler&>(m_PacketHandler).Process();
       if (m_DisconnectTime != 0 && m_DisconnectTime < timeGetTime()) {
         this->AddDisconnectReqCnt("Server\\UserServer\\CUserSessionObject.cpp", 145);
       }
@@ -171,7 +171,7 @@ void CUserSessionObject::ProcessClose() {
     break;
   case lcProcessStep::STEP_WAIT_CLOSE:
     if (timeGetTime() - m_ProcessStep.m_Time >= 3000) {
-      static_cast<NPacketHandler&>(m_PacketHandler).Slot14(reinterpret_cast<int>("Server\\UserServer\\CUserSessionObject.cpp"), 316);
+      static_cast<NPacketHandler&>(m_PacketHandler).OnDisconnect("Server\\UserServer\\CUserSessionObject.cpp", 316);
       m_ProcessStep.Set(lcProcessStep::STEP_NONE);
     }
     break;

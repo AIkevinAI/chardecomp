@@ -59,9 +59,14 @@ void CUserSessionObjectPacketHandler::OnOpen() {
   m_Process.OnConnect();
 }
 
+// FOLDED: fn_00903
+void CUserSessionObjectPacketHandler::OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum) {
+  m_Process.OnClose(in_pSourceFileName, in_SourceLineNum);
+}
+
 // OFFSET: 0x00423B2E
 // FUNCTION: fn_01094
-int CUserSessionObjectPacketHandler::Slot04() {
+int CUserSessionObjectPacketHandler::Process() {
   const int size = m_pRecvQueue->GetSize();
   if (size < 2) {
     return 0;

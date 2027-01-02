@@ -66,7 +66,7 @@ bool CZoneSessionObject::Process() {
 
   if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
     if (this->GetDisconnectReqCnt() == 0) {
-      static_cast<NPacketHandler&>(m_PacketHandler).Slot04();
+      static_cast<NPacketHandler&>(m_PacketHandler).Process();
     } else {
       m_ProcessStep.Set(lcProcessStep::STEP_DISCONNECT_1);
     }

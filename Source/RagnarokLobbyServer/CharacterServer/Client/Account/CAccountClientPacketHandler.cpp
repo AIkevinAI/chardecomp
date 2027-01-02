@@ -100,11 +100,11 @@ void CAccountClientPacketHandler::OnLogonRefuse(const char* in_pPacket) {
 
 // OFFSET: 0x0041FBD3
 // FUNCTION: fn_00907
-void CAccountClientPacketHandler::Slot14(int, int) {}
+void CAccountClientPacketHandler::OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum) {}
 
 // OFFSET: 0x0041FBD6
 // FUNCTION: fn_00908
-int CAccountClientPacketHandler::Slot04() {
+int CAccountClientPacketHandler::Process() {
   for (int i = 1; i <= 500; ++i) {
     const int size = m_pRecvQueue->GetSize();
     if (size < 2) {

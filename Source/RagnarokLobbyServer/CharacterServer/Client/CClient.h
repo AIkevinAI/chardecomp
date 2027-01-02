@@ -20,8 +20,8 @@ public:
   virtual void Process() = 0;
   virtual bool Send(const char* in_pBuf, const unsigned int in_Size) = 0;
   virtual void AddDisconnectReqCnt(const char* in_pFileName, const int in_Line);
-  virtual int GetField30();
-  virtual void Slot18(SOCKET in_hSocket) = 0;
+  virtual int GetDisconnectReqCnt();
+  virtual void OnConnect(SOCKET in_hSocket) = 0;
   virtual void Reset() = 0;
 
   std::string GetIPAddr();

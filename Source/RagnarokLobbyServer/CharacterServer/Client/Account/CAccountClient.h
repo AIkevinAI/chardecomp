@@ -56,7 +56,7 @@ public:
   virtual void Process();
   virtual bool Send(const char* in_pBuf, const unsigned int in_Size);
   virtual void AddDisconnectReqCnt(const char* in_pFileName, const int in_Line);
-  virtual void Slot18(SOCKET in_hSocket);
+  virtual void OnConnect(SOCKET in_hSocket);
   virtual void Reset();
 
   CAccountClient(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port);

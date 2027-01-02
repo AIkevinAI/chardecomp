@@ -14,7 +14,7 @@ public:
   virtual ~CZoneSessionObjectPacketHandler();
 
   virtual unsigned int GetOwnerID();
-  virtual int Slot04();
+  virtual int Process();
   virtual void SetRecvQueue(NLinearPacketQueue* in_pRecvQueue);
 
   void Init(CZoneSessionObject* in_pSession);

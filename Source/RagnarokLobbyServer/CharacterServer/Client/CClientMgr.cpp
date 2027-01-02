@@ -215,7 +215,7 @@ void CClientMgr::OnConnect(const unsigned int in_ClientID, const SOCKET in_hSock
     closesocket(in_hSocket);
     return;
   }
-  pClient->Slot18(in_hSocket);
+  pClient->OnConnect(in_hSocket);
 }
 
 // OFFSET: 0x00421490

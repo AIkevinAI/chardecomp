@@ -17,10 +17,10 @@ public:
   virtual ~CAccountClientPacketHandler();
 
   virtual unsigned int GetOwnerID();
-  virtual int Slot04();
+  virtual int Process();
   virtual int Slot08(int, int);
   virtual void Slot0C(int);
-  virtual void Slot14(int, int);
+  virtual void OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum);
 
   void OnConnect();
   void Init(CAccountClient* in_pClient);

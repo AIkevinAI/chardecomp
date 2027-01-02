@@ -140,7 +140,7 @@ bool CAccountClient::AsyncSend(const char* in_pBuf, const unsigned int in_Size) 
 
 // OFFSET: 0x0041F26C
 // FUNCTION: fn_00881
-void CAccountClient::Slot18(SOCKET in_hSocket) {
+void CAccountClient::OnConnect(SOCKET in_hSocket) {
   if (m_pStreamObject == NULL) {
     closesocket(in_hSocket);
     return;
@@ -220,7 +220,7 @@ void CAccountClient::DestroyInstance() {
 
 // OFFSET: 0x0041F54A
 // FUNCTION: fn_00886
-int CClient::GetField30() {
+int CClient::GetDisconnectReqCnt() {
   return this->m_DisconnectReqCnt;
 }
 
@@ -267,8 +267,8 @@ void CAccountClient::Process() {
   m_Scheduler.Process(this);
 
   if (m_ProcessStep.m_Step == lcProcessStep::STEP_CONNECT) {
-    if (this->GetField30() == 0) {
-      static_cast<NPacketHandler&>(m_PacketHandler).Slot04();
+    if (this->GetDisconnectReqCnt() == 0) {
+      static_cast<NPacketHandler&>(m_PacketHandler).Process();
     } else {
       m_ProcessStep.Set(lcProcessStep::STEP_CLOSE_REQ);
     }
